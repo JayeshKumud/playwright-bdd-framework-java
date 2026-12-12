@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -45,8 +46,8 @@ public final class GridActions {
     /** A filter's checkbox that ticks or unticks every value: AG Grid's "(Select All)". */
     private static final Pattern SELECT_ALL = Pattern.compile("select all", Pattern.CASE_INSENSITIVE);
 
-    /** The roles a filter's values have: a checkbox each, or rows of a tree list or a list. */
-    private static final AriaRole[] VALUE_ROLES = {AriaRole.CHECKBOX, AriaRole.TREEITEM, AriaRole.OPTION};
+    /** How {@link #SELECT_ALL} is named in failures. */
+    private static final String SELECT_ALL_TEXT = "(Select All)";
 
     /** The line that starts a column's list of values in a sorting failure. */
     private static final String SHOWN_LIST = "Every value shown, top to bottom:";
@@ -176,22 +177,21 @@ public final class GridActions {
         String what = "the column '" + header + "' of " + grid.name();
         Locator popup = openFilter(header, what);
         Locator item = filterItem(popup, value);
-        Locator selectAll = filterItems(popup, SELECT_ALL).count() > 0 ? filterItem(popup, SELECT_ALL) : null;
+        Locator selectAll = filterItem(popup, SELECT_ALL).count() > 0 ? filterItem(popup, SELECT_ALL) : null;
         Locator search = filterSearch(popup);
         try {
             if (selectAll != null) {
-                // every value ticked at first: tick them all (from part ticked), then untick them all
-                if (!isTicked(selectAll)) toggle(selectAll);
-                toggle(selectAll);
+                // from all or part ticked: tick them all, then untick them all
+                setTicked(selectAll, true, SELECT_ALL_TEXT);
+                setTicked(selectAll, false, SELECT_ALL_TEXT);
             }
             // a long list shows only the values that fit: the search box shows the wanted one
             if (search != null) search.fill(value);
             waitForItem(popup, item, "the filter of " + what, value, search != null);
-            if (!isTicked(item)) toggle(item);
-            if (!poll(() -> isTicked(item), COLUMN_TIMEOUT)) {
-                throw new AssertionError("The value '" + value + "' in the filter of " + what + " is not ticked");
-            }
-            verifyOnly(header, value);
+            setTicked(item, true, value);
+            // a tree list groups the column's values (the year 2024 holds 22/03/2024): a cell need only hold the value
+            boolean tree = (Boolean) item.evaluate("element => element.getAttribute('role') === 'treeitem'");
+            verifyOnly(header, value, tree ? GridActions::holdsWord : GridLibrary::sameValue);
         } finally {
             try {
                 undoFilter(header, item, selectAll, search);
@@ -221,13 +221,16 @@ public final class GridActions {
         return this;
     }
 
-    /** Waits until the column shows the value in every row, and at least one row; fails naming what it shows. */
-    private void verifyOnly(String header, String value) {
+    /**
+     * Waits until every row's cell in the column matches the value (by {@code matches}), and the column shows at
+     * least one row; fails naming what it shows.
+     */
+    private void verifyOnly(String header, String value, BiPredicate<String, String> matches) {
         String what = "the column '" + header + "' of " + grid.name();
         String[] last = {""};
         boolean only = poll(() -> {
             List<String> values = grid.columnValues(header).stream().filter(v -> !v.isBlank()).toList();
-            List<String> others = values.stream().filter(v -> !GridLibrary.sameValue(v, value)).toList();
+            List<String> others = values.stream().filter(v -> !matches.test(v, value)).toList();
             if (values.isEmpty()) {
                 last[0] = what + " shows no rows after filtering by " + SortOrder.quoted(value);
             } else if (!others.isEmpty()) {
@@ -249,14 +252,10 @@ public final class GridActions {
         try {
             item.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(COLUMN_TIMEOUT));
         } catch (PlaywrightException missing) {
-            // each value's name: its aria-label, its label, its text, or the text of the item around it
-            List<String> names = (List<String>) filterItems(popup, null).evaluateAll("""
-                    items => items.map(item =>
-                        item.getAttribute('aria-label') ??
-                        item.labels?.[0]?.innerText ??
-                        (item.innerText || item.closest(
-                            'label, li, [role=option], [role=treeitem], .ag-set-filter-item')?.innerText) ?? '')""");
-            List<String> shown = names.stream().map(String::trim).filter(n -> !n.isEmpty()).distinct().limit(15)
+            // each value's text as shown: a checkbox's label, else the tree item's or option's own text
+            List<String> texts = (List<String>) filterItems(popup).evaluateAll(
+                    "items => items.map(item => (item.labels?.[0] ?? item).innerText)");
+            List<String> shown = texts.stream().map(String::trim).filter(n -> !n.isEmpty()).distinct().limit(15)
                     .map(SortOrder::quoted).toList();
             throw new AssertionError(filter + " has no value '" + value + "'" + (searched ? " after searching for it" : "")
                     + (shown.isEmpty() ? "" : "; it shows: " + String.join(", ", shown)));
@@ -268,11 +267,8 @@ public final class GridActions {
         Locator opened = selectAll != null ? selectAll : search != null ? search : checkbox;
         if (!opened.isVisible()) filterButton(header).click();
         if (search != null && !search.inputValue().isEmpty()) search.fill("");
-        if (selectAll != null) {
-            if (!isTicked(selectAll)) toggle(selectAll);
-        } else if (checkbox.isVisible() && isTicked(checkbox)) {
-            toggle(checkbox);
-        }
+        if (selectAll != null) setTicked(selectAll, true, SELECT_ALL_TEXT);
+        else if (checkbox.isVisible()) setTicked(checkbox, false, "the value");
         Page page = grid.page();
         page.keyboard().press("Escape");
         // closed, so the next column's filter is the only one open
@@ -287,12 +283,12 @@ public final class GridActions {
         filterButton(header).click();
         Page page = grid.page();
         Locator popup = filterPopup();
-        if (visibleWithin(filterItems(popup, null).first(), COLUMN_TIMEOUT)) return popup;
+        if (visibleWithin(filterItems(popup).first(), COLUMN_TIMEOUT)) return popup;
         String selector = GridLibrary.partSelector("filterPopup");
         int onScreen = selector == null ? 0 : page.locator(selector).locator("visible=true").count();
         Locator window = page.locator(":root");
         // the values may sit outside the filterPopup element: look on the whole window
-        if (selector != null && visibleWithin(filterItems(window, null).first(), 2_000)) {
+        if (selector != null && visibleWithin(filterItems(window).first(), 2_000)) {
             log.warn("The filter of {} shows no checkbox inside '{}' ({} on screen): looking on the whole window",
                     what, selector, onScreen);
             return window;
@@ -317,29 +313,93 @@ public final class GridActions {
         return popup == null ? page.locator(":root") : page.locator(popup).locator("visible=true").last();
     }
 
-    /** A filter's values on screen: checkboxes, tree items and options, those named {@code name} if given. */
-    private static Locator filterItems(Locator where, Object name) {
-        Locator all = null;
-        for (AriaRole role : VALUE_ROLES) {
-            Locator.GetByRoleOptions options = new Locator.GetByRoleOptions();
-            if (name instanceof String text) options.setName(text).setExact(true);
-            else if (name instanceof Pattern pattern) options.setName(pattern);
-            Locator byRole = where.getByRole(role, options);
-            all = all == null ? byRole : all.or(byRole);
-        }
-        return all.locator("visible=true");
+    /**
+     * Returns a filter's values on screen: checkboxes, tree items (a tree list filter) and options (a list), in the
+     * order they show.
+     */
+    private static Locator filterItems(Locator where) {
+        return where.getByRole(AriaRole.CHECKBOX)
+                .or(where.getByRole(AriaRole.TREEITEM))
+                .or(where.getByRole(AriaRole.OPTION))
+                .locator("visible=true");
     }
 
-    /** The first of a filter's values named {@code name} on screen. */
+    /**
+     * Returns the first filter value on screen whose text is {@code name} (a String: the whole text, spaces at the
+     * ends aside; or a Pattern): the tree item or option showing that text, or the checkbox labelled with it. Found
+     * by the text people see, not by the accessible name: AG Grid adds "Filter Value" to that name (its tree item
+     * 2024 is named "2024 Filter Value").
+     *
+     * <p>For a tree list filter showing 2023 and 2024, {@code filterItem(popup, "2024")} returns the tree item 2024.
+     */
     private static Locator filterItem(Locator where, Object name) {
-        return filterItems(where, name).first();
+        Locator rows = where.getByRole(AriaRole.TREEITEM).or(where.getByRole(AriaRole.OPTION));
+        Locator.GetByRoleOptions checkbox = new Locator.GetByRoleOptions();
+        Locator text;
+        Pattern wholeText;
+        if (name instanceof Pattern pattern) {
+            wholeText = pattern;
+            text = where.page().getByText(pattern);
+            checkbox.setName(pattern);
+        } else {
+            String value = (String) name;
+            wholeText = Pattern.compile("^\\s*" + escapeRegExp(value) + "\\s*$");
+            text = where.page().getByText(value, new Page.GetByTextOptions().setExact(true));
+            checkbox.setName(value).setExact(true);
+        }
+        return rows.filter(new Locator.FilterOptions().setHasText(wholeText))
+                .or(rows.filter(new Locator.FilterOptions().setHas(text)))
+                .or(where.getByRole(AriaRole.CHECKBOX, checkbox))
+                .locator("visible=true")
+                .first();
     }
 
-    /** Ticks or unticks a filter value: clicks the checkbox inside it if it has one shown, else the value itself. */
+    /**
+     * Returns the text with every regular expression character escaped, so a Pattern matches it as it is. Not
+     * Pattern.quote: its \Q...\E does not work in the browser, where Playwright runs the Pattern.
+     */
+    private static String escapeRegExp(String text) {
+        return text.replaceAll("[.*+?^${}()|\\[\\]\\\\]", "\\\\$0");
+    }
+
+    /**
+     * Returns whether a cell holds the value as a whole word: not inside a longer number or word.
+     *
+     * <p>For the value 2024, {@code holdsWord("22/03/2024", "2024")} returns true and
+     * {@code holdsWord("12024", "2024")} returns false.
+     */
+    private static boolean holdsWord(String cell, String value) {
+        return Pattern.compile("(^|[^\\p{L}\\p{N}])" + Pattern.quote(value.trim()) + "($|[^\\p{L}\\p{N}])",
+                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(cell).find();
+    }
+
+    /**
+     * Ticks a filter value (on true) or unticks it (on false), clicking it only if it is not that way yet, and waits
+     * until it is.
+     *
+     * <p>For the tree item (Select All), all its values ticked, {@code setTicked(selectAll, false, "(Select All)")}
+     * clicks the checkbox inside it, then waits until it is unticked.
+     *
+     * @throws AssertionError naming the value, if the click does not tick or untick it
+     */
+    private void setTicked(Locator item, boolean on, String name) {
+        if (isTicked(item) != on) toggle(item);
+        if (!poll(() -> isTicked(item) == on, COLUMN_TIMEOUT)) {
+            throw new AssertionError(SortOrder.quoted(name) + " is not " + (on ? "ticked" : "unticked")
+                    + " in the filter after a click");
+        }
+    }
+
+    /**
+     * Ticks or unticks a filter value with one click: on the checkbox inside it if it has one (AG Grid's tree item
+     * holds a checkbox labelled "Press SPACE to toggle", and only that ticks it), else on the value itself. A
+     * checkbox AG Grid hides behind its own tick mark gets the click event directly.
+     */
     private static void toggle(Locator item) {
-        Locator inner = item.locator("input[type='checkbox'], [role='checkbox']").first();
-        if (inner.count() > 0 && inner.isVisible()) inner.click();
-        else item.click();
+        Locator inner = item.getByRole(AriaRole.CHECKBOX).first();
+        if (inner.count() == 0) item.click();
+        else if (inner.isVisible()) inner.click();
+        else inner.dispatchEvent("click");
     }
 
     /** Whether a filter value is ticked (false when only some of its values are). */

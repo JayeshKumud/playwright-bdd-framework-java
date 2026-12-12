@@ -69,7 +69,8 @@ public class GridActionsTest {
 
     /**
      * A filterable grid: its filter popup has a checkbox per value. window.selectAll adds "(Select All)" and a search
-     * box, window.tree makes tree items, window.broken makes the Count filter do nothing.
+     * box, window.tree makes tree items (named their text and "Filter Value", as AG Grid's), window.treeCheckbox puts
+     * a checkbox inside each, window.broken makes the grid ignore the Count filter.
      */
     private static final String FILTER_GRID = ("""
   <div class="ag-root-wrapper">
@@ -88,7 +89,9 @@ public class GridActionsTest {
     const chosen = {};
     for (const k of keys) chosen[k] = new Set(window.selectAll ? valuesOf(k) : []);
     const render = () => {
-      const shown = rows.filter((r) => keys.every((k) => (window.selectAll ? chosen[k].has(r[k]) : chosen[k].size === 0 || chosen[k].has(r[k]))));
+      // broken: the grid ignores the Count filter, whatever its checkboxes say
+      const filtered = keys.filter((k) => !(k === 'count' && window.broken));
+      const shown = rows.filter((r) => filtered.every((k) => (window.selectAll ? chosen[k].has(r[k]) : chosen[k].size === 0 || chosen[k].has(r[k]))));
       document.querySelector('.ag-center-cols-container').innerHTML = shown
         .map((r, i) => '<div class="ag-row" row-index="' + i + '">' +
           keys.map((k) => '<div class="ag-cell" col-id="' + k + '">' + r[k] + '</div>').join('') +
@@ -103,12 +106,22 @@ public class GridActionsTest {
       const listed = window.selectAll ? all.filter((v) => v.includes(searched)).slice(0, searched ? undefined : 1) : all;
       const part = chosen[k].size > 0 && chosen[k].size < all.length;
       if (window.tree) {
-        const state = (on) => '" aria-checked="' + on + '">';
+        // as AG Grid: each tree item named its text and "Filter Value", its text in a label inside it; with
+        // treeCheckbox, also a checkbox "Press SPACE to toggle" inside it, the only thing that ticks it
+        const box = window.treeCheckbox
+          ? '<input type="checkbox" aria-label="Press SPACE to toggle" style="opacity: 0">' : '';
+        const item = (data, on, text) => '<div role="treeitem" ' + data + ' aria-checked="' + on +
+          '" aria-label="' + text + ' Filter Value"><span class="ag-icon"></span><span>' + text + '</span>' + box + '</div>';
         popup.querySelector('.list').innerHTML =
           '<div role="tree">' +
-          '<div role="treeitem" data-all="yes' + state(part ? 'mixed' : chosen[k].size === all.length) + '(Select All)</div>' +
-          listed.map((v) => '<div role="treeitem" data-v="' + v + state(chosen[k].has(v)) + v + '</div>').join('') +
+          item('data-all="yes"', part ? 'mixed' : chosen[k].size === all.length, '(Select All)') +
+          listed.map((v) => item('data-v="' + v + '"', chosen[k].has(v), v)).join('') +
           '</div>';
+        for (const input of popup.querySelectorAll('[role=treeitem] input')) {
+          const state = input.closest('[role=treeitem]').getAttribute('aria-checked');
+          input.checked = state === 'true';
+          input.indeterminate = state === 'mixed';
+        }
         return;
       }
       popup.querySelector('.list').innerHTML =
@@ -131,7 +144,6 @@ public class GridActionsTest {
         if (search) search.oninput = () => { searched = search.value; draw(k); };
         draw(k);
         const set = (target, on) => {
-          if (k === 'count' && window.broken) return;
           if (target.dataset.all) chosen[k] = new Set(on ? valuesOf(k) : []);
           else if (on) chosen[k].add(target.dataset.v);
           else chosen[k].delete(target.dataset.v);
@@ -139,23 +151,87 @@ public class GridActionsTest {
           render();
         };
         popup.onchange = (e) => {
-          if (e.target.matches('input[type=checkbox]')) set(e.target, e.target.checked);
+          if (e.target.matches('input[type=checkbox]')) set(e.target.closest('[data-v], [data-all]'), e.target.checked);
         };
         popup.onclick = (e) => {
           const item = e.target.closest('[role=treeitem]');
-          if (item) set(item, item.getAttribute('aria-checked') !== 'true');
+          if (item && !window.treeCheckbox) set(item, item.getAttribute('aria-checked') !== 'true');
         };
         popup.hidden = false;
       });
     }
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') popup.hidden = true; });
-  </script>""").replace("%FILTER_HEADERS%",
-            Stream.of("Name", "Time", "Count").map(h -> "<div class=\"ag-header-cell\" col-id=\"" + h.toLowerCase()
-                    + "\"><span class=\"ag-header-cell-text\">" + h + "</span>"
-                    + "<button class=\"ag-header-cell-filter-button\">F</button></div>").collect(Collectors.joining()));
+  </script>""").replace("%FILTER_HEADERS%", filterHeaders("Name", "Time", "Count"));
 
     private static final String SELECT_ALL_GRID = "<script>window.selectAll = true;</script>" + FILTER_GRID;
     private static final String TREE_GRID = "<script>window.selectAll = true; window.tree = true;</script>" + FILTER_GRID;
+
+    /**
+     * TREE_GRID as AG Grid builds it: each tree item holds a checkbox labelled "Press SPACE to toggle", and only a
+     * click on that checkbox ticks or unticks the item (a click on its text does nothing).
+     */
+    private static final String TREE_CHECKBOX_GRID = "<script>window.treeCheckbox = true;</script>" + TREE_GRID;
+
+    /**
+     * A grid whose Created column holds dates (22/03/2024) and whose filter is AG Grid's tree list by year: "(Select
+     * All)", 2023 and 2024 as tree items, each ticked only by the checkbox "Press SPACE to toggle" inside it. Ticking
+     * a year shows the rows of that year; when every year listed is ticked, "(Select All)" shows ticked too.
+     */
+    private static final String DATE_TREE_GRID = ("""
+  <div class="ag-root-wrapper">
+    <div class="ag-header">%FILTER_HEADERS%</div>
+    <div class="ag-center-cols-container"></div>
+  </div>
+  <div class="ag-filter" hidden></div>
+  <script>
+    const rows = [['Ada', '22/03/2024'], ['Alan', '05/01/2023'], ['Grace', '14/07/2024']];
+    const years = ['2023', '2024'];
+    let chosen = new Set(years);
+    let searched = '';
+    const year = (date) => date.slice(-4);
+    const render = () => {
+      document.querySelector('.ag-center-cols-container').innerHTML = rows
+        .filter(([, created]) => chosen.has(year(created)))
+        .map(([name, created], i) => '<div class="ag-row" row-index="' + i + '"><div class="ag-cell" col-id="name">' +
+          name + '</div><div class="ag-cell" col-id="created">' + created + '</div></div>')
+        .join('');
+    };
+    const popup = document.querySelector('.ag-filter');
+    const item = (data, text, on) => '<div role="treeitem" ' + data + ' aria-label="' + text + ' Filter Value"><span>' +
+      text + '</span><input type="checkbox" aria-label="Press SPACE to toggle"' + (on ? ' checked' : '') + '></div>';
+    const draw = () => {
+      const listed = years.filter((y) => y.includes(searched));
+      popup.querySelector('.list').innerHTML = '<div role="tree">' +
+        item('data-all="yes"', '(Select All)', listed.every((y) => chosen.has(y))) +
+        listed.map((y) => item('data-v="' + y + '"', y, chosen.has(y))).join('') + '</div>';
+    };
+    document.querySelector('[col-id=created] .ag-header-cell-filter-button').addEventListener('click', () => {
+      searched = '';
+      popup.innerHTML = '<div class="ag-mini-filter"><input placeholder="Search..."></div><div class="list"></div>';
+      popup.querySelector('.ag-mini-filter input').oninput = (e) => { searched = e.target.value; draw(); };
+      popup.onchange = (e) => {
+        const target = e.target.closest('[data-v], [data-all]');
+        if (!target) return;
+        const listed = years.filter((y) => y.includes(searched));
+        for (const y of target.dataset.all ? listed : [target.dataset.v]) {
+          if (e.target.checked) chosen.add(y); else chosen.delete(y);
+        }
+        draw();
+        render();
+      };
+      draw();
+      popup.hidden = false;
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') popup.hidden = true; });
+    render();
+  </script>""").replace("%FILTER_HEADERS%", filterHeaders("Name", "Created"));
+
+    /** Returns header cells with a filter button each, for the filter grids above. */
+    private static String filterHeaders(String... headers) {
+        return Stream.of(headers).map(h -> "<div class=\"ag-header-cell\" col-id=\"" + h.toLowerCase()
+                + "\"><span class=\"ag-header-cell-text\">" + h + "</span>"
+                + "<button class=\"ag-header-cell-filter-button\">F</button></div>").collect(Collectors.joining());
+    }
 
     /**
      * A sortable grid: a click on a header label goes none, ascending, descending, none, sets aria-sort, and moves
@@ -403,7 +479,7 @@ public class GridActionsTest {
     }
 
     @Test
-    public void aTreeListFilterHasTreeItemsTickedByAClick() {
+    public void aTreeListFilterHasTreeItemsFoundByTheirTextTickedByAClick() {
         GridLibrary grid = grid(TREE_GRID);
         assertThat(page.getByRole(AriaRole.CHECKBOX)).hasCount(0);
         grid.actions().verifyFilters(map("Time", "09:15", "Count", "251"));
@@ -412,5 +488,34 @@ public class GridActionsTest {
         assertThat(page.getByRole(AriaRole.TREEITEM, new Page.GetByRoleOptions().setName("(Select All)")))
                 .hasAttribute("aria-checked", "true");
         page.keyboard().press("Escape");
+        // a missing value: the filter's values named by their text, without "Filter Value"
+        AssertionError missing = expectThrows(AssertionError.class, () -> grid.actions().verifyFilter("Time", "23:59"));
+        assertTrue(missing.getMessage().contains("the filter of the column 'Time' of the grid has no value '23:59'"
+                + " after searching for it; it shows: \"(Select All)\""), missing.getMessage());
+    }
+
+    @Test
+    public void aTreeListFilterAsAgGridHasTheCheckboxInsideEachTreeItemClicked() {
+        GridLibrary grid = grid(TREE_CHECKBOX_GRID);
+        grid.actions().verifyFilters(map("Time", "09:15", "Count", "251"));
+        assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
+        // put back: (Select All) ticked again
+        grid.actions().filterButton("Time").click();
+        assertThat(page.getByRole(AriaRole.TREEITEM, new Page.GetByRoleOptions().setName("(Select All) Filter Value"))
+                .getByLabel("Press SPACE to toggle")).isChecked();
+        page.keyboard().press("Escape");
+    }
+
+    @Test
+    public void aDateTreeListFilterTicksAYearEachCellHoldsTheYear() {
+        GridLibrary grid = grid(DATE_TREE_GRID);
+        // searched, 2024 is the only year listed: "(Select All)" shows ticked with it, and the cells are 22/03/2024
+        grid.actions().verifyFilter("Created", "2024");
+        grid.actions().verifyFilter("Created", "2023");
+        assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
+        // a value is still a whole word: 202 is in no cell as one
+        AssertionError partOfAWord = expectThrows(AssertionError.class,
+                () -> grid.actions().verifyFilter("Created", "202"));
+        assertTrue(partOfAWord.getMessage().contains("has no value '202'"), partOfAWord.getMessage());
     }
 }
