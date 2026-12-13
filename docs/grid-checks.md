@@ -43,6 +43,20 @@ check is exact: the old width plus the px, kept within the limit, within 1 px.
 | `resizeColumns(Map.of("Name", 100, "Email", -20))` | each column by its own px, checked as without limits; fails once, naming every failure |
 | `verifyMaxWidth("Name", 250)` / `verifyMinWidth("Name", 60)` | drags past the limit and checks the column stops there |
 
+## Row values
+
+```gherkin
+Then Verify grid rows show
+  | Header 1 | Header 2 | Header 3 |
+  | Item A   | 100      | 20       |
+  | Item B   | 20       | 200      |
+```
+
+The first column names the column that finds each row (the row whose Header 1 is Item A); every other column is
+checked in that row. Spaces are ignored and numbers compared by value (70 is 70.00); an empty cell expects an empty
+cell. Every row is checked, then the step fails once, naming each missing row and each cell that differs. The step
+does the assertions itself, on `GridLibrary.values(match, header)` and `GridLibrary.sameValue(actual, expected)`.
+
 ## Header filters
 
 ```gherkin

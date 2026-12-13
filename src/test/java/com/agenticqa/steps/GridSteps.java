@@ -11,6 +11,7 @@ import com.microsoft.playwright.Locator;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -105,6 +106,56 @@ public class GridSteps {
             assertTrue(GridLibrary.sameValue(actual, expected), "'" + targetHeader + "' in the grid rows matching "
                     + match + " shows '" + actual + "', expected '" + expected + "'");
         }
+    }
+
+    /**
+     * Checks several rows at once. The first column of the table names the column that finds each row; every other
+     * column is checked in that row (spaces ignored, numbers by value: 70 is 70.00, an empty cell expects an empty
+     * cell). Checks all rows, then fails once, naming every row and column that differs.
+     *
+     * @example
+     * For the table
+     *   | Header 1 | Header 2 | Header 3 |
+     *   | Item A   | 100      | 20       |
+     *   | Item B   | 20       | 200      |
+     * the row whose Header 1 is Item A must show 100 in Header 2 and 20 in Header 3, and the Item B row 20 and 200.
+     */
+    @Then("Verify grid rows show")
+    public void rowsShow(List<List<String>> table) {
+        if (table.size() < 2 || table.get(0).size() < 2) {
+            throw new IllegalArgumentException("Give a header row (the column that finds each row, then the columns"
+                    + " to check) and at least one row of values");
+        }
+        List<String> headers = table.get(0);
+        String keyHeader = headers.get(0).trim();
+        GridLibrary grid = grid().waitUntilLoaded();
+        List<String> failures = new ArrayList<>();
+        for (List<String> row : table.subList(1, table.size())) {
+            String key = row.get(0) == null ? "" : row.get(0).trim();
+            Map<String, String> match = Map.of(keyHeader, key);
+            try {
+                grid.rows(match);
+            } catch (AssertionError noRow) {
+                failures.add(keyHeader + " '" + key + "': " + noRow.getMessage());
+                continue;
+            }
+            for (int i = 1; i < headers.size(); i++) {
+                String header = headers.get(i).trim();
+                String expected = row.get(i) == null ? "" : row.get(i).trim();
+                try {
+                    for (String actual : grid.values(match, header)) {
+                        if (!GridLibrary.sameValue(actual, expected)) {
+                            failures.add(keyHeader + " '" + key + "', " + header + ": shows '" + actual
+                                    + "', expected '" + expected + "'");
+                        }
+                    }
+                } catch (AssertionError notFound) {
+                    failures.add(keyHeader + " '" + key + "', " + header + ": " + notFound.getMessage());
+                }
+            }
+        }
+        assertTrue(failures.isEmpty(), failures.size() + " grid cell(s) of " + grid.name() + " differ from the table:\n- "
+                + String.join("\n- ", failures) + "\n");
     }
 
     /** Ticks the checkbox of the matching rows, wherever it is in the row. */
@@ -226,7 +277,7 @@ public class GridSteps {
         List<String> headers = table.get(0);
         List<String> values = table.size() > 1 ? table.get(1) : List.of();
         Map<String, String> columns = new LinkedHashMap<>();
-        List<String> missing = new java.util.ArrayList<>();
+        List<String> missing = new ArrayList<>();
         for (int i = 0; i < headers.size(); i++) {
             String value = i < values.size() && values.get(i) != null ? values.get(i).trim() : "";
             if (value.isEmpty()) missing.add(headers.get(i));
@@ -271,7 +322,7 @@ public class GridSteps {
         List<String> headers = table.get(0);
         List<String> values = table.size() > 1 ? table.get(1) : List.of();
         Map<String, Integer> columns = new LinkedHashMap<>();
-        List<String> wrong = new java.util.ArrayList<>();
+        List<String> wrong = new ArrayList<>();
         for (int i = 0; i < headers.size(); i++) {
             String value = i < values.size() && values.get(i) != null ? values.get(i).trim() : "";
             if (!value.matches("[+-]?\\d+")) {
