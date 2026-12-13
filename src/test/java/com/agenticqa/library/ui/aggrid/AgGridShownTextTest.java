@@ -16,10 +16,10 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
 
 /**
- * GridLibrary matches what a cell shows (Playwright's innerText), not its textContent: hidden text in a cell, such
+ * AgGrid matches what a cell shows (Playwright's innerText), not its textContent: hidden text in a cell, such
  * as AG Grid's accessibility labels, is left out, and CSS text-transform is applied. No application needed.
  */
-public class GridLibraryShownTextTest {
+public class AgGridShownTextTest {
 
     private static final String PAGE = """
             <html><body>
@@ -56,7 +56,7 @@ public class GridLibraryShownTextTest {
 
     private Playwright playwright;
     private Browser browser;
-    private GridLibrary grid;
+    private AgGrid grid;
 
     @BeforeClass
     public void openPage() {
@@ -65,7 +65,7 @@ public class GridLibraryShownTextTest {
         Page page = browser.newPage();
         page.setContent(PAGE);
         page.locator("#typed").fill("Booking D");   // a value typed in, not in the HTML
-        grid = new GridLibrary(page, new Healer()).waitUntilLoaded();
+        grid = new AgGrid(page, new Healer()).waitUntilLoaded();
     }
 
     @Test

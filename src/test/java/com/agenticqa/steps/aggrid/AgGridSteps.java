@@ -1,8 +1,8 @@
 package com.agenticqa.steps.aggrid;
 
 import com.agenticqa.core.TestSession;
-import com.agenticqa.library.ui.aggrid.GridActions;
-import com.agenticqa.library.ui.aggrid.GridLibrary;
+import com.agenticqa.library.ui.aggrid.AgGridActions;
+import com.agenticqa.library.ui.aggrid.AgGrid;
 import com.agenticqa.library.ui.aggrid.SortOrder;
 import com.agenticqa.library.ui.aggrid.SortOrder.DateOrder;
 import com.agenticqa.library.ui.aggrid.SortOrder.Kind;
@@ -24,7 +24,7 @@ import static org.testng.Assert.assertTrue;
  * Grid steps on the current window's grid, columns by header text and rows by a header | value table; see
  * docs/grid-checks.md and docs/multiple-grids.md. On a window with several grids, pick one first ("I use the grid ...").
  */
-public class GridSteps {
+public class AgGridSteps {
 
     private static final String CHECKBOX = "checkbox";
 
@@ -32,7 +32,7 @@ public class GridSteps {
     private final TestSession session;
 
     /** Pico injects the window navigator and the session (which keeps the grid picked per window). */
-    public GridSteps(WindowNavigator windows, TestSession session) {
+    public AgGridSteps(WindowNavigator windows, TestSession session) {
         this.windows = windows;
         this.session = session;
     }
@@ -44,7 +44,7 @@ public class GridSteps {
     @When("I use the grid with column {string}")
     public void useGridWithColumn(String column) {
         session.useGrid(windows.current().window(), column);
-        grid().waitUntilLoaded();
+        agGrid().waitUntilLoaded();
     }
 
     /**
@@ -53,7 +53,7 @@ public class GridSteps {
      */
     @When("I use the grid in {string}")
     public void useGridIn(String containerName) {
-        windows.current().gridIn(containerName).waitUntilLoaded();   // fails before the choice is kept
+        windows.current().agGridIn(containerName).waitUntilLoaded();   // fails before the choice is kept
         session.useGridIn(windows.current().window(), containerName);
     }
 
@@ -64,26 +64,26 @@ public class GridSteps {
     }
 
     /** The grid of the current window. */
-    private GridLibrary grid() {
-        return windows.current().grid();
+    private AgGrid agGrid() {
+        return windows.current().agGrid();
     }
 
     /** Waits until the grid has loaded: {@code Then Verify grid is loaded}. */
     @Then("Verify grid is loaded")
     public void gridIsLoaded() {
-        grid().waitUntilLoaded();
+        agGrid().waitUntilLoaded();
     }
 
     /** Checks a column shows a value, waiting for it. */
     @Then("Verify grid column {string} contains {string}")
     public void columnContains(String header, String value) {
-        assertTrue(grid().contains(header, value), "grid column '" + header + "' shows '" + value + "'");
+        assertTrue(agGrid().contains(header, value), "grid column '" + header + "' shows '" + value + "'");
     }
 
     /** Checks a column does not show a value, once the grid has loaded. */
     @Then("Verify grid column {string} does not contain {string}")
     public void columnDoesNotContain(String header, String value) {
-        GridLibrary grid = grid().waitUntilLoaded();
+        AgGrid grid = agGrid().waitUntilLoaded();
         assertEquals(grid.cell(header, value).count(), 0,
                 "grid column '" + header + "' should not show '" + value + "', but does");
     }
@@ -91,7 +91,7 @@ public class GridSteps {
     /** Checks a column shows each value of a one-column table, in any order. */
     @Then("Verify grid column {string} shows")
     public void columnShows(String header, List<String> values) {
-        GridLibrary grid = grid().waitUntilLoaded();
+        AgGrid grid = agGrid().waitUntilLoaded();
         for (String value : values) {
             assertTrue(grid.contains(header, value), "grid column '" + header + "' shows '" + value + "'");
         }
@@ -102,8 +102,8 @@ public class GridSteps {
      */
     @Then("Verify {string} is {string} in grid rows matching")
     public void cellInMatchingRowIs(String targetHeader, String expected, Map<String, String> match) {
-        for (String actual : grid().values(match, targetHeader)) {
-            assertTrue(GridLibrary.sameValue(actual, expected), "'" + targetHeader + "' in the grid rows matching "
+        for (String actual : agGrid().values(match, targetHeader)) {
+            assertTrue(AgGrid.sameValue(actual, expected), "'" + targetHeader + "' in the grid rows matching "
                     + match + " shows '" + actual + "', expected '" + expected + "'");
         }
     }
@@ -133,13 +133,13 @@ public class GridSteps {
     /** Ticks the checkbox of the matching rows, wherever it is in the row. */
     @When("I check the grid rows matching")
     public void checkMatchingRow(Map<String, String> match) {
-        grid().elements(match, CHECKBOX).all().forEach(Locator::check);
+        agGrid().elements(match, CHECKBOX).all().forEach(Locator::check);
     }
 
     /** Unticks the checkbox of the matching rows. */
     @When("I uncheck the grid rows matching")
     public void uncheckMatchingRow(Map<String, String> match) {
-        List<Locator> checkboxes = grid().elements(match, CHECKBOX).all();
+        List<Locator> checkboxes = agGrid().elements(match, CHECKBOX).all();
         assertFalse(checkboxes.isEmpty(), "a checkbox in the grid rows matching " + match);
         for (Locator checkbox : checkboxes) {
             checkbox.uncheck();
@@ -150,13 +150,13 @@ public class GridSteps {
     /** Ticks the checkbox in a given column of the matching rows. */
     @When("I check {string} in the grid rows matching")
     public void checkInMatchingRow(String checkboxHeader, Map<String, String> match) {
-        grid().elements(match, CHECKBOX, checkboxHeader).all().forEach(Locator::check);
+        agGrid().elements(match, CHECKBOX, checkboxHeader).all().forEach(Locator::check);
     }
 
     /** Checks the checkbox of the matching rows is ticked. */
     @Then("Verify grid rows matching are checked")
     public void matchingRowIsChecked(Map<String, String> match) {
-        for (Locator checkbox : grid().elements(match, CHECKBOX).all()) {
+        for (Locator checkbox : agGrid().elements(match, CHECKBOX).all()) {
             assertTrue(checkbox.isChecked(), "every checkbox in the grid rows matching " + match + " is checked");
         }
     }
@@ -164,7 +164,7 @@ public class GridSteps {
     /** Checks the checkbox of the matching rows is not ticked. */
     @Then("Verify grid rows matching are not checked")
     public void matchingRowIsNotChecked(Map<String, String> match) {
-        for (Locator checkbox : grid().elements(match, CHECKBOX).all()) {
+        for (Locator checkbox : agGrid().elements(match, CHECKBOX).all()) {
             assertFalse(checkbox.isChecked(), "no checkbox in the grid rows matching " + match + " is checked");
         }
     }
@@ -172,22 +172,22 @@ public class GridSteps {
     /** Clicks a cell in the first matching row. */
     @When("I click {string} in the grid rows matching")
     public void clickCellInMatchingRow(String targetHeader, Map<String, String> match) {
-        grid().cells(match, targetHeader).first().click();
+        agGrid().cells(match, targetHeader).first().click();
     }
 
     /** Clicks an element of a type (checkbox, button, link ... or CSS) in the first matching row. */
     @When("I click the {string} in the grid rows matching")
     public void clickElementInMatchingRow(String elementType, Map<String, String> match) {
-        grid().elements(match, elementType).first().click();
+        agGrid().elements(match, elementType).first().click();
     }
 
     /** Clicks an element of a type in a given column of the first matching row. */
     @When("I click the {string} in column {string} of the grid rows matching")
     public void clickElementInColumnOfMatchingRow(String elementType, String targetHeader, Map<String, String> match) {
-        grid().elements(match, elementType, targetHeader).first().click();
+        agGrid().elements(match, elementType, targetHeader).first().click();
     }
 
-    // ------------------------------------------------------------------------------------- columns (GridActions)
+    // ------------------------------------------------------------------------------------- columns (AgGridActions)
 
     /** Checks every column of the table is shown; fails once, naming all missing ones. */
     @Then("Verify grid columns are shown")
@@ -311,7 +311,7 @@ public class GridSteps {
     }
 
     /** The current window's grid, loaded, and what a test does to it. */
-    private GridActions actions() {
-        return grid().waitUntilLoaded().actions();
+    private AgGridActions actions() {
+        return agGrid().waitUntilLoaded().actions();
     }
 }

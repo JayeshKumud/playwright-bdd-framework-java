@@ -55,7 +55,7 @@ flowchart TB
     subgraph Ext["Outside the JVM"]
         PW["Playwright<br/>browser"]
         APP["Application under test<br/>(sample-target-app :8000)"]
-        FILES["src/test/resources: common.properties + &lt;env&gt;.properties<br/>· locators/grid.json"]
+        FILES["src/test/resources: common.properties + &lt;env&gt;.properties<br/>· locators/ag-grid.json"]
         FP["healing/fingerprints.ENV.json"]
         OUT["target/reports · traces · healing"]
     end
@@ -89,7 +89,7 @@ flowchart TB
 | Data helpers | `UniqueData` | unique test data |
 | API | `api.ApiFactory`, `apis.*` | `ApiFactory` creates each API class once; API classes call their service with REST Assured |
 | Pages | `pages.*` | Page objects, one folder per app module (`femodule`, `sample`), and `shared` for what every page uses (`CommonActions`, `SharedElements`, `WindowNavigator`) |
-| UI | `ui.*` | Grid helpers (`GridLibrary`, `GridActions`, `SortOrder`), `PageElements`, `LocatorRepository`, `BrowserWindow` |
+| UI | `ui.*` | Grid helpers (`AgGrid`, `AgGridActions`, `SortOrder`), `PageElements`, `LocatorRepository`, `BrowserWindow` |
 | Healing | `healing.*` | Fingerprint capture, similarity scoring and replacement of broken selectors |
 | Config | `com.agenticqa.config.Config` | Loads `common.properties` + `<env>.properties` (src/test/resources) once per JVM; static getters (`Config.getBaseUrl()`, `Config.get(key)`) |
 | Reporting | `reporting.RunSummaryPlugin` | Cucumber event listener that writes `run-summary.html` and `.json` |
@@ -143,7 +143,7 @@ classDiagram
     CustomersPage --> HealingPage : locators
     HealingPage --> HealingLocator : locator(), getBy*()
     HealingLocator --> Healer : resolve() before each action
-    SmartLocator --> Healer : resolve() (grid.json)
+    SmartLocator --> Healer : resolve() (ag-grid.json)
     TestSession --> Healer : creates lazily
 ```
 

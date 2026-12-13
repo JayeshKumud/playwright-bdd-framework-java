@@ -22,11 +22,11 @@ import java.util.regex.Pattern;
 
 /**
  * The data grid of a window, its columns named by header text: {@code grid.rows(Map.of("Header 1", "Value A"))}.
- * Lookups stay inside one grid; with several grids pick one by column ({@code grid("...")}) or container ({@code gridIn}).
+ * Lookups stay inside one grid; with several grids pick one by column ({@code agGrid("...")}) or container ({@code gridIn}).
  */
-public final class GridLibrary {
+public final class AgGrid {
 
-    private static final String LOCATORS = "grid";
+    private static final String LOCATORS = "ag-grid";
 
     private final Page page;
     private final PageElements el;
@@ -38,21 +38,21 @@ public final class GridLibrary {
     private final String severalGrids;
 
     /** The window's only grid; {@link #waitUntilLoaded()} fails clearly if there are several. */
-    public GridLibrary(Page page, Healer healer) {
+    public AgGrid(Page page, Healer healer) {
         this.page = page;
         this.el = new PageElements(page, healer, LOCATORS);
         this.root = el.get("root");
         this.name = "the grid";
         this.severalGrids = "%d grids on %s: pick one by a column only it has, with the step 'I use the grid with"
-                + " column \"<header>\"' or page.grid(\"<header>\"), or by its container, with the step 'I use the"
-                + " grid in \"<locator field>\"' or page.gridIn(\"<locator field>\")";
+                + " column \"<header>\"' or page.agGrid(\"<header>\"), or by its container, with the step 'I use the"
+                + " grid in \"<locator field>\"' or page.agGridIn(\"<locator field>\")";
     }
 
     /**
      * The grid inside a container (or the grid element itself), for grids no column tells apart;
      * {@code containerName} names it in messages.
      */
-    public GridLibrary(Page page, Healer healer, Locator container, String containerName) {
+    public AgGrid(Page page, Healer healer, Locator container, String containerName) {
         this.page = page;
         this.el = new PageElements(page, healer, LOCATORS);
         // the grid inside the container, or the container itself when its locator is the grid element
@@ -65,18 +65,18 @@ public final class GridLibrary {
     /**
      * The window's grid with a column with this header; {@link #waitUntilLoaded()} fails if none or several have it.
      */
-    public GridLibrary(Page page, Healer healer, String column) {
+    public AgGrid(Page page, Healer healer, String column) {
         this.page = page;
         this.el = new PageElements(page, healer, LOCATORS);
         this.root = el.get("root").filter(new Locator.FilterOptions().setHas(el.get("headerCell", "HEADER", column)));
         this.name = "the grid with the column '" + column + "'";
         this.severalGrids = "%d grids have a '" + column.replace("%", "%%") + "' column on %s: pick the grid by a"
                 + " column only it has, or by its container, with 'I use the grid in \"<locator field>\"' or"
-                + " page.gridIn(\"<locator field>\")";
+                + " page.agGridIn(\"<locator field>\")";
     }
 
     /** Waits until the grid, its header and a row (or the no-rows message) are shown and the overlay is gone. */
-    public GridLibrary waitUntilLoaded() {
+    public AgGrid waitUntilLoaded() {
         CommonActions.assertVisible(root.first(), name());
         int grids = root.count();
         if (grids > 1) {
@@ -109,9 +109,9 @@ public final class GridLibrary {
         return page;
     }
 
-    /** The checks on this grid's columns ({@link GridActions}): shown, resized, sorted, filtered. */
-    public GridActions actions() {
-        return new GridActions(this);
+    /** The checks on this grid's columns ({@link AgGridActions}): shown, resized, sorted, filtered. */
+    public AgGridActions actions() {
+        return new AgGridActions(this);
     }
 
     /** A column's header cell inside this grid, by its exact text (not waited for). */
@@ -119,7 +119,7 @@ public final class GridLibrary {
         return root.locator(selector("headerCell").replace("HEADER", header));
     }
 
-    /** An optional grid.json selector (headerResize, filterPopup ...), or null if absent. */
+    /** An optional ag-grid.json selector (headerResize, filterPopup ...), or null if absent. */
     public static String partSelector(String name) {
         LocatorRepository.Definition definition = LocatorRepository.page(LOCATORS).get(name);
         return definition == null ? null : definition.selector();
@@ -317,13 +317,13 @@ public final class GridLibrary {
         return root.locator(anyOfThem.toString());
     }
 
-    /** The selector for an element type: its grid.json entry (case ignored), else the text as a CSS selector. */
+    /** The selector for an element type: its ag-grid.json entry (case ignored), else the text as a CSS selector. */
     private static String elementSelector(String elementType) {
         String name = elementType.trim().toLowerCase(Locale.ROOT);
         return ELEMENT_TYPES.contains(name) ? selector(name) : elementType.trim();
     }
 
-    /** The grid.json entries that are element types; the others (row, cell, ...) are the grid's structure. */
+    /** The ag-grid.json entries that are element types; the others (row, cell, ...) are the grid's structure. */
     private static final Set<String> ELEMENT_TYPES =
             Set.of("checkbox", "radio", "button", "link", "input", "dropdown", "image");
 

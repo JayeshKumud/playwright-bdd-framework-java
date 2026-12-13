@@ -7,10 +7,10 @@ Four waits look alike but answer different questions. Pick by the question you n
 | `page.waitForLoadState()` | Has whatever is in this tab right now finished loading? | No |
 | `PageComponent.verifyDisplayed()` (the default) | Is this window ready: loaded, something drawn, no spinner? | No |
 | A page's own `verifyDisplayed()` (`HomePage`, `LoginPage` ...) | Is **this** page shown, and is it ready? | Yes |
-| `grid().waitUntilLoaded()` | Has this window's grid drawn its header and rows, with no loading overlay? | It checks the grid, not the page |
+| `agGrid().waitUntilLoaded()` | Has this window's grid drawn its header and rows, with no loading overlay? | It checks the grid, not the page |
 
 The rule in one line: after a click that changes page, call the next page's own `verifyDisplayed()`; before reading a
-grid, call `grid().waitUntilLoaded()`; use `waitForLoadState()` only on a page you already hold.
+grid, call `agGrid().waitUntilLoaded()`; use `waitForLoadState()` only on a page you already hold.
 
 ## 1. `page.waitForLoadState()`
 
@@ -100,9 +100,9 @@ home.shared().logout().verifyDisplayed();
 When you write a new page object, override it: the page's title, one element only that page has, then
 `shared().waitUntilReady()`.
 
-## 4. `grid().waitUntilLoaded()`
+## 4. `agGrid().waitUntilLoaded()`
 
-A page can be ready while its grid is still loading its rows. `GridLibrary.waitUntilLoaded()` waits (each up to
+A page can be ready while its grid is still loading its rows. `AgGrid.waitUntilLoaded()` waits (each up to
 `ui.waits.assertionMs`) until:
 
 1. the grid (`.ag-root-wrapper`) is visible, and only one grid matches (else it asks you to pick one, see
@@ -115,7 +115,7 @@ A page can be ready while its grid is still loading its rows. `GridLibrary.waitU
 
 ```java
 PricePage price = windows.switchToWindow(Window.PRICE_BOOKING);   // page verified
-GridLibrary grid = price.grid().waitUntilLoaded();                // grid loaded
+AgGrid grid = price.agGrid().waitUntilLoaded();                // grid loaded
 List<String> values = grid.columnValues("Header 1");
 ```
 
@@ -137,7 +137,7 @@ grid.rows(Map.of("Header 1", "Value A"));   // waits until a row shows Value A, 
 PricePage price = windows.switchToWindow(Window.PRICE_BOOKING);
 
 // 2. wait for its grid before reading it
-GridLibrary grid = price.grid().waitUntilLoaded();
+AgGrid grid = price.agGrid().waitUntilLoaded();
 
 // 3. after an action that reloads the grid, wait for the expected value
 price.applySearchs(List.of("Item A"), List.of("Item B"));

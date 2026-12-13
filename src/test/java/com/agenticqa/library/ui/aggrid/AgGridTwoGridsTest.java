@@ -20,18 +20,18 @@ import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.expectThrows;
 
 /**
- * GridLibrary on a page with two visible grids (AG Grid markup, both with a row-index 0): each grid is found by a
+ * AgGrid on a page with two visible grids (AG Grid markup, both with a row-index 0): each grid is found by a
  * column only it has, and its lookups never reach into the other grid. No application needed.
  */
-public class GridLibraryTwoGridsTest {
+public class AgGridTwoGridsTest {
 
     private static final String PAGE = """
             <html><body>
               %s
               %s
             </body></html>""".formatted(
-            grid("Booking", List.of("Booking A", "Booking B"), "Status", List.of("Open", "Closed")),
-            grid("Customer", List.of("Ada", "Booking A"), "Status", List.of("Closed", "Open")));
+            agGrid("Booking", List.of("Booking A", "Booking B"), "Status", List.of("Open", "Closed")),
+            agGrid("Customer", List.of("Ada", "Booking A"), "Status", List.of("Closed", "Open")));
 
     private Playwright playwright;
     private Browser browser;
@@ -55,14 +55,14 @@ public class GridLibraryTwoGridsTest {
 
     @Test
     public void gridWithoutColumnFailsClearlyWhenThePageHasTwo() {
-        AssertionError error = expectThrows(AssertionError.class, () -> new GridLibrary(page, healer).waitUntilLoaded());
+        AssertionError error = expectThrows(AssertionError.class, () -> new AgGrid(page, healer).waitUntilLoaded());
         assertTrue(error.getMessage().contains("2 grids on"), error.getMessage());
     }
 
     @Test
     public void eachGridIsFoundByItsOwnColumn() {
-        GridLibrary bookings = new GridLibrary(page, healer, "Booking").waitUntilLoaded();
-        GridLibrary customers = new GridLibrary(page, healer, "Customer").waitUntilLoaded();
+        AgGrid bookings = new AgGrid(page, healer, "Booking").waitUntilLoaded();
+        AgGrid customers = new AgGrid(page, healer, "Customer").waitUntilLoaded();
 
         assertEquals(bookings.columnValues("Status"), List.of("Open", "Closed"));
         assertEquals(customers.columnValues("Status"), List.of("Closed", "Open"));
@@ -72,7 +72,7 @@ public class GridLibraryTwoGridsTest {
 
     @Test
     public void rowsOfOneGridNeverIncludeTheOtherGridsRowWithTheSameIndex() {
-        GridLibrary bookings = new GridLibrary(page, healer, "Booking").waitUntilLoaded();
+        AgGrid bookings = new AgGrid(page, healer, "Booking").waitUntilLoaded();
         // row-index 0 exists in both grids; only the Booking grid's row may come back
         assertEquals(bookings.rows(Map.of("Booking", "Booking A")).count(), 1);
         assertEquals(bookings.cellWithValue("Booking A").count(), 1);
@@ -81,11 +81,11 @@ public class GridLibraryTwoGridsTest {
 
     @Test
     public void rootIsThatGridOnly() {
-        Locator bookings = new GridLibrary(page, healer, "Booking").waitUntilLoaded().root();
+        Locator bookings = new AgGrid(page, healer, "Booking").waitUntilLoaded().root();
         assertEquals(bookings.count(), 1);
         assertEquals(bookings.locator(".ag-row").count(), 2);                     // its own 2 rows, not all 4
         assertEquals(bookings.locator(".ag-cell:text-is('Ada')").count(), 0);      // Ada is in the other grid
-        assertEquals(new GridLibrary(page, healer, "Customer").root().locator(".ag-cell:text-is('Ada')").count(), 1);
+        assertEquals(new AgGrid(page, healer, "Customer").root().locator(".ag-cell:text-is('Ada')").count(), 1);
     }
 
     @Test
@@ -95,11 +95,11 @@ public class GridLibraryTwoGridsTest {
         try {
             PricePage price = new PricePage(page, healer);
             session.useGrid(page, "Customer");     // the step "I use the grid with column "Customer""
-            assertEquals(price.grid().waitUntilLoaded().columnValues("Status"), List.of("Closed", "Open"));
+            assertEquals(price.agGrid().waitUntilLoaded().columnValues("Status"), List.of("Closed", "Open"));
             session.useGrid(page, "Booking");
-            assertEquals(price.grid().waitUntilLoaded().columnValues("Status"), List.of("Open", "Closed"));
+            assertEquals(price.agGrid().waitUntilLoaded().columnValues("Status"), List.of("Open", "Closed"));
             session.useGrid(page, null);           // "I use the only grid": two grids, so it fails clearly
-            expectThrows(AssertionError.class, () -> price.grid().waitUntilLoaded());
+            expectThrows(AssertionError.class, () -> price.agGrid().waitUntilLoaded());
         } finally {
             session.close(false);                  // no browser was started: only unbinds
         }
@@ -110,12 +110,12 @@ public class GridLibraryTwoGridsTest {
     @Test
     public void columnBothGridsHaveFailsClearly() {
         AssertionError error = expectThrows(AssertionError.class,
-                () -> new GridLibrary(page, healer, "Status").waitUntilLoaded());
+                () -> new AgGrid(page, healer, "Status").waitUntilLoaded());
         assertTrue(error.getMessage().contains("2 grids have a 'Status' column"), error.getMessage());
     }
 
     /** A minimal AG Grid: header cells and cells with col-id, rows with row-index, a checkbox per row. */
-    private static String grid(String firstHeader, List<String> first, String secondHeader, List<String> second) {
+    private static String agGrid(String firstHeader, List<String> first, String secondHeader, List<String> second) {
         StringBuilder rows = new StringBuilder();
         for (int i = 0; i < first.size(); i++) {
             rows.append("""

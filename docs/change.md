@@ -63,7 +63,7 @@ Week 4     | Phase 3: Shared locators                 |  <> 140 green twice; one
                                  v
            +==========================================+
 Weeks 5-6  | Phase 4: One grid library (riskiest)     |  <> 140 green twice on grid.impl=new
-           | GridLibrary, grid(); grid.impl switch    |
+           | AgGrid, agGrid(); grid.impl switch    |
            +==========================================+
                                  |
                                  v
@@ -153,17 +153,17 @@ delegates.
 
 ### Phase 4: One grid library (weeks 5 and 6)
 
-Goal: every grid is handled by `GridLibrary` and `GridActions`, reached through `grid()`.
+Goal: every grid is handled by `AgGrid` and `AgGridActions`, reached through `agGrid()`.
 
-1. Add `grid.json` (or constants) with AG Grid's selectors: root, header cell, row, cell, loading overlay, filter and
+1. Add `ag-grid.json` (or constants) with AG Grid's selectors: root, header cell, row, cell, loading overlay, filter and
    resize parts.
-2. Add `GridLibrary(Page)`: `waitUntilLoaded`, `rows(match)`, `cells(match, header)`, `values`, `columnValues`,
-   `contains`, `elements`. Add `GridActions` for sort, filter, resize and visible columns. Unit-test both against one
+2. Add `AgGrid(Page)`: `waitUntilLoaded`, `rows(match)`, `cells(match, header)`, `values`, `columnValues`,
+   `contains`, `elements`. Add `AgGridActions` for sort, filter, resize and visible columns. Unit-test both against one
    real page first.
-3. Add default `grid()`, `grid(column)` and `gridIn(container)` on `PageComponent`, and a per-window grid choice in the
+3. Add default `agGrid()`, `agGrid(column)` and `agGridIn(container)` on `PageComponent`, and a per-window grid choice in the
    session for windows with two grids.
 4. Behind `grid.impl`, make one legacy grid class (start with the one used by the fewest tests) delegate to
-   `GridLibrary`. Map position-based calls to headers (`cell(row, 3)` becomes the header of column 3). Run the suite
+   `AgGrid`. Map position-based calls to headers (`cell(row, 3)` becomes the header of column 3). Run the suite
    with `grid.impl=new` and with `legacy`.
 5. Repeat for the other grid classes, one per pull request.
 6. Add generic grid steps (`Verify grid column ... contains ...`) next to the old ones. New tests use them; old step
@@ -175,12 +175,12 @@ Exit gate: 140 green twice with `grid.impl=new`; every grid class only delegates
 
 Goal: one way to do each thing, documented.
 
-1. Point remaining callers at `shared()` and `grid()` directly; delete the deprecated delegates and the legacy grid
+1. Point remaining callers at `shared()` and `agGrid()` directly; delete the deprecated delegates and the legacy grid
    classes.
 2. Remove the `grid.impl` switch once every run since the phase 4 gate (at least 5 full runs) is green on `new`.
 3. Run the suite in parallel (if the legacy suite runs in parallel) to prove the per-scenario session holds.
 4. Compare run time and pass rate with the week 1 baseline.
-5. Write the team guide: where shared elements live, when to share a locator, how to use `grid()`, how to add a
+5. Write the team guide: where shared elements live, when to share a locator, how to use `agGrid()`, how to add a
    window.
 
 Exit gate: [definition of done](#finalize-definition-of-done).
@@ -198,9 +198,9 @@ changes.
 |---|---|---|
 | Feature files (140 scenarios) | No change | No change |
 | Step text (`@Given`, `@When`, `@Then`) | No change | No change; new generic grid and window steps are only added |
-| Step definition bodies | Window steps move to `WindowNavigator` (phase 2); otherwise unchanged, because old page methods delegate | Call `pages.x()`, `shared()` and `grid()` directly |
+| Step definition bodies | Window steps move to `WindowNavigator` (phase 2); otherwise unchanged, because old page methods delegate | Call `pages.x()`, `shared()` and `agGrid()` directly |
 | Page objects | Implement `PageComponent`; duplicated locators and grid methods become delegates | Delegates deleted; only page-only locators remain |
-| Grid classes (`PriceGrid` ...) | Delegate to `GridLibrary` behind `grid.impl` | Deleted |
+| Grid classes (`PriceGrid` ...) | Delegate to `AgGrid` behind `grid.impl` | Deleted |
 | Hooks | `ScenarioSession` created in `@Before`, closed in `@After` (phase 1) | No change |
 | Assertions and test data | No change | No change |
 
@@ -211,7 +211,7 @@ Which tests to watch per phase (from the week 1 map):
 - Phase 3: tests that use help, menus, dropdown options or text buttons.
 - Phase 4: tests that read, sort or filter a grid, run with both `grid.impl` values.
 
-New tests written during the migration use the new API from the start (`pages`, `shared()`, `grid()`), so they never
+New tests written during the migration use the new API from the start (`pages`, `shared()`, `agGrid()`), so they never
 need moving.
 
 ## Risks and rollback
@@ -224,7 +224,7 @@ Every phase can be undone by reverting its pull requests, because old code is on
 | Parallel scenarios share a session | 1 | Tests pass alone and fail together | Session per scenario (Cucumber object factory or `ThreadLocal`), never static | Run serially until fixed |
 | A "shared" element differs on one page | 3 | Only that page's tests fail | Check the selector on every window before moving it; keep that page's own locator | Keep the page-level locator for that page |
 | Grid columns read by position break when mapped to headers | 4 | A grid test reads the wrong column | Map position to header once per grid class, checked against the real header row | `grid.impl=legacy` |
-| A window has two grids | 4 | Strict-mode error or rows mixed from two grids | `grid(column)` or `gridIn(container)`; per-window choice in the session | `grid.impl=legacy` |
+| A window has two grids | 4 | Strict-mode error or rows mixed from two grids | `agGrid(column)` or `agGridIn(container)`; per-window choice in the session | `grid.impl=legacy` |
 | Flaky tests hide real breaks | All | Random failures at gates | Week 1 baseline; gates need two green runs | Quarantine with `@known-flaky`, fix in the buffer week |
 | Delivery work competes for the same engineer | All | Phases slip | Week 8 buffer; phases 3 and 4 can run in parallel with a second engineer | Pause between phases: every gate leaves the suite green and shippable |
 
@@ -238,10 +238,10 @@ The migration is finished when every box below is ticked.
 - [ ] Every page object implements `PageComponent` and is created through the factory, once per scenario
 - [ ] Every window switch goes through `WindowNavigator`
 - [ ] Help, shortcuts, log out, text buttons, dropdown button and `ul > li` options exist only in `SharedElements`
-- [ ] Every grid read, sort and filter goes through `GridLibrary` or `GridActions`; legacy grid classes are deleted
+- [ ] Every grid read, sort and filter goes through `AgGrid` or `AgGridActions`; legacy grid classes are deleted
 - [ ] The `grid.impl` switch and all deprecated delegates are removed
 - [ ] The suite passes in parallel, if it is run in parallel
-- [ ] The team guide is written and reviewed: shared elements, `grid()`, adding a window, when to share a locator
+- [ ] The team guide is written and reviewed: shared elements, `agGrid()`, adding a window, when to share a locator
 
 ## Open questions to confirm before week 1
 

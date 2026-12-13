@@ -27,10 +27,10 @@ import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.expectThrows;
 
 /**
- * {@link GridActions} on small grids in AG Grid's markup (the same fixtures as the TypeScript framework's
- * GridActions.test.ts): columns shown and resized, filters, sorting. No application needed.
+ * {@link AgGridActions} on small grids in AG Grid's markup (the same fixtures as the TypeScript framework's
+ * AgGridActions.test.ts): columns shown and resized, filters, sorting. No application needed.
  */
-public class GridActionsTest {
+public class AgGridActionsTest {
 
     /**
      * A small grid: a Select checkbox, Name and Email columns with filter buttons, and a resize handle on the right
@@ -312,9 +312,9 @@ public class GridActionsTest {
         playwright.close();
     }
 
-    private GridLibrary grid(String html) {
+    private AgGrid agGrid(String html) {
         page.setContent(html);
-        return new GridLibrary(page, healer).waitUntilLoaded();
+        return new AgGrid(page, healer).waitUntilLoaded();
     }
 
     private static Map<String, String> map(String... keysAndValues) {
@@ -331,7 +331,7 @@ public class GridActionsTest {
 
     @Test
     public void columnsShownOrEveryMissingOneNamedOnce() {
-        GridActions actions = grid(AG_GRID).actions();
+        AgGridActions actions = agGrid(AG_GRID).actions();
         actions.verifyColumnsVisible(List.of("Name", "Email"));
         AssertionError e = expectThrows(AssertionError.class, () -> actions.verifyColumnsVisible(List.of("Name", "Phone")));
         assertTrue(e.getMessage().contains("1 of the 2 columns are not shown in the grid: [Phone]"), e.getMessage());
@@ -339,7 +339,7 @@ public class GridActionsTest {
 
     @Test
     public void resizesAColumnByDraggingItsHandle() {
-        GridActions actions = grid(AG_GRID).actions();
+        AgGridActions actions = agGrid(AG_GRID).actions();
         assertEquals(actions.columnWidth("Name"), 100.0);
         double[] widths = actions.resizeColumn("Name", 40, null, null);
         assertEquals(widths[0], 100.0);
@@ -351,7 +351,7 @@ public class GridActionsTest {
 
     @Test
     public void aColumnWithAMaxWidthOrMinWidthStopsThere() {
-        GridActions actions = grid(AG_GRID).actions();
+        AgGridActions actions = agGrid(AG_GRID).actions();
         assertEquals(actions.resizeColumn("Name", 200, null, 250.0)[1], 250.0, 1.0);
         assertEquals(actions.verifyMaxWidth("Name", 250)[1], 250.0, 1.0);
         assertEquals(actions.verifyMinWidth("Name", 60)[1], 60.0, 1.0);
@@ -376,7 +376,7 @@ public class GridActionsTest {
 
     @Test
     public void aResizeWithoutLimitsChecksOnlyTheDirection() {
-        GridActions actions = grid(AG_GRID).actions();
+        AgGridActions actions = agGrid(AG_GRID).actions();
         assertEquals(actions.resizeColumn("Name", -30, null, null)[1], 70.0, 1.0);
         // 70 - 30 stops at the minWidth 60: still narrower than 70, so it passes
         assertEquals(actions.resizeColumn("Name", -30, null, null)[1], 60.0, 1.0);
@@ -387,7 +387,7 @@ public class GridActionsTest {
 
     @Test
     public void resizesSeveralColumnsAndNamesEveryOneThatFailed() {
-        GridActions actions = grid(AG_GRID).actions();
+        AgGridActions actions = agGrid(AG_GRID).actions();
         Map<String, double[]> widths = actions.resizeColumns(Map.of("Name", 40));
         assertEquals(widths.get("Name")[0], 100.0);
         assertEquals(widths.get("Name")[1], 140.0, 1.0);
@@ -404,7 +404,7 @@ public class GridActionsTest {
 
     @Test
     public void sortsEachKindOfColumnBothWaysReadInRowIndexOrder() {
-        GridLibrary grid = grid(SORTABLE_GRID);
+        AgGrid grid = agGrid(SORTABLE_GRID);
         grid.actions().verifySorting(List.of("Id", "Created", "Name", "Code"));
         grid.actions().sortColumn("Code", Direction.ASC, null, null);
         // the row elements never moved: the order comes from row-index
@@ -418,7 +418,7 @@ public class GridActionsTest {
 
     @Test
     public void aWrongKindOrAnUnsortedColumnFailsNamingTheValues() {
-        GridActions actions = grid(SORTABLE_GRID).actions();
+        AgGridActions actions = agGrid(SORTABLE_GRID).actions();
         actions.sortColumn("Code", Direction.ASC, null, null);
         // as plain text, A1:21 comes before A1:3 ("2" before "3")
         AssertionError asText = expectThrows(AssertionError.class,
@@ -446,7 +446,7 @@ public class GridActionsTest {
 
     @Test
     public void clicksAColumnsFilterButton() {
-        GridActions actions = grid(AG_GRID).actions();
+        AgGridActions actions = agGrid(AG_GRID).actions();
         actions.filterButton("Name").click();
         assertThat(page.locator("[col-id='name'] .ag-header-cell-filter-button")).hasAttribute("data-clicked", "yes");
         assertThat(actions.filterButton("Email")).isVisible();
@@ -454,7 +454,7 @@ public class GridActionsTest {
 
     @Test
     public void filtersEachColumnByAValueChecksItAndClearsTheFilter() {
-        GridLibrary grid = grid(FILTER_GRID);
+        AgGrid grid = agGrid(FILTER_GRID);
         grid.actions().verifyFilters(map("Time", "21:01", "Count", "251"));
         assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
         assertThat(page.locator(".ag-filter")).isHidden();
@@ -473,7 +473,7 @@ public class GridActionsTest {
 
     @Test
     public void aFilterWithSelectAllIsUntickedFirstThenAllTickedAgain() {
-        GridLibrary grid = grid(SELECT_ALL_GRID);
+        AgGrid grid = agGrid(SELECT_ALL_GRID);
         grid.actions().verifyFilters(map("Time", "21:01", "Count", "251"));
         assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
 
@@ -501,7 +501,7 @@ public class GridActionsTest {
 
     @Test
     public void aStalePopupOrValuesOutsideFilterPopupStillFindTheOpenFilter() {
-        GridLibrary grid = grid(SELECT_ALL_GRID);
+        AgGrid grid = agGrid(SELECT_ALL_GRID);
         page.evaluate("() => document.body.insertAdjacentHTML('afterbegin',"
                 + " '<div class=\"ag-filter\"><label><input type=\"checkbox\">Stale</label></div>')");
         grid.actions().verifyFilters(map("Time", "21:01", "Count", "251"));
@@ -515,7 +515,7 @@ public class GridActionsTest {
 
     @Test
     public void aTreeListFilterHasTreeItemsFoundByTheirTextTickedByAClick() {
-        GridLibrary grid = grid(TREE_GRID);
+        AgGrid grid = agGrid(TREE_GRID);
         assertThat(page.getByRole(AriaRole.CHECKBOX)).hasCount(0);
         grid.actions().verifyFilters(map("Time", "09:15", "Count", "251"));
         assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
@@ -531,7 +531,7 @@ public class GridActionsTest {
 
     @Test
     public void aTreeListFilterAsAgGridHasTheCheckboxInsideEachTreeItemClicked() {
-        GridLibrary grid = grid(TREE_CHECKBOX_GRID);
+        AgGrid grid = agGrid(TREE_CHECKBOX_GRID);
         grid.actions().verifyFilters(map("Time", "09:15", "Count", "251"));
         assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
         // put back: (Select All) ticked again
@@ -543,7 +543,7 @@ public class GridActionsTest {
 
     @Test
     public void aDateTreeListFilterTicksAYearEachCellHoldsTheYear() {
-        GridLibrary grid = grid(DATE_TREE_GRID);
+        AgGrid grid = agGrid(DATE_TREE_GRID);
         // searched, 2024 is the only year listed: "(Select All)" shows ticked with it, and the cells are 22/03/2024
         grid.actions().verifyFilter("Created", "2024");
         grid.actions().verifyFilter("Created", "2023");

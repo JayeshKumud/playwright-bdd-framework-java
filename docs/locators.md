@@ -120,7 +120,7 @@ fails with the page's locator names.
 
 ## Locator files (grids)
 
-[`locators/grid.json`](../src/main/resources/locators/grid.json) remains: [`GridLibrary`](../src/main/java/com/agenticqa/library/ui/aggrid/GridLibrary.java)
+[`locators/ag-grid.json`](../src/main/resources/locators/ag-grid.json) remains: [`AgGrid`](../src/main/java/com/agenticqa/library/ui/aggrid/AgGrid.java)
 builds its row and cell lookups from it, so another kind of grid needs only a new file. A page object may still use a
 file of its own through [`PageElements`](../src/main/java/com/agenticqa/library/ui/locators/PageElements.java)
 (`new PageElements(page, healer, "<name>").get("searchInput")`, reading `locators/<name>.json`), in the format:

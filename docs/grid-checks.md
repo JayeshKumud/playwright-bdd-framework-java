@@ -1,16 +1,16 @@
 # Grid checks: columns, filters, sorting
 
-[`GridActions`](../src/main/java/com/agenticqa/library/ui/aggrid/GridActions.java) checks what a user does with a grid's header:
+[`AgGridActions`](../src/main/java/com/agenticqa/library/ui/aggrid/AgGridActions.java) checks what a user does with a grid's header:
 the columns shown and their widths, the header filters, and sorting. Get it from any grid:
 
 ```java
-GridActions actions = pages.price().grid().waitUntilLoaded().actions();
-GridActions other   = windows.current().gridIn("rightPanel").waitUntilLoaded().actions();
+AgGridActions actions = pages.price().agGrid().waitUntilLoaded().actions();
+AgGridActions other   = windows.current().agGridIn("rightPanel").waitUntilLoaded().actions();
 ```
 
 The steps use the grid of the current window (or the one picked with "I use the grid ...", see
 [multiple-grids.md](multiple-grids.md)). The header parts it needs are in
-[`locators/grid.json`](../src/main/resources/locators/grid.json): `headerResize`, `headerFilterButton`,
+[`locators/ag-grid.json`](../src/main/resources/locators/ag-grid.json): `headerResize`, `headerFilterButton`,
 `headerLabel`, `filterPopup` and `filterSearch` (AG Grid's classes). Failures are `AssertionError`s that name the
 grid, the column and the values shown.
 
@@ -104,6 +104,6 @@ Java: `sortColumn("Code", Direction.ASC, kind, order)`, `verifySorted(...)`, `ve
 
 ## Tests
 
-[`GridActionsTest`](../src/test/java/com/agenticqa/library/ui/aggrid/GridActionsTest.java) runs every check on small grids in AG
+[`AgGridActionsTest`](../src/test/java/com/agenticqa/library/ui/aggrid/AgGridActionsTest.java) runs every check on small grids in AG
 Grid's markup, and [`SortOrderTest`](../src/test/java/com/agenticqa/library/ui/aggrid/SortOrderTest.java) the comparison rules; no
 application needed.

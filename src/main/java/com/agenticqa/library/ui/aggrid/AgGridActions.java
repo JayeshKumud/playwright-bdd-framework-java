@@ -26,10 +26,10 @@ import java.util.stream.Collectors;
 
 /**
  * Checks on a grid's columns: shown, width and resize, filter, sorting; each failure names the column.
- * {@code pages.price().grid().waitUntilLoaded().actions().verifySorting(...)}
+ * {@code pages.price().agGrid().waitUntilLoaded().actions().verifySorting(...)}
  */
 @Slf4j
-public final class GridActions {
+public final class AgGridActions {
 
     /** Allowed width difference after a resize, in px. */
     public static final double WIDTH_TOLERANCE = 1;
@@ -52,17 +52,17 @@ public final class GridActions {
     /** The line that starts a column's list of values in a sorting failure. */
     private static final String SHOWN_LIST = "Every value shown, top to bottom:";
 
-    private final GridLibrary grid;
+    private final AgGrid grid;
 
     /** @param grid the grid to act on */
-    public GridActions(GridLibrary grid) {
+    public AgGridActions(AgGrid grid) {
         this.grid = grid;
     }
 
     // ---------------------------------------------------------------------------------------------------- columns
 
     /** Checks every column is shown (scrolled into view); fails once, naming all missing ones. */
-    public GridActions verifyColumnsVisible(List<String> headers) {
+    public AgGridActions verifyColumnsVisible(List<String> headers) {
         List<String> missing = new ArrayList<>();
         for (String header : headers) {
             Locator cell = grid.headerCell(header);
@@ -227,7 +227,7 @@ public final class GridActions {
      * Filters a column by one value and checks the column then shows only that value, then resets the filter.
      * Values are never healed: a missing one must fail.
      */
-    public GridActions verifyFilter(String header, String value) {
+    public AgGridActions verifyFilter(String header, String value) {
         String what = "the column '" + header + "' of " + grid.name();
         Locator popup = openFilter(header, what);
         Locator item = filterItem(popup, value);
@@ -245,7 +245,7 @@ public final class GridActions {
             setTicked(item, true, value);
             // a tree list groups the column's values (the year 2024 holds 22/03/2024): a cell need only hold the value
             boolean tree = (Boolean) item.evaluate("element => element.getAttribute('role') === 'treeitem'");
-            verifyOnly(header, value, tree ? GridActions::holdsWord : GridLibrary::sameValue);
+            verifyOnly(header, value, tree ? AgGridActions::holdsWord : AgGrid::sameValue);
         } finally {
             try {
                 undoFilter(header, item, selectAll, search);
@@ -258,7 +258,7 @@ public final class GridActions {
     }
 
     /** Checks each column's filter as {@link #verifyFilter}; fails once at the end, naming every failure. */
-    public GridActions verifyFilters(Map<String, String> columns) {
+    public AgGridActions verifyFilters(Map<String, String> columns) {
         if (columns.isEmpty()) throw new IllegalArgumentException("verifyFilters needs at least one column and value");
         List<String> failures = new ArrayList<>();
         columns.forEach((header, value) -> {
@@ -326,7 +326,7 @@ public final class GridActions {
         Page page = grid.page();
         page.keyboard().press("Escape");
         // closed, so the next column's filter is the only one open
-        String selector = GridLibrary.partSelector("filterPopup");
+        String selector = AgGrid.partSelector("filterPopup");
         if (selector != null && !poll(() -> page.locator(selector).locator("visible=true").count() == 0, 2_000)) {
             log.warn("The filter of the column '{}' is still open after Escape", header);
         }
@@ -338,7 +338,7 @@ public final class GridActions {
         Page page = grid.page();
         Locator popup = filterPopup();
         if (visibleWithin(filterItems(popup).first(), COLUMN_TIMEOUT)) return popup;
-        String selector = GridLibrary.partSelector("filterPopup");
+        String selector = AgGrid.partSelector("filterPopup");
         int onScreen = selector == null ? 0 : page.locator(selector).locator("visible=true").count();
         Locator window = page.locator(":root");
         // the values may sit outside the filterPopup element: look on the whole window
@@ -354,7 +354,7 @@ public final class GridActions {
 
     /** An open filter's search box (filterSearch), or null if it has none shown. */
     private Locator filterSearch(Locator popup) {
-        String selector = GridLibrary.partSelector("filterSearch");
+        String selector = AgGrid.partSelector("filterSearch");
         if (selector == null) return null;
         Locator search = popup.locator(selector).first();
         return search.isVisible() ? search : null;
@@ -363,7 +363,7 @@ public final class GridActions {
     /** Where a filter's values are: the filterPopup on screen (the newest), else the whole window. */
     private Locator filterPopup() {
         Page page = grid.page();
-        String popup = GridLibrary.partSelector("filterPopup");
+        String popup = AgGrid.partSelector("filterPopup");
         return popup == null ? page.locator(":root") : page.locator(popup).locator("visible=true").last();
     }
 
@@ -472,10 +472,10 @@ public final class GridActions {
     // ---------------------------------------------------------------------------------------------------- sorting
 
     /** Clicks a column's header until it is sorted that way (by aria-sort if present, else its values); 3 tries. */
-    public GridActions sortColumn(String header, Direction direction, Kind kind, DateOrder order) {
+    public AgGridActions sortColumn(String header, Direction direction, Kind kind, DateOrder order) {
         Locator cell = grid.headerCell(header);
         CommonActions.assertVisible(cell, "the column '" + header + "' of " + grid.name());
-        String label = GridLibrary.partSelector("headerLabel");
+        String label = AgGrid.partSelector("headerLabel");
         Locator target = label == null ? cell : cell.locator(label).first();
         List<String> seen = new ArrayList<>();
         for (int click = 0; click < SORT_CLICKS; click++) {
@@ -496,7 +496,7 @@ public final class GridActions {
      * Checks a column's values are sorted that way, top to bottom; equal values may be in any order, empty cells
      * are skipped. The failure names the first pair out of order.
      */
-    public GridActions verifySorted(String header, Direction direction, Kind kind, DateOrder order) {
+    public AgGridActions verifySorted(String header, Direction direction, Kind kind, DateOrder order) {
         String what = "the column '" + header + "' of " + grid.name();
         String[] last = {""};
         Object[] lastState = new Object[3];   // values, kind, out of order
@@ -537,7 +537,7 @@ public final class GridActions {
      * Sorts each column ascending then descending and checks both; fails once at the end. A null kind is worked
      * out from the values; use a LinkedHashMap to keep the order.
      */
-    public GridActions verifySorting(Map<String, Kind> columns, DateOrder order) {
+    public AgGridActions verifySorting(Map<String, Kind> columns, DateOrder order) {
         List<String> failures = new ArrayList<>();
         for (Map.Entry<String, Kind> column : columns.entrySet()) {
             for (Direction direction : SortOrder.directions()) {
@@ -560,7 +560,7 @@ public final class GridActions {
     }
 
     /** {@link #verifySorting(Map, DateOrder)} with every kind worked out from the values. */
-    public GridActions verifySorting(List<String> headers) {
+    public AgGridActions verifySorting(List<String> headers) {
         Map<String, Kind> columns = new LinkedHashMap<>();
         headers.forEach(header -> columns.put(header, null));
         return verifySorting(columns, null);
@@ -616,11 +616,11 @@ public final class GridActions {
 
     // ---------------------------------------------------------------------------------------------------- helpers
 
-    /** A selector of grid.json, or an error saying what the grid cannot do without it. */
+    /** A selector of ag-grid.json, or an error saying what the grid cannot do without it. */
     private String part(String name, String without) {
-        String selector = GridLibrary.partSelector(name);
+        String selector = AgGrid.partSelector(name);
         if (selector == null) {
-            throw new AssertionError("locators/grid.json has no '" + name + "' for " + grid.name() + ": " + without);
+            throw new AssertionError("locators/ag-grid.json has no '" + name + "' for " + grid.name() + ": " + without);
         }
         return selector;
     }

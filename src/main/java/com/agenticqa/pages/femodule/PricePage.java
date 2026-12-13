@@ -5,7 +5,7 @@ import com.agenticqa.pages.window.Window;
 import com.agenticqa.library.ui.CommonActions;
 import com.agenticqa.pages.window.WindowNavigator;
 import com.agenticqa.library.ui.browser.BrowserWindow;
-import com.agenticqa.library.ui.aggrid.GridLibrary;
+import com.agenticqa.library.ui.aggrid.AgGrid;
 import com.agenticqa.library.healing.Healer;
 import com.agenticqa.library.healing.HealingPage;
 import com.microsoft.playwright.Locator;
@@ -157,7 +157,7 @@ public class PricePage implements PageComponent {
 
     /** Ticks the checkbox in {@code checkboxHeader} of every row whose {@code searchHeader} shows {@code value}. */
     public PricePage checkGridRow(String searchHeader, String value, String checkboxHeader) {
-        grid().waitUntilLoaded().elements(Map.of(searchHeader, value), "checkbox", checkboxHeader).all()
+        agGrid().waitUntilLoaded().elements(Map.of(searchHeader, value), "checkbox", checkboxHeader).all()
                 .forEach(Locator::check);
         return this;
     }
@@ -171,7 +171,7 @@ public class PricePage implements PageComponent {
         if (divLocator == null) {
             throw new IllegalArgumentException("Selection must be TEST1 or TEST2, not '" + selection + "'");
         }
-        GridLibrary grid = grid().waitUntilLoaded();
+        AgGrid grid = agGrid().waitUntilLoaded();
         String split = match.get(SPLIT_HEADER);
         List<Locator> cells = new ArrayList<>();
         if (split == null || split.contains(RANGE)) {
@@ -207,7 +207,7 @@ public class PricePage implements PageComponent {
      * The {@code targetHeader} cells of the matching rows that are TEST1 rows (their marker cell has the TEST1 div).
      */
     public List<Locator> test1Cells(Map<String, String> match, String targetHeader) {
-        GridLibrary grid = grid().waitUntilLoaded();
+        AgGrid grid = agGrid().waitUntilLoaded();
         Locator rows = grid.rows(match);
         List<Locator> markerCells = grid.cellIn(rows, MARKER_HEADER).all();   // one per row, same order
         List<Locator> targetCells = grid.cellIn(rows, targetHeader).all();
@@ -228,7 +228,7 @@ public class PricePage implements PageComponent {
 
     /** The {@code header} cells of the matching rows that contain {@code text} (case-sensitive), as a list. */
     public List<Locator> cellsContaining(Map<String, String> match, String header, String text) {
-        GridLibrary grid = grid().waitUntilLoaded();
+        AgGrid grid = agGrid().waitUntilLoaded();
         List<Locator> cells = grid.cellIn(grid.rows(match), header).all().stream()
                 .filter(cell -> cell.innerText().contains(text))
                 .toList();
@@ -243,7 +243,7 @@ public class PricePage implements PageComponent {
      * cells, so use first(), nth(i) or all() for actions.
      */
     public Locator cellContaining(Map<String, String> match, String header, String text) {
-        GridLibrary grid = grid().waitUntilLoaded();
+        AgGrid grid = agGrid().waitUntilLoaded();
         Locator cell = grid.cellIn(grid.rows(match), header)
                 .filter(new Locator.FilterOptions().setHasText(literally(text)));
         if (cell.all().isEmpty()) {
@@ -257,7 +257,7 @@ public class PricePage implements PageComponent {
      * {@code elementsInCell(match, "Header 4", "span.something").first().click()}.
      */
     public Locator elementsInCell(Map<String, String> match, String header, String selector) {
-        Locator elements = grid().waitUntilLoaded().cells(match, header).locator(selector);
+        Locator elements = agGrid().waitUntilLoaded().cells(match, header).locator(selector);
         if (elements.all().isEmpty()) {
             Assert.fail("No Price grid row matching " + match + " has '" + selector + "' in its '" + header + "' cell");
         }
@@ -269,7 +269,7 @@ public class PricePage implements PageComponent {
      * units without such a row are skipped. Both columns must be in the same (pinned or not) part of the row.
      */
     public List<Locator> checkboxesWithPriceDiv(List<String> units, String classPart, String checkboxHeader) {
-        GridLibrary grid = grid().waitUntilLoaded();
+        AgGrid grid = agGrid().waitUntilLoaded();
         List<Locator> checkboxes = new ArrayList<>();
         for (String unit : units) {
             Locator rows = priceDivRows(grid, Map.of(UNIT_HEADER, unit), classPart);   // none: unit skipped
@@ -283,7 +283,7 @@ public class PricePage implements PageComponent {
         return checkboxes;
     }
 
-    private Locator priceDivRows(GridLibrary grid, Map<String, String> match, String classPart) {
+    private Locator priceDivRows(AgGrid grid, Map<String, String> match, String classPart) {
         Locator priceCell = grid.cellIn(page.locator(":scope"), MARKER_HEADER);   // searched inside each row
         return grid.rows(match).filter(new Locator.FilterOptions()
                 .setHas(priceCell.locator("div[class*='" + classPart + "']")));
@@ -299,7 +299,7 @@ public class PricePage implements PageComponent {
     /** True if a split value is {@code value} or a range with it on either side ("10->20"; numbers by value). */
     private static boolean hasSide(String shown, String side) {
         return Arrays.stream(shown.split(Pattern.quote(RANGE)))
-                .anyMatch(part -> GridLibrary.sameValue(part, side));
+                .anyMatch(part -> AgGrid.sameValue(part, side));
     }
 
     /** Checks the Price window is shown: its title and Search Data button, then the window is ready. */

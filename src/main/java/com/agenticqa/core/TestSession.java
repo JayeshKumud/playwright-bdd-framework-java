@@ -140,7 +140,7 @@ public class TestSession {
     }
 
     /**
-     * On this window, grid() means the grid with this column (step "I use the grid with column ...");
+     * On this window, agGrid() means the grid with this column (step "I use the grid with column ...");
      * null = its only grid again. Replaces a container choice.
      */
     public synchronized void useGrid(Page window, String column) {
@@ -150,7 +150,7 @@ public class TestSession {
     }
 
     /**
-     * On this window, grid() means the grid in this container, a locator name of the page object (step "I use the
+     * On this window, agGrid() means the grid in this container, a locator name of the page object (step "I use the
      * grid in ..."); null = its only grid again. Replaces a column choice.
      */
     public synchronized void useGridIn(Page window, String containerName) {

@@ -13,8 +13,8 @@ public class LocatorRepositoryTest {
 
     @Test
     public void readsLocatorsWithTheirFingerprintKey() {
-        Definition root = LocatorRepository.get("grid", "root");
-        assertEquals(root.key(), "grid.root");
+        Definition root = LocatorRepository.get("ag-grid", "root");
+        assertEquals(root.key(), "ag-grid.root");
         assertEquals(root.selector(), ".ag-root-wrapper");
         assertEquals(root.description(), "the grid");
         assertFalse(root.heal());
@@ -22,13 +22,13 @@ public class LocatorRepositoryTest {
 
     @Test
     public void skipsComments() {
-        assertFalse(LocatorRepository.page("grid").containsKey("_comment"));
+        assertFalse(LocatorRepository.page("ag-grid").containsKey("_comment"));
     }
 
     @Test
     public void listsTheLocatorsWhenANameIsUnknown() {
         IllegalArgumentException e = expectThrows(IllegalArgumentException.class,
-                () -> LocatorRepository.get("grid", "rot"));
+                () -> LocatorRepository.get("ag-grid", "rot"));
         assertTrue(e.getMessage().contains("root"), e.getMessage());
     }
 

@@ -5,7 +5,7 @@ import com.agenticqa.pages.femodule.LoginPage;
 import com.agenticqa.library.ui.CommonActions;
 import com.agenticqa.pages.components.SharedElements;
 import com.agenticqa.pages.window.WindowNavigator;
-import com.agenticqa.library.ui.aggrid.GridLibrary;
+import com.agenticqa.library.ui.aggrid.AgGrid;
 import com.agenticqa.core.TestSession;
 import com.agenticqa.library.healing.Healer;
 import com.agenticqa.library.healing.HealingLocator;
@@ -97,28 +97,28 @@ public interface PageComponent {
 
     /**
      * The grid of this page's window: its only grid, or the one the scenario picked ("I use the grid with column ..."
-     * or "... in ..."). With several grids and no pick, use {@link #grid(String)} or {@link #gridIn(String)}.
+     * or "... in ..."). With several grids and no pick, use {@link #agGrid(String)} or {@link #agGridIn(String)}.
      */
-    default GridLibrary grid() {
+    default AgGrid agGrid() {
         String container = TestSession.chosenGridContainer(window());
-        if (container != null) return gridIn(container);
+        if (container != null) return agGridIn(container);
         String column = TestSession.chosenGridColumn(window());
-        return column == null ? new GridLibrary(window(), healer()) : grid(column);
+        return column == null ? new AgGrid(window(), healer()) : agGrid(column);
     }
 
-    /** The grid inside a locator of this page, by the locator's name: {@code pricePage.gridIn("firstGrid")}. */
-    default GridLibrary gridIn(String containerName) {
-        return gridIn(locatorNamed(containerName), containerName);
+    /** The grid inside a locator of this page, by the locator's name: {@code pricePage.agGridIn("firstGrid")}. */
+    default AgGrid agGridIn(String containerName) {
+        return agGridIn(locatorNamed(containerName), containerName);
     }
 
     /** The grid inside an element of this page, never healed; {@code name} is used in messages. */
-    default GridLibrary gridIn(Locator container, String name) {
-        return new GridLibrary(window(), healer(), HealingLocator.plain(container), name);
+    default AgGrid agGridIn(Locator container, String name) {
+        return new AgGrid(window(), healer(), HealingLocator.plain(container), name);
     }
 
-    /** The grid of this window with a column with this header: {@code pricePage.grid("Header 1")}. */
-    default GridLibrary grid(String column) {
-        return new GridLibrary(window(), healer(), column);
+    /** The grid of this window with a column with this header: {@code pricePage.agGrid("Header 1")}. */
+    default AgGrid agGrid(String column) {
+        return new AgGrid(window(), healer(), column);
     }
 
     /** Opens this window's dropdown and clicks an option (reopening the list once if it closed). */

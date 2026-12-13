@@ -71,7 +71,7 @@ agentic-qa-java/
     │   │   ├── femodule/                HomePage, PricePage, UniquePage, LoginPage
     │   │   ├── sample/                  CustomersPage (the sample app)
     │   │   └── shared/                  CommonActions, GenericPage, SharedElements, WindowNavigator
-    │   ├── ui/                          GridLibrary, GridActions, SortOrder, PageElements, LocatorRepository, BrowserWindow
+    │   ├── ui/                          AgGrid, AgGridActions, SortOrder, PageElements, LocatorRepository, BrowserWindow
     │   └── healing/                     HealingPage, HealingLocator, Healer, HealingScorer, Fingerprint(Store), HealEvent
     ├── main/resources/
     │   └── locators/                    grid.json: the data grid's locators (page objects keep theirs in Java)
@@ -296,12 +296,12 @@ To add a suite, add its tag to `matrix.suite`.
 | [docs/api.md](docs/api.md) | API classes, ApiFactory, models, sharing data with GUI steps, cleanup |
 | [docs/scenario-context.md](docs/scenario-context.md) | Sharing data between steps with `ScenarioContext`: its static `ThreadLocal` values, adding one, `clearAll()`, how it differs from `TestSession` |
 | [docs/mq.md](docs/mq.md) | ActiveMQ steps and `MqUtil`: settings, browse vs read, send/read/check steps, selectors, `ScenarioContext.mqMessage` |
-| [docs/multiple-grids.md](docs/multiple-grids.md) | Several grids on one page: `I use the grid with column "..."`, `I use the grid in "..."`, `grid("column")`, `gridIn("container")`, `root()`, how long a choice lasts, errors, limits |
+| [docs/multiple-grids.md](docs/multiple-grids.md) | Several grids on one page: `I use the grid with column "..."`, `I use the grid in "..."`, `agGrid("column")`, `agGridIn("container")`, `root()`, how long a choice lasts, errors, limits |
 | [docs/grid-checks.md](docs/grid-checks.md) | Grid header checks: columns shown and resized, header filters ((Select All), search, tree lists), sorting by number, date, time, text or natural order |
 | [docs/windows.md](docs/windows.md) | Windows: `current`, `switchToWindow`, `open`, `switchTo`, `window`, `makeCurrent`, `GenericPage` |
 | [docs/page-components.md](docs/page-components.md) | Page objects per scenario: `TestSession.pageComponent` line by line, why a `Supplier`, `type.cast`, `synchronized`, and where the pages end |
-| [docs/waits.md](docs/waits.md) | Which wait when: `page.waitForLoadState()`, the default and each page's own `verifyDisplayed()`, `grid().waitUntilLoaded()`, with examples |
-| [docs/shared-locators.md](docs/shared-locators.md) | Shared locators (`SharedElements`, `shared()`) and one AG Grid library (`GridLibrary`, `grid()`) for every page and window, compared with the legacy framework's per-page copies |
+| [docs/waits.md](docs/waits.md) | Which wait when: `page.waitForLoadState()`, the default and each page's own `verifyDisplayed()`, `agGrid().waitUntilLoaded()`, with examples |
+| [docs/shared-locators.md](docs/shared-locators.md) | Shared locators (`SharedElements`, `shared()`) and one AG Grid library (`AgGrid`, `agGrid()`) for every page and window, compared with the legacy framework's per-page copies |
 | [docs/locators.md](docs/locators.md) | Locators written in page objects, and the grid's locator file |
 | [docs/healing.md](docs/healing.md) | How self-healing locators and fingerprints work: one baseline per environment, code suggestions, the healing report |
 | [docs/reporting.md](docs/reporting.md) | Every report (run summary, Allure, Extent, Cucumber), attachment and CI artifact |

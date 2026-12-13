@@ -32,7 +32,7 @@ Booking" window` call `switchToWindow`. They are for your own steps and page obj
 ```java
 Page report = windows.open(() -> pages.home().window().getByRole(AriaRole.LINK,
         new Page.GetByRoleOptions().setName("Report")).click(), "Report");
-windows.current().grid().waitUntilLoaded();     // the Report window's grid
+windows.current().agGrid().waitUntilLoaded();     // the Report window's grid
 ```
 
 Runs the action, then finds the window it opened: a new tab, else an open window with that title (reused), else the
@@ -46,7 +46,7 @@ takes a third argument that checks the current window first: `open(action, "Repo
   in the session, so `pages.price()` and `switchToWindow(Window.PRICE_BOOKING)` find it later;
 - the scenario's first window: the home page;
 - any other: a [`GenericPage`](../src/main/java/com/agenticqa/pages/GenericPage.java), which has what every page has
-  (`grid()`, `shared()`, the dropdown, `verifyDisplayed()`).
+  (`agGrid()`, `shared()`, the dropdown, `verifyDisplayed()`).
 
 ## Tests
 

@@ -22,10 +22,10 @@ import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.expectThrows;
 
 /**
- * GridLibrary on two grids with the same columns, each picked by the element it is in (a locator of the page
+ * AgGrid on two grids with the same columns, each picked by the element it is in (a locator of the page
  * object). No application needed.
  */
-public class GridLibraryContainerTest {
+public class AgGridContainerTest {
 
     private static final String PAGE = """
             <html><body>
@@ -33,8 +33,8 @@ public class GridLibraryContainerTest {
               <div id="right">%s</div>
               <div id="empty"></div>
             </body></html>""".formatted(
-            grid(List.of("Booking A", "Booking B"), List.of("Open", "Closed")),
-            grid(List.of("Booking A", "Booking C"), List.of("Closed", "Open")));
+            agGrid(List.of("Booking A", "Booking B"), List.of("Open", "Closed")),
+            agGrid(List.of("Booking A", "Booking C"), List.of("Closed", "Open")));
 
     private Playwright playwright;
     private Browser browser;
@@ -103,8 +103,8 @@ public class GridLibraryContainerTest {
 
     @Test
     public void eachGridIsFoundByItsContainer() {
-        GridLibrary left = twoGrids.gridIn("leftGrid").waitUntilLoaded();     // the panel around the grid
-        GridLibrary right = twoGrids.gridIn("rightGrid").waitUntilLoaded();   // the grid element itself
+        AgGrid left = twoGrids.agGridIn("leftGrid").waitUntilLoaded();     // the panel around the grid
+        AgGrid right = twoGrids.agGridIn("rightGrid").waitUntilLoaded();   // the grid element itself
 
         assertEquals(left.columnValues("Booking"), List.of("Booking A", "Booking B"));
         assertEquals(right.columnValues("Booking"), List.of("Booking A", "Booking C"));
@@ -118,13 +118,13 @@ public class GridLibraryContainerTest {
 
     @Test
     public void containerWithLocatorDirectly() {
-        GridLibrary left = new GridLibrary(page, healer, page.locator("#left"), "#left").waitUntilLoaded();
+        AgGrid left = new AgGrid(page, healer, page.locator("#left"), "#left").waitUntilLoaded();
         assertEquals(left.columnValues("Status"), List.of("Open", "Closed"));
     }
 
     @Test
     public void columnCannotPickThemButTheMessageNamesTheContainerWay() {
-        AssertionError error = expectThrows(AssertionError.class, () -> twoGrids.grid("Booking").waitUntilLoaded());
+        AssertionError error = expectThrows(AssertionError.class, () -> twoGrids.agGrid("Booking").waitUntilLoaded());
         assertTrue(error.getMessage().contains("2 grids have a 'Booking' column"), error.getMessage());
         assertTrue(error.getMessage().contains("I use the grid in"), error.getMessage());
     }
@@ -132,20 +132,20 @@ public class GridLibraryContainerTest {
     @Test
     public void containerWithBothGridsFailsClearly() {
         AssertionError error = expectThrows(AssertionError.class,
-                () -> twoGrids.gridIn("bothPanels").waitUntilLoaded());
+                () -> twoGrids.agGridIn("bothPanels").waitUntilLoaded());
         assertTrue(error.getMessage().contains("2 grids in 'bothPanels'"), error.getMessage());
     }
 
     @Test
     public void containerWithoutGridFailsClearly() {
         // waits ui.waits.assertionMs for a grid that never comes
-        AssertionError error = expectThrows(AssertionError.class, () -> twoGrids.gridIn("noGrid").waitUntilLoaded());
+        AssertionError error = expectThrows(AssertionError.class, () -> twoGrids.agGridIn("noGrid").waitUntilLoaded());
         assertTrue(error.getMessage().contains("the grid in 'noGrid'"), error.getMessage());
     }
 
     @Test
     public void unknownContainerNameFailsAtOnce() {
-        expectThrows(IllegalArgumentException.class, () -> twoGrids.gridIn("noSuchLocator"));
+        expectThrows(IllegalArgumentException.class, () -> twoGrids.agGridIn("noSuchLocator"));
     }
 
     @Test
@@ -154,9 +154,9 @@ public class GridLibraryContainerTest {
         session.bindToCurrentThread();
         try {
             session.useGridIn(page, "rightGrid");   // the step "I use the grid in "rightGrid""
-            assertEquals(twoGrids.grid().waitUntilLoaded().columnValues("Booking"), List.of("Booking A", "Booking C"));
+            assertEquals(twoGrids.agGrid().waitUntilLoaded().columnValues("Booking"), List.of("Booking A", "Booking C"));
             session.useGridIn(page, "leftGrid");
-            assertEquals(twoGrids.grid().waitUntilLoaded().columnValues("Booking"), List.of("Booking A", "Booking B"));
+            assertEquals(twoGrids.agGrid().waitUntilLoaded().columnValues("Booking"), List.of("Booking A", "Booking B"));
 
             session.useGrid(page, "Booking");       // a column replaces the container
             assertNull(session.gridContainer(page));
@@ -165,7 +165,7 @@ public class GridLibraryContainerTest {
 
             session.useGrid(page, null);            // "I use the only grid": clears the container too
             assertNull(session.gridContainer(page));
-            expectThrows(AssertionError.class, () -> twoGrids.grid().waitUntilLoaded());
+            expectThrows(AssertionError.class, () -> twoGrids.agGrid().waitUntilLoaded());
         } finally {
             session.close(false);                   // no browser was started: only unbinds
         }
@@ -173,7 +173,7 @@ public class GridLibraryContainerTest {
     }
 
     /** A minimal AG Grid with the columns Booking and Status: header cells and cells with col-id, rows with row-index. */
-    private static String grid(List<String> bookings, List<String> statuses) {
+    private static String agGrid(List<String> bookings, List<String> statuses) {
         StringBuilder rows = new StringBuilder();
         for (int i = 0; i < bookings.size(); i++) {
             rows.append("""

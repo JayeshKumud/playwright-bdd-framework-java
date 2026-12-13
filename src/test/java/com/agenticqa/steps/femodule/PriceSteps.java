@@ -1,7 +1,7 @@
 package com.agenticqa.steps.femodule;
 
 import com.agenticqa.library.ui.CommonActions;
-import com.agenticqa.library.ui.aggrid.GridLibrary;
+import com.agenticqa.library.ui.aggrid.AgGrid;
 import com.agenticqa.pages.Pages;
 import com.microsoft.playwright.Locator;
 import io.cucumber.java.en.Then;
@@ -14,8 +14,8 @@ import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 /**
- * Steps for the Price window's grid ({@code pages.price().grid()}), whatever window the scenario is on; rows are
- * found by a header | value table. For the current window's grid, use {@link GridSteps}.
+ * Steps for the Price window's grid ({@code pages.price().agGrid()}), whatever window the scenario is on; rows are
+ * found by a header | value table. For the current window's grid, use {@link AgGridSteps}.
  */
 public class PriceSteps {
 
@@ -29,20 +29,20 @@ public class PriceSteps {
     }
 
     /** The grid of the Price window. */
-    private GridLibrary grid() {
-        return pages.price().grid();
+    private AgGrid agGrid() {
+        return pages.price().agGrid();
     }
 
     /** Waits until the Price grid has loaded: {@code Then Verify Price grid is loaded}. */
     @Then("Verify Price grid is loaded")
     public void gridIsLoaded() {
-        grid().waitUntilLoaded();
+        agGrid().waitUntilLoaded();
     }
 
     /** Ticks the checkboxes of the matching Price grid rows. */
     @When("I check the Price grid rows matching")
     public void checkMatchingRows(Map<String, String> match) {
-        List<Locator> checkboxes = grid().waitUntilLoaded().elements(match, CHECKBOX).all();
+        List<Locator> checkboxes = agGrid().waitUntilLoaded().elements(match, CHECKBOX).all();
         assertFalse(checkboxes.isEmpty(), "a checkbox in the Price grid rows matching " + match);
         for (Locator checkbox : checkboxes) {
             checkbox.check();
@@ -53,7 +53,7 @@ public class PriceSteps {
     /** Unticks the checkboxes of the matching Price grid rows. */
     @When("I uncheck the Price grid rows matching")
     public void uncheckMatchingRows(Map<String, String> match) {
-        List<Locator> checkboxes = grid().waitUntilLoaded().elements(match, CHECKBOX).all();
+        List<Locator> checkboxes = agGrid().waitUntilLoaded().elements(match, CHECKBOX).all();
         assertFalse(checkboxes.isEmpty(), "a checkbox in the Price grid rows matching " + match);
         for (Locator checkbox : checkboxes) {
             checkbox.uncheck();
@@ -64,7 +64,7 @@ public class PriceSteps {
     /** Checks every checkbox of the matching Price grid rows is ticked. */
     @Then("Verify Price grid rows matching are checked")
     public void matchingRowsAreChecked(Map<String, String> match) {
-        List<Locator> checkboxes = grid().waitUntilLoaded().elements(match, CHECKBOX).all();
+        List<Locator> checkboxes = agGrid().waitUntilLoaded().elements(match, CHECKBOX).all();
         assertFalse(checkboxes.isEmpty(), "a checkbox in the Price grid rows matching " + match);
         for (Locator checkbox : checkboxes) {
             assertTrue(checkbox.isChecked(), "checkbox in the Price grid rows matching " + match + " is checked");
@@ -74,7 +74,7 @@ public class PriceSteps {
     /** Checks no checkbox of the matching Price grid rows is ticked. */
     @Then("Verify Price grid rows matching are not checked")
     public void matchingRowsAreNotChecked(Map<String, String> match) {
-        List<Locator> checkboxes = grid().waitUntilLoaded().elements(match, CHECKBOX).all();
+        List<Locator> checkboxes = agGrid().waitUntilLoaded().elements(match, CHECKBOX).all();
         assertFalse(checkboxes.isEmpty(), "a checkbox in the Price grid rows matching " + match);
         for (Locator checkbox : checkboxes) {
             assertFalse(checkbox.isChecked(), "checkbox in the Price grid rows matching " + match + " is not checked");
@@ -84,10 +84,10 @@ public class PriceSteps {
     /** Checks a column in every matching Price grid row (spaces ignored, numbers by value). */
     @Then("Verify {string} is {string} in Price grid rows matching")
     public void valueInMatchingRowsIs(String targetHeader, String expected, Map<String, String> match) {
-        List<String> values = grid().waitUntilLoaded().values(match, targetHeader);
+        List<String> values = agGrid().waitUntilLoaded().values(match, targetHeader);
         assertFalse(values.isEmpty(), "a '" + targetHeader + "' cell in the Price grid rows matching " + match);
         for (String actual : values) {
-            assertTrue(GridLibrary.sameValue(actual, expected), "'" + targetHeader + "' in the Price grid rows matching "
+            assertTrue(AgGrid.sameValue(actual, expected), "'" + targetHeader + "' in the Price grid rows matching "
                     + match + " shows '" + actual + "', expected '" + expected + "'");
         }
     }
@@ -132,7 +132,7 @@ public class PriceSteps {
     /** Clicks an element of a type in a given column of the first matching Price grid row. */
     @When("I click the {string} in column {string} of the Price grid rows matching")
     public void clickElementInColumn(String elementType, String targetHeader, Map<String, String> match) {
-        Locator found = grid().waitUntilLoaded().elements(match, elementType, targetHeader);
+        Locator found = agGrid().waitUntilLoaded().elements(match, elementType, targetHeader);
         assertTrue(found.count() > 0,
                 "a '" + elementType + "' in column '" + targetHeader + "' of the Price grid rows matching " + match);
         found.first().click();

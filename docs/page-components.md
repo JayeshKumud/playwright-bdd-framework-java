@@ -212,7 +212,7 @@ It works whichever way the next page opens:
 ngx-spinner's masks, BlockUI). Only visible ones count. If the application uses a loader of its own, add its selector
 to the list (comma-separated). If a page always fails with "a loading indicator is still visible" although it is
 loaded, something on it permanently matches one of the entries (a `.loading` class that means something else):
-remove that entry. A grid's "Loading..." overlay is not in the list: `GridLibrary.waitUntilLoaded()` waits for that.
+remove that entry. A grid's "Loading..." overlay is not in the list: `AgGrid.waitUntilLoaded()` waits for that.
 
 `waitForLoadState(NETWORKIDLE)` is not used: Playwright discourages it for tests, it never settles on apps that poll
 the server, it adds at least 500 ms to every page, and an app can still draw its screen after the network is quiet.

@@ -5,8 +5,8 @@ options, other app-shell buttons) had to be written once per page object: one sh
 pages. In agentic-qa-java the same element is defined once, in
 [`SharedElements`](../src/main/java/com/agenticqa/pages/components/SharedElements.java), and works on every page and in
 every window. The same applies to grids: one AG Grid library,
-[`GridLibrary`](../src/main/java/com/agenticqa/library/ui/aggrid/GridLibrary.java) plus
-[`GridActions`](../src/main/java/com/agenticqa/library/ui/aggrid/GridActions.java), replaces a grid object per page.
+[`AgGrid`](../src/main/java/com/agenticqa/library/ui/aggrid/AgGrid.java) plus
+[`AgGridActions`](../src/main/java/com/agenticqa/library/ui/aggrid/AgGridActions.java), replaces a grid object per page.
 
 Scope: "Before" is the legacy framework: Playwright with a PageFactory, no Pages holder, no self-healing. "After" is
 agentic-qa-java (Playwright, page objects under `com.agenticqa.pages`). Self-healing is not what makes shared locators
@@ -223,9 +223,9 @@ To add a shared element:
 
 ## Grids: one AG Grid library for every page
 
-Every page's grid is now handled by one AG Grid library, `GridLibrary` plus `GridActions`, instead of a separate grid
+Every page's grid is now handled by one AG Grid library, `AgGrid` plus `AgGridActions`, instead of a separate grid
 object per page. The legacy framework had a grid object per page; agentic-qa-java has one, and every page object
-reaches it through `grid()`.
+reaches it through `agGrid()`.
 
 ### Before: legacy framework, a grid object per page
 
@@ -251,21 +251,21 @@ class HomeGrid     { ... }   // and again
 
 | Part | What it does |
 |---|---|
-| `GridLibrary` | Finds things in one grid: `waitUntilLoaded()`, `rows(match)`, `cells(match, header)`, `cellIn(row, header)`, `values(match, header)`, `columnValues(header)`, `contains(header, value)`, `elements(match, "checkbox")` |
-| `GridActions` (`grid.actions()`) | Column checks: `verifyColumnsVisible`, `resizeColumn`, `verifyMaxWidth` / `verifyMinWidth`, `verifyFilter(s)`, `sortColumn`, `verifySorted`, `verifySorting` |
-| [`locators/grid.json`](../src/main/resources/locators/grid.json) | AG Grid's standard selectors, once: `root` (`.ag-root-wrapper`), `headerCell`, `row`, `cell`, `loadingOverlay`, filter and resize parts |
-| [`GridSteps`](../src/test/java/com/agenticqa/steps/aggrid/GridSteps.java) | One set of grid steps for every window: `Verify grid is loaded`, `Verify grid column ... contains ...`, `I use the grid with column ...` |
+| `AgGrid` | Finds things in one grid: `waitUntilLoaded()`, `rows(match)`, `cells(match, header)`, `cellIn(row, header)`, `values(match, header)`, `columnValues(header)`, `contains(header, value)`, `elements(match, "checkbox")` |
+| `AgGridActions` (`grid.actions()`) | Column checks: `verifyColumnsVisible`, `resizeColumn`, `verifyMaxWidth` / `verifyMinWidth`, `verifyFilter(s)`, `sortColumn`, `verifySorted`, `verifySorting` |
+| [`locators/ag-grid.json`](../src/main/resources/locators/ag-grid.json) | AG Grid's standard selectors, once: `root` (`.ag-root-wrapper`), `headerCell`, `row`, `cell`, `loadingOverlay`, filter and resize parts |
+| [`AgGridSteps`](../src/test/java/com/agenticqa/steps/aggrid/AgGridSteps.java) | One set of grid steps for every window: `Verify grid is loaded`, `Verify grid column ... contains ...`, `I use the grid with column ...` |
 
 Columns are found by header text, not position, and rows by the values they show:
 
 ```java
-GridLibrary grid = pricePage.grid().waitUntilLoaded();
+AgGrid grid = pricePage.agGrid().waitUntilLoaded();
 grid.rows(Map.of("Header 1", "Value A"));                     // rows showing Value A in Header 1
 grid.values(Map.of("Header 1", "Value A"), "Header 2");      // what Header 2 shows in those rows
 grid.elements(Map.of("Header 1", "Value A"), "checkbox");    // checkboxes in those rows
 grid.actions().verifySorted("Header 2", Direction.ASC, Kind.TEXT, null);
 
-customersPage.grid().contains("Header 3", "Value C");         // same class, another page
+customersPage.agGrid().contains("Header 3", "Value C");         // same class, another page
 ```
 
 ### Grid architecture: before vs after
@@ -288,57 +288,57 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    S["GridSteps, one set for every window<br/>windows.current().grid()"]
+    S["AgGridSteps, one set for every window<br/>windows.current().agGrid()"]
     S --> PP["PricePage<br/>window()"]
     S --> CP["CustomersPage<br/>window()"]
     S --> HP["HomePage<br/>window()"]
-    PP & CP & HP --> G["PageComponent.grid(), inherited<br/>grid(column), gridIn(container); pick per window"]
-    G --> L["GridLibrary<br/>rows, cells, values, elements, columnValues<br/>waitUntilLoaded(), selectors: grid.json"]
-    L -- "actions()" --> A["GridActions<br/>sort, filter, resize, visible"]
+    PP & CP & HP --> G["PageComponent.agGrid(), inherited<br/>agGrid(column), agGridIn(container); pick per window"]
+    G --> L["AgGrid<br/>rows, cells, values, elements, columnValues<br/>waitUntilLoaded(), selectors: ag-grid.json"]
+    L -- "actions()" --> A["AgGridActions<br/>sort, filter, resize, visible"]
     L & A --> W["AG Grid in the caller's window<br/>every lookup stays inside one grid root"]
 ```
 
 </details>
 
 Before, each page had its own steps, grid class and selectors for the same AG Grid. After, one set of steps asks the
-current page object for `grid()`, and every page object hands the same `GridLibrary` its own window.
+current page object for `agGrid()`, and every page object hands the same `AgGrid` its own window.
 
 ### How one grid object works with different page objects
 
 The grid never depends on which page object it is used from. It needs only the browser window (`Page`) and the
 healer, and every page object can give those. Six pieces make that work.
 
-1. **The grid takes a window, not a page class.** `new GridLibrary(Page window, Healer healer)` has no `PricePage` or
+1. **The grid takes a window, not a page class.** `new AgGrid(Page window, Healer healer)` has no `PricePage` or
    `CustomersPage` parameter. Any page object passes its own `window()`, so the grid searches that page's window, just
    like `shared()` for shared locators.
-2. **`grid()` is a default method on `PageComponent`.** Every page object implements
-   [`PageComponent`](../src/main/java/com/agenticqa/pages/PageComponent.java), so `pricePage.grid()`,
-   `customersPage.grid()` and `pages.home().grid()` all exist without a line of grid code in those classes. They
-   return the same `GridLibrary` type bound to their own window.
-3. **Steps use the current page object through the interface.** `GridSteps` calls `windows.current().grid()`.
+2. **`agGrid()` is a default method on `PageComponent`.** Every page object implements
+   [`PageComponent`](../src/main/java/com/agenticqa/pages/PageComponent.java), so `pricePage.agGrid()`,
+   `customersPage.agGrid()` and `pages.home().agGrid()` all exist without a line of grid code in those classes. They
+   return the same `AgGrid` type bound to their own window.
+3. **Steps use the current page object through the interface.** `AgGridSteps` calls `windows.current().agGrid()`.
    `WindowNavigator.current()` returns a `PageComponent` (the page object of the window the scenario is on), so one
    step class works on the Price, Customer or any other window. No step per page.
 4. **Columns by header text, rows by value.** `headerCell` finds the header showing the text and reads its AG Grid
    `col-id`; cells are `.ag-cell[col-id=...]` and rows are matched by `row-index`, including pinned parts. No column
    positions, so the same code fits every grid's columns.
 5. **Every lookup stays inside one grid root.** The library searches only inside its `.ag-root-wrapper`. With several
-   grids in a window, pick one: `grid("Header 1")` (a column only that grid has) or `gridIn("firstGrid")` (a container
+   grids in a window, pick one: `agGrid("Header 1")` (a column only that grid has) or `agGridIn("firstGrid")` (a container
    locator of the page). Steps: `I use the grid with column ...`, `I use the grid in ...`. The pick is kept per window
    in the scenario's `TestSession`, so each window remembers its own grid (see [multiple-grids.md](multiple-grids.md)).
 6. **Page-specific grid checks build on the shared grid.** A check only one page needs stays in its page object but
-   uses `grid()`, for example `PricePage.verifySelectionShown` calls `grid().cells(match, header)`. Markup lives in
-   `grid.json`, so a grid change is one edit.
+   uses `agGrid()`, for example `PricePage.verifySelectionShown` calls `agGrid().cells(match, header)`. Markup lives in
+   `ag-grid.json`, so a grid change is one edit.
 
 ```java
 // PageComponent: every page object inherits these
-default GridLibrary grid()                       // the window's grid, or the one picked for it
-default GridLibrary grid(String column)          // the grid with this column
-default GridLibrary gridIn(String containerName) // the grid inside a locator of this page
+default AgGrid agGrid()                       // the window's grid, or the one picked for it
+default AgGrid agGrid(String column)          // the grid with this column
+default AgGrid agGridIn(String containerName) // the grid inside a locator of this page
 
-// GridSteps: one step for every window
+// AgGridSteps: one step for every window
 @Then("Verify grid column {string} contains {string}")
 public void columnContains(String header, String value) {
-    assertTrue(windows.current().grid().contains(header, value), ...);   // Price, Customer, any window
+    assertTrue(windows.current().agGrid().contains(header, value), ...);   // Price, Customer, any window
 }
 ```
 
@@ -349,18 +349,18 @@ scenario, and given the same common methods. Each class below does one part of t
 
 | Class | Its part in sharing |
 |---|---|
-| [`TestSession`](../src/main/java/com/agenticqa/core/TestSession.java) | One per scenario: holds the browser `Page`, the healer, the page objects (one per type) and the grid picked per window. Every page object, `shared()` and `grid()` get their window from here, with no static globals, so parallel scenarios never share pages or locators |
-| [`PageComponent`](../src/main/java/com/agenticqa/pages/PageComponent.java) | The interface every page object implements: `window()` and `healer()`, plus default `shared()`, `grid()`, `selectDropdownOption()` and `verifyDisplayed()`. Common behaviour is written once and inherited, and code can work with "any page" as a `PageComponent` |
+| [`TestSession`](../src/main/java/com/agenticqa/core/TestSession.java) | One per scenario: holds the browser `Page`, the healer, the page objects (one per type) and the grid picked per window. Every page object, `shared()` and `agGrid()` get their window from here, with no static globals, so parallel scenarios never share pages or locators |
+| [`PageComponent`](../src/main/java/com/agenticqa/pages/PageComponent.java) | The interface every page object implements: `window()` and `healer()`, plus default `shared()`, `agGrid()`, `selectDropdownOption()` and `verifyDisplayed()`. Common behaviour is written once and inherited, and code can work with "any page" as a `PageComponent` |
 | [`PageComponentFactory`](../src/main/java/com/agenticqa/pages/PageComponentFactory.java) | Creates each page object once per scenario through its `(Page, Healer)` constructor and stores it in `TestSession`, so the same instance, bound to the right window, comes back every time |
 | [`Pages`](../src/main/java/com/agenticqa/pages/Pages.java) | The holder the legacy framework lacked: `pages.home()`, `pages.price()` give steps the scenario's page objects, so steps never build page objects or pass windows by hand |
 | [`Window`](../src/main/java/com/agenticqa/pages/window/Window.java) | The app's windows in one enum: each one's dropdown text (also its title) and its page object class, so a newly opened window maps to the right page object type |
 | [`WindowNavigator`](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java) | Opens or switches to a window, finds its `Page`, builds the page object on it and registers it in the session. `current()` returns the page object of the window steps are on, so shared and grid steps work on any window |
 | `SharedElements`, `CommonActions` | The single definition of shared elements and actions; bound to whichever window they are given |
-| `GridLibrary`, `GridActions`, `grid.json` | The single grid solution; takes a window, not a page class |
+| `AgGrid`, `AgGridActions`, `ag-grid.json` | The single grid solution; takes a window, not a page class |
 | [`LocatorRepository`](../src/main/java/com/agenticqa/library/ui/locators/LocatorRepository.java), `common.json` | JSON locators: a name missing from a page's file is looked up in `common.json` |
 | Playwright `Locator` | A lazy query resolved at each action, so one definition always finds the element showing now |
 | `HealingPage`, `Healer` (optional) | Not needed for sharing; with healing on, a shared element keeps one fingerprint for every page |
 
 Together: `TestSession` keeps the scenario's page objects, `PageComponentFactory` and `WindowNavigator` bind each one
-to its own window, and `PageComponent` gives every one `shared()` and `grid()`. So one definition runs in whichever
+to its own window, and `PageComponent` gives every one `shared()` and `agGrid()`. So one definition runs in whichever
 window the caller is in.
