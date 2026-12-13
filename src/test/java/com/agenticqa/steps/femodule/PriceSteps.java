@@ -104,22 +104,23 @@ public class PriceSteps {
      * Checks the Price window's grid whatever window the scenario is on.
      *
      * <pre>
-     * Then Verify Price grid rows show
+     * Then Verify Price grid displays row details
      *   | Header 1 | Header 2 | Header 3 |
      *   | Item A   | 100      | 20       |
      *   | Item B   | 20       | 200      |
      * </pre>
      * The Price grid row whose Header 1 is Item A must show 100 in Header 2 and 20 in Header 3; Item B 20 and 200.
      */
-    @Then("Verify Price grid rows show")
+    @Then("Verify Price grid displays row details")
     public void rowsShow(List<Map<String, String>> rows) {
         AgGrid grid = agGrid().waitUntilLoaded();
         rows.forEach(grid::verifyRow);   // also for a table with an empty top-left cell
     }
 
     /**
-     * Like "Verify Price grid rows show", for a table whose top-left cell is empty: {@code keyHeader} is the Price
-     * grid column the first table column finds rows by. Checks the Price window's grid whatever window is current.
+     * Like "Verify Price grid displays row details", for a table whose top-left cell is empty: {@code keyHeader} is
+     * the Price grid column the first table column finds rows by. Checks the Price window's grid whatever window is
+     * current.
      *
      * <pre>
      * Then Verify Price grid rows by "Item" show

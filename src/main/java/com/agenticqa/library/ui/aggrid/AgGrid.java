@@ -279,7 +279,7 @@ public final class AgGrid {
      * row.put("Header 2", "20");    // finds the row
      * grid.verifyRowWhoseKeyColumnHasNoHeader(row);
      *
-     * // as a Cucumber table, for "Verify grid rows show"
+     * // as a Cucumber table, for "Verify grid displays row details"
      * |        | Header 1 | Header 2 |
      * | Item A | 100      | 20       |
      * }</pre>

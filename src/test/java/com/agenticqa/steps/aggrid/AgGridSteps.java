@@ -116,7 +116,7 @@ public class AgGridSteps {
      * finds the grid row and every other column must show its value. Stops at the first difference.
      *
      * <pre>
-     * Then Verify grid rows show
+     * Then Verify grid displays row details
      *   | Header 1 | Header 2 | Header 3 |
      *   | Item A   | 100      | 20       |
      *   | Item B   | 20       | 200      |
@@ -130,16 +130,16 @@ public class AgGridSteps {
      *   | Item A | 100      | 20       |
      * </pre>
      */
-    @Then("Verify grid rows show")
+    @Then("Verify grid displays row details")
     public void rowsShow(List<Map<String, String>> rows) {
         AgGrid grid = agGrid();
         rows.forEach(grid::verifyRow);
     }
 
     /**
-     * Like "Verify grid rows show", for a table whose top-left cell is empty: {@code keyHeader} is the grid column the
-     * first table column finds rows by. Each table row is checked by {@link AgGrid#verifyRow}. Cucumber gives the blank
-     * cell as "" or null (by version), so both count as blank.
+     * Like "Verify grid displays row details", for a table whose top-left cell is empty: {@code keyHeader} is the
+     * grid column the first table column finds rows by. Each table row is checked by {@link AgGrid#verifyRow}.
+     * Cucumber gives the blank cell as "" or null (by version), so both count as blank.
      *
      * <pre>
      * Then Verify grid rows by "Item" show

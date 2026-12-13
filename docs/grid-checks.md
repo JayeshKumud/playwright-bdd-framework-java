@@ -51,7 +51,7 @@ check is exact: the old width plus the px, kept within the limit, within 1 px.
 ## Row values
 
 ```gherkin
-Then Verify grid rows show
+Then Verify grid displays row details
   | Header 1 | Header 2 | Header 3 |
   | Item A   | 100      | 20       |
   | Item B   | 20       | 200      |
@@ -64,14 +64,14 @@ cell. It runs "Verify {string} is {string} in grid rows matching" for each cell,
 | Java (`grid`) | What it does |
 |---|---|
 | `verifyValue(Map.of("Header 1", "Item A"), "Header 2", "100")` | **one cell**: the Header 2 cell of every row matching shows 100; fails if no row matches. Step: "Verify {string} is {string} in grid rows matching" |
-| `verifyRow(row)` | **one row, several cells**: the map's first entry finds the row, each other entry is checked with `verifyValue`. The step "Verify grid rows show" calls it for each table row |
+| `verifyRow(row)` | **one row, several cells**: the map's first entry finds the row, each other entry is checked with `verifyValue`. The step "Verify grid displays row details" calls it for each table row |
 | `verifyRowWhoseKeyColumnHasNoHeader(row)` | **one row, when the column that names it has no header text**: the row showing the other values is found, and it must show the first value. `verifyRow` calls it when the first entry has no column name |
 
 **A column with no header text.** Leave the table's top-left cell empty: the row showing the other values is found,
 and it must show the first value.
 
 ```gherkin
-Then Verify grid rows show
+Then Verify grid displays row details
   |        | Header 1 | Header 2 |
   | Item A | 100      | 20       |
 ```
