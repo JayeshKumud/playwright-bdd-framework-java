@@ -129,6 +129,31 @@ public class AgGridSteps {
         rows.forEach(grid::verifyRow);
     }
 
+    /**
+     * Like "Verify grid rows show", for a table whose top-left cell is empty: {@code keyHeader} is the grid column the
+     * first table column finds rows by. Each table row is checked by {@link AgGrid#verifyRow}. Cucumber gives the blank
+     * cell as "" or null (by version), so both count as blank.
+     *
+     * <pre>
+     * Then Verify grid rows by "Item" show
+     *   |        | Header 1 | Header 2 |
+     *   | Item A | 100      | 20       |
+     *   | Item B | 20       | 200      |
+     * </pre>
+     * The row whose Item is Item A must show 100 in Header 1 and 20 in Header 2; the Item B row 20 and 200.
+     */
+    @Then("Verify grid rows by {string} show")
+    public void rowsByShow(String keyHeader, List<Map<String, String>> rows) {
+        AgGrid grid = agGrid();
+        for (Map<String, String> line : rows) {
+            Map<String, String> row = new LinkedHashMap<>();      // keeps the order: the key column first
+            line.forEach((header, value) ->
+                    row.put(header == null || header.isBlank() ? keyHeader : header,   // blank top-left cell -> keyHeader
+                            value == null ? "" : value));         // empty cell = expect an empty cell
+            grid.verifyRow(row);
+        }
+    }
+
     /** Ticks the checkbox of the matching rows, wherever it is in the row. */
     @When("I check the grid rows matching")
     public void checkMatchingRow(Map<String, String> match) {

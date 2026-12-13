@@ -7,6 +7,7 @@ import com.microsoft.playwright.Locator;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -114,6 +115,30 @@ public class PriceSteps {
     public void rowsShow(List<Map<String, String>> rows) {
         AgGrid grid = agGrid().waitUntilLoaded();
         rows.forEach(grid::verifyRow);
+    }
+
+    /**
+     * Like "Verify Price grid rows show", for a table whose top-left cell is empty: {@code keyHeader} is the Price
+     * grid column the first table column finds rows by. Checks the Price window's grid whatever window is current.
+     *
+     * <pre>
+     * Then Verify Price grid rows by "Item" show
+     *   |        | Header 1 | Header 2 |
+     *   | Item A | 100      | 20       |
+     *   | Item B | 20       | 200      |
+     * </pre>
+     * The Price grid row whose Item is Item A must show 100 in Header 1 and 20 in Header 2; Item B 20 and 200.
+     */
+    @Then("Verify Price grid rows by {string} show")
+    public void rowsByShow(String keyHeader, List<Map<String, String>> rows) {
+        AgGrid grid = agGrid().waitUntilLoaded();
+        for (Map<String, String> line : rows) {
+            Map<String, String> row = new LinkedHashMap<>();      // keeps the order: the key column first
+            line.forEach((header, value) ->
+                    row.put(header == null || header.isBlank() ? keyHeader : header,   // blank top-left cell -> keyHeader
+                            value == null ? "" : value));         // empty cell = expect an empty cell
+            grid.verifyRow(row);
+        }
     }
 
     /**
