@@ -48,19 +48,36 @@ public class WindowNavigator {
         session.keep(WindowNavigator.class, this);   // so static code (PageComponentFactory.takeScreenshot) finds it
     }
 
-    /** The page object of the last window opened or switched to, else the home page. Never opens or switches. */
+    /**
+     * The page object of the last window opened or switched to, else the home page (also when that window has been
+     * closed since). Never opens or switches.
+     */
     public PageComponent current() {
+        if (current != null && current.window().isClosed()) {
+            log.info("The current window was closed; the home page is current again");
+            current = null;
+        }
         return current != null ? current : pages.home();
     }
 
     /**
-     * Goes to an app window, opening it from the current window's dropdown if needed, then checks its title and
-     * page object. Returns that page object, now current.
+     * Goes to an app window, then checks its title and page object, and returns that page object, now current. A window
+     * already open with the window's title (opened by the navigator or any other code) is reused; otherwise it is
+     * opened from the current window's dropdown.
      */
     public <T extends PageComponent> T switchToWindow(Window window) {
         if (window == Window.HOME) return makeCurrent(pages.home());
         PageComponent target = opened.get(window);
         if (target == null || target.window().isClosed()) {
+            opened.remove(window);
+            Page alreadyOpen = openWindowTitled(window.text());
+            if (alreadyOpen != null) {
+                log.info("'{}' is already open: going to it instead of opening it again", window);
+                windows.put(window.text(), alreadyOpen);
+                target = pageObjectOf(alreadyOpen);
+                target.verifyDisplayed();
+                return makeCurrent(target);
+            }
             PageComponent from = current();
             Page shown = openWindow(() -> from.shared().dropdowns().select(window.text()), window.text(), from::verifyDisplayed);
             BrowserWindow.maximize(shown);
@@ -103,6 +120,16 @@ public class WindowNavigator {
         }
         throw new AssertionError("No open window has the title '" + title + "'. Open windows: "
                 + session.page().context().pages().stream().map(WindowNavigator::titleOf).toList());
+    }
+
+    /** An open window showing this title, or null. */
+    private Page openWindowTitled(String title) {
+        Page known = windows.get(title);
+        if (known != null && !known.isClosed() && title.equals(titleOf(known))) return known;
+        for (Page page : session.page().context().pages()) {
+            if (!page.isClosed() && title.equals(titleOf(page))) return page;
+        }
+        return null;
     }
 
     /**

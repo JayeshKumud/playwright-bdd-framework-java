@@ -27,6 +27,11 @@ Is the window one of the app's (in Window.java)?
 In a feature you need none of them: `When I open the Price Booking window` and `When I switch to the "Price
 Booking" window` call `switchToWindow`. They are for your own steps and page objects.
 
+`switchToWindow` first looks for a window already showing the window's title, whoever opened it (the navigator, your
+own code, the app), and goes to it without clicking anything. Only when none is open does it open it from the current
+window's dropdown. If the current window has been closed, `current()` is the home page again, so the dropdown is
+never clicked on a closed page.
+
 ## `open(action, title)`
 
 ```java
@@ -50,5 +55,5 @@ takes a third argument that checks the current window first: `open(action, "Repo
 
 ## Tests
 
-[`WindowNavigatorTest`](../src/test/java/com/agenticqa/pages/window/WindowNavigatorTest.java): popups, a reused window, a
-page replaced in the same tab, and the failure messages, on pages made with `setContent`.
+[`WindowNavigatorTest`](../src/test/java/com/agenticqa/pages/window/WindowNavigatorTest.java): popups, a reused window (also one
+opened by other code after the current window closed), a page replaced in the same tab, and the failure messages, on pages made with `setContent`.

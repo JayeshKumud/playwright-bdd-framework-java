@@ -54,14 +54,16 @@ defined once and shared. Where it appears does not matter; what it is does.
 Buttons:   public final Locator help;                             // button[aria-label='Help']
            public final Locator keyboardShortcutsButton, logoutButton;
            public Locator text(String text) { ... }               // any data-testid="button" button by its text
-Dropdowns: public final Locator menuButton;                       // button[data-testid^='dropdown-menu'], whatever its text
-           public Locator option(String text) { ... }             // ul[aria-label='Dropdown Menu'] li:has(span:text-is(...))
+Dropdowns: public final Locator menuButton;                       // getByTestId("dropdown-menu-button"), whatever its text
+           public Locator option(String text) { ... }             // getByRole(OPTION, name, exact) inside ul[aria-label='Dropdown Menu']
            public Locator filterInput(String label) { ... }       // a filter dropdown, by the label above it
 PageLoad:  public final Locator indicators;                       // spinners, progress bars, aria-busy
 ```
 
 The text that differs per page (Add Master, Price, Customer) is a parameter, not a new locator. The action is shared
-too: `shared().dropdowns().select(option)` opens the menu and clicks the option on any page, with one retry.
+too: `shared().dropdowns().select(option)` opens the menu and clicks the option on any page. It reopens the menu once only if the
+list closed by itself; if the list is open without the option it closes the menu and fails at once, listing the
+options shown. The list and options never heal: an option is there or it is not.
 
 ```java
 // any page object, any window
@@ -95,7 +97,7 @@ action), so stale elements were not the cause either. The cause was which window
 | **Shared locator bound once, to the first window.** It was created in one object (a common or base page) with the `Page` of the window open at that time, and stayed bound to it | Shared locators are not stored in a long-lived object. `shared()` builds `new SharedComponents(window(), healer())` on every call, and each component it hands out is built the same way, from the calling page object's own window, so `pricePage.shared().buttons().help` searches the Price window |
 | **PageFactory, no Pages holder.** The factory created page objects on request, but nothing tracked which window each belonged to or reused them, so there was no right window to bind a shared locator to | [`Pages`](../src/main/java/com/agenticqa/pages/Pages.java) is the holder: `pages.home()`, `pages.price()` return the scenario's page objects, created once through `PageComponentFactory` and kept in the scenario's session |
 | **New windows not mapped to page objects.** After a click opened the Price window, code had to find the new `Page` and build the page object by hand | [`WindowNavigator.switchToWindow(Window.PRICE_BOOKING)`](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java) opens the window, finds its `Page`, creates `PricePage` with that `Page` and registers it, so `pages.price()` and its `shared()` both run in the Price window |
-| **Page text inside the selector.** The menu button selector held `'Add Master'`; the same button says Price or Customer elsewhere | The text is a parameter: `dropdown().option(text)`, `buttons().text(text)`. `dropdown().button` matches `button[data-testid^='dropdown-menu']` whatever its text |
+| **Page text inside the selector.** The menu button selector held `'Add Master'`; the same button says Price or Customer elsewhere | The text is a parameter: `dropdown().option(text)`, `buttons().text(text)`. `dropdowns().menuButton` is `getByTestId("dropdown-menu-button")`, whatever its text |
 | **Broad `ul > li`.** On a page with two lists, Playwright's strict mode fails, or the wrong item is clicked | Scoped and exact: `ul[aria-label='Dropdown Menu'] li:has(span:text-is('Item A'))` matches only the dropdown menu's option with exactly that text |
 
 The first three rows are the main reason; the last two made a shared locator fail even in the right window.

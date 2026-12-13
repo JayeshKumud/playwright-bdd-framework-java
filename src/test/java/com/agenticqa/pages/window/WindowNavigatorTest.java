@@ -5,6 +5,7 @@ import com.agenticqa.pages.PageComponentFactory;
 import com.agenticqa.pages.Pages;
 import com.agenticqa.pages.femodule.HomePage;
 import com.agenticqa.pages.femodule.PricePage;
+import com.agenticqa.pages.femodule.UniquePage;
 import com.agenticqa.core.TestSession;
 import com.microsoft.playwright.Page;
 import org.testng.annotations.AfterMethod;
@@ -77,6 +78,21 @@ public class WindowNavigatorTest {
         PricePage again = windows.switchToWindow(Window.PRICE_BOOKING);
         assertSame(again.window(), price);
         assertSame(new Pages(session).price(), again);
+    }
+
+    @Test
+    public void switchToWindowReusesAnAlreadyOpenWindowEvenAfterTheCurrentOneClosed() {
+        Page report = windows.open(() -> first.click("#report"), "Report");
+        // opened by other code: the navigator was not told
+        Page unique = first.waitForPopup(() -> first.click("#price"));
+        unique.setContent("<title>Unique Window</title><p>Unique</p>");   // its check is the title: nothing recorded
+        report.close();
+        assertTrue(windows.current() instanceof HomePage, "the closed window is no longer current");
+
+        UniquePage uniquePage = windows.switchToWindow(Window.UNIQUE_WINDOW);   // no dropdown on these pages
+        assertSame(uniquePage.window(), unique);
+        assertSame(windows.current(), uniquePage);
+        assertEquals(first.context().pages().size(), 2, "no window opened");
     }
 
     @Test
