@@ -203,9 +203,17 @@ public final class AgGrid {
     }
 
     /**
-     * Checks the {@code targetHeader} cell of every matching row shows {@code expected} (spaces ignored, numbers by
-     * value: 70 is 70.00); fails if no row matches: {@code grid.verifyValue(Map.of("Header 1", "Item A"), "Header 2",
-     * "100")}.
+     * ONE CELL: checks that, in every row matching {@code match}, the {@code targetHeader} column shows
+     * {@code expected}. Spaces are ignored and numbers compared by value (70 is 70.00). Fails if no row matches.
+     * Use it to check one column; to check several columns of a row, use {@link #verifyRow}.
+     *
+     * <pre>{@code
+     * // the row whose Header 1 is Item A must show 100 in Header 2
+     * grid.verifyValue(Map.of("Header 1", "Item A"), "Header 2", "100");
+     *
+     * // match on two columns: every row whose Header 1 is Item A and Header 3 is 20 must show 100 in Header 2
+     * grid.verifyValue(Map.of("Header 1", "Item A", "Header 3", "20"), "Header 2", "100");
+     * }</pre>
      */
     public AgGrid verifyValue(Map<String, String> match, String targetHeader, String expected) {
         for (String actual : values(match, targetHeader)) {
@@ -218,21 +226,28 @@ public final class AgGrid {
     }
 
     /**
-     * Checks several rows: in each map the first entry finds the row and every other entry is checked in it by
-     * {@link #verifyValue}. Stops at the first difference.
+     * ONE ROW, SEVERAL CELLS: the first entry of {@code row} finds the row, and every other entry is a column it must
+     * show, each checked by {@link #verifyValue}. Stops at the first difference. Keep the map in column order (a
+     * LinkedHashMap, or a Cucumber table row), so the first entry is the one that finds the row.
      *
-     * @example
-     * {@code [{Header 1=Item A, Header 2=100, Header 3=20}, {Header 1=Item B, Header 2=20, Header 3=200}]}: the row
-     * whose Header 1 is Item A must show 100 in Header 2 and 20 in Header 3, and the Item B row 20 and 200.
+     * <pre>{@code
+     * // the row whose Header 1 is Item A must show 100 in Header 2 and 20 in Header 3
+     * Map<String, String> row = new LinkedHashMap<>();
+     * row.put("Header 1", "Item A");   // finds the row
+     * row.put("Header 2", "100");      // checked
+     * row.put("Header 3", "20");       // checked
+     * grid.verifyRow(row);
+     * // the same as
+     * grid.verifyValue(Map.of("Header 1", "Item A"), "Header 2", "100")
+     *     .verifyValue(Map.of("Header 1", "Item A"), "Header 3", "20");
+     * }</pre>
      */
-    public AgGrid verifyRows(List<Map<String, String>> rows) {
-        for (Map<String, String> row : rows) {
-            Map.Entry<String, String> key = row.entrySet().iterator().next();
-            Map<String, String> match = Map.of(key.getKey(), key.getValue());
-            row.forEach((header, expected) -> {
-                if (!header.equals(key.getKey())) verifyValue(match, header, expected);
-            });
-        }
+    public AgGrid verifyRow(Map<String, String> row) {
+        Map.Entry<String, String> key = row.entrySet().iterator().next();
+        Map<String, String> match = Map.of(key.getKey(), key.getValue());
+        row.forEach((header, expected) -> {
+            if (!header.equals(key.getKey())) verifyValue(match, header, expected);
+        });
         return this;
     }
 

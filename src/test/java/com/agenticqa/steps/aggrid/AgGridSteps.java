@@ -97,7 +97,14 @@ public class AgGridSteps {
     }
 
     /**
-     * Checks a cell in the matching row (spaces ignored, numbers by value: 70 is 70.00); the table: column header | value.
+     * One column, in the rows matching the table: calls {@link AgGrid#verifyValue}. Spaces are ignored and numbers
+     * compared by value (70 is 70.00). The table is column header | value; with several lines a row must match all.
+     *
+     * <pre>
+     * Then Verify "Header 2" is "100" in grid rows matching
+     *   | Header 1 | Item A |
+     * </pre>
+     * Every row whose Header 1 is Item A must show 100 in Header 2.
      */
     @Then("Verify {string} is {string} in grid rows matching")
     public void cellInMatchingRowIs(String targetHeader, String expected, Map<String, String> match) {
@@ -105,19 +112,21 @@ public class AgGridSteps {
     }
 
     /**
-     * Checks several rows at once: the first column of the table finds each row, and every other column is checked
-     * in that row by {@link AgGrid#verifyValue} (spaces ignored, numbers by value). Stops at the first difference.
+     * Several rows, several columns: each table row is checked by {@link AgGrid#verifyRow}, where its first column
+     * finds the grid row and every other column must show its value. Stops at the first difference.
      *
-     * @example
-     * For the table
+     * <pre>
+     * Then Verify grid rows show
      *   | Header 1 | Header 2 | Header 3 |
      *   | Item A   | 100      | 20       |
      *   | Item B   | 20       | 200      |
-     * the row whose Header 1 is Item A must show 100 in Header 2 and 20 in Header 3, and the Item B row 20 and 200.
+     * </pre>
+     * The row whose Header 1 is Item A must show 100 in Header 2 and 20 in Header 3; the Item B row 20 and 200.
      */
     @Then("Verify grid rows show")
     public void rowsShow(List<Map<String, String>> rows) {
-        agGrid().verifyRows(rows);
+        AgGrid grid = agGrid();
+        rows.forEach(grid::verifyRow);
     }
 
     /** Ticks the checkbox of the matching rows, wherever it is in the row. */

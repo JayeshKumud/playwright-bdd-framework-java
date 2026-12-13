@@ -12,6 +12,7 @@ import org.testng.annotations.AfterClass;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -71,10 +72,13 @@ public class AgGridTwoGridsTest {
     }
 
     @Test
-    public void verifyValueAndVerifyRowsCheckTheMatchingRowsOfThatGridOnly() {
+    public void verifyValueAndVerifyRowCheckTheMatchingRowsOfThatGridOnly() {
         AgGrid bookings = new AgGrid(page, healer, "Booking").waitUntilLoaded();
+        Map<String, String> row = new LinkedHashMap<>();
+        row.put("Booking", "Booking B");   // finds the row
+        row.put("Status", "Closed");       // checked
         bookings.verifyValue(Map.of("Booking", "Booking A"), "Status", " Open ")   // spaces ignored
-                .verifyRows(List.of(Map.of("Booking", "Booking B", "Status", "Closed")));
+                .verifyRow(row);
 
         AssertionError wrong = expectThrows(AssertionError.class,
                 () -> bookings.verifyValue(Map.of("Booking", "Booking A"), "Status", "Closed"));
