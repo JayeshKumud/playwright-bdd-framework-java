@@ -142,14 +142,14 @@ public class AgGridSteps {
      * Cucumber gives the blank cell as "" or null (by version), so both count as blank.
      *
      * <pre>
-     * Then Verify grid rows by "Item" show
+     * Then Verify grid displays row details identified by "Item"
      *   |        | Header 1 | Header 2 |
      *   | Item A | 100      | 20       |
      *   | Item B | 20       | 200      |
      * </pre>
      * The row whose Item is Item A must show 100 in Header 1 and 20 in Header 2; the Item B row 20 and 200.
      */
-    @Then("Verify grid rows by {string} show")
+    @Then("Verify grid displays row details identified by {string}")
     public void rowsByShow(String keyHeader, List<Map<String, String>> rows) {
         AgGrid grid = agGrid();
         for (Map<String, String> line : rows) {
