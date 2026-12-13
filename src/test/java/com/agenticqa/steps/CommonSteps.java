@@ -6,7 +6,6 @@ import com.agenticqa.pages.PageComponent;
 import com.agenticqa.pages.Pages;
 import com.agenticqa.pages.Window;
 import com.agenticqa.pages.shared.WindowNavigator;
-import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
 /**
@@ -23,30 +22,12 @@ public class CommonSteps {
         this.pages = pages;
     }
 
-    /** Clicks help in the current window and waits until the help page has loaded; the scenario stays put. */
-    @When("I open help")
-    public void openHelp() {
-        PageComponent current = windows.current();
-        CommonActions.openHelp(current.window(), current.healer());
-    }
-
     /**
-     * Opens help from the current window (waits for the new page to load), checks its h1 header, waiting until it
-     * shows the text, and closes the help page: {@code Then Verify help page opens with header "Price - Help Guide"}.
-     * The scenario stays put.
+     * Opens help from the current window, checks that its h1 shows "{name} - Help Guide" (waiting until it does) and
+     * closes the help page: {@code When I open help page for "Price"}. The scenario stays put.
      */
-    @Then("Verify help page opens with header {string}")
-    public void helpPageOpensWithHeader(String expected) {
-        PageComponent current = windows.current();
-        CommonActions.verifyHelpPage(current.window(), current.healer(), expected);
-    }
-
-    /**
-     * Same check, with the header built from the page name the help was opened from ("{name} - Help Guide"), then
-     * closes the help page: {@code Then Verify help guide opens for "Price"}.
-     */
-    @Then("Verify help guide opens for {string}")
-    public void helpGuideOpensFor(String pageName) {
+    @When("I open help page for {string}")
+    public void openHelpPageFor(String pageName) {
         PageComponent current = windows.current();
         CommonActions.verifyHelpPage(current.window(), current.healer(), pageName + " - Help Guide");
     }
