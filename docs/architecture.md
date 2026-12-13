@@ -82,15 +82,16 @@ flowchart TB
 | Specification | `features/` | What is tested, in Gherkin |
 | Runner | `runner.TestRunner` | Finds the features, wires glue and plugins, runs scenarios in parallel through a TestNG `DataProvider` |
 | TestInitializeHooks | `runner.hooks.TestInitializeHooks` | Names the session and binds it to the thread before each scenario. After it, attaches heals and a screenshot, then closes the session |
-| Steps | `steps.*` | Turn Gherkin into calls on page objects and API classes. No selectors and no raw URLs |
-| Cleanup | `ServiceCleanup` | Delete what the scenario created, newest first, in `@After` |
+| Steps | `steps.*` | Turn Gherkin into calls on page objects and API classes, one subpackage per area (`common`, `aggrid`, `femodule`, `sample`, `mq`, `data`). No selectors and no raw URLs |
+| Cleanup | `steps.data.ServiceCleanup` | Delete what the scenario created, newest first, in `@After` |
 | Session | `core.TestSession` | Lazily starts Playwright, holds the page, healer, page objects and grid choices |
 | Scenario data | `runner.ScenarioContext` | The data API and GUI steps share: one field per value, with a getter and a setter ([scenario-context.md](scenario-context.md)) |
 | Data helpers | `UniqueData` | unique test data |
-| API | `api.ApiFactory`, `apis.*` | `ApiFactory` creates each API class once; API classes call their service with REST Assured |
-| Pages | `pages.*` | Page objects, one folder per app module (`femodule`, `sample`), and `shared` for what every page uses (`UiAssertions`, `SharedElements`, `WindowNavigator`) |
-| UI | `ui.*` | Grid helpers (`AgGrid`, `AgGridColumns`, `AgGridFilters`, `AgGridSorting`, `SortOrder`), `PageElements`, `LocatorRepository`, `BrowserWindow` |
-| Healing | `healing.*` | Fingerprint capture, similarity scoring and replacement of broken selectors |
+| API | `library.api.ApiFactory`, `apis.*` | `ApiFactory` creates each API class once; API classes call their service with REST Assured |
+| Pages | `pages.*` | Page objects, one folder per app module (`femodule`, `sample`); `components` for what every page has (`SharedComponents`, reached through `shared()`: `Help`, `Dropdown`, `FilterDropdown`, `Buttons`, `Loading`); `window` for `Window` and `WindowNavigator` |
+| UI library | `library.ui.*` | `UiAssertions`; `aggrid` (`AgGrid`, `AgGridColumns`, `AgGridFilters`, `AgGridSorting`, `SortOrder`); `locators` (`LocatorRepository`, `PageElements`); `browser` (`BrowserWindow`) |
+| Healing | `library.healing.*` | Fingerprint capture, similarity scoring and replacement of broken selectors |
+| MQ | `library.mq.*` | `MqUtil`: browse, read and send ActiveMQ messages ([mq.md](mq.md)) |
 | Config | `com.agenticqa.config.Config` | Loads `common.properties` + `<env>.properties` (src/test/resources) once per JVM; static getters (`Config.getBaseUrl()`, `Config.get(key)`) |
 | Reporting | `reporting.RunSummaryPlugin` | Cucumber event listener that writes `run-summary.html` and `.json` |
 

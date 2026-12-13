@@ -64,26 +64,32 @@ agentic-qa-java/
 │   └── scripts/job_summary.py           turns run-summary.json into a GitHub job summary
 └── src/
     ├── main/java/com/agenticqa/
-    │   ├── Config.java                  loads the properties, static getters
+    │   ├── config/                      Config (loads the properties, static getters), ConfigCheck
     │   ├── core/                        TestSession, BrowserPool, UniqueData
-    │   ├── api/                         Api (marker interface), ApiFactory
-    │   ├── pages/                       PageComponent, PageComponentFactory, Pages, Window
+    │   ├── pages/                       PageComponent, PageComponentFactory, Pages, GenericPage
+    │   │   ├── components/              SharedComponents (shared()): Help, Dropdown, FilterDropdown, Buttons, Loading
+    │   │   ├── window/                  Window, WindowNavigator
     │   │   ├── femodule/                HomePage, PricePage, UniquePage, LoginPage
-    │   │   ├── sample/                  CustomersPage (the sample app)
-    │   │   └── shared/                  UiAssertions, GenericPage, SharedElements, WindowNavigator
-    │   ├── ui/                          AgGrid, AgGridColumns/Filters/Sorting, SortOrder, PageElements, LocatorRepository, BrowserWindow
-    │   └── healing/                     HealingPage, HealingLocator, Healer, HealingScorer, Fingerprint(Store), HealEvent
+    │   │   └── sample/                  CustomersPage (the sample app)
+    │   └── library/                     reusable libraries, no page or app knowledge
+    │       ├── ui/                      UiAssertions
+    │       │   ├── aggrid/              AgGrid, AgGridColumns, AgGridFilters, AgGridSorting, SortOrder
+    │       │   ├── locators/            LocatorRepository, PageElements
+    │       │   └── browser/             BrowserWindow
+    │       ├── healing/                 HealingPage, HealingLocator, Healer, HealingScorer, Fingerprint(Store), HealEvent
+    │       ├── mq/                      MqUtil, MqMessage
+    │       └── api/                     Api (marker interface), ApiFactory
     ├── main/resources/
-    │   └── locators/                    grid.json: the data grid's locators (page objects keep theirs in Java)
+    │   └── locators/                    ag-grid.json: AG Grid's locators (page objects keep theirs in Java)
     ├── test/java/com/agenticqa/
     │   ├── runner/                      TestRunner (Cucumber + TestNG, parallel), ScenarioRetry, ScenarioContext
     │   │   └── hooks/                   TestInitializeHooks (@Before / @After), DebugInformationCollector, TestDataSetup
     │   ├── apis/                        API classes (CustomerApi, WebserviceAdapterValidationApi), REST Assured
     │   │   └── model/                   request and response models (Customer)
-    │   ├── steps/                       step definitions and cleanup
+    │   ├── steps/                       step definitions, by area: common, aggrid, femodule, sample, mq, data
     │   ├── reporting/                   RunSummaryPlugin (run summary), ReportSetupPlugin (Allure/Extent)
-    │   └── core/, api/, ui/, pages/,    unit tests (ApiFactory, TestSession, LocatorRepository,
-    │       healing/                     Config, HealingScorer, grids, windows)
+    │   └── config/, core/, library/,    unit tests, next to what they test (Config, TestSession, ApiFactory,
+    │       pages/                       LocatorRepository, HealingScorer, AG Grid, windows)
     └── test/resources/                  features/, allure.properties, extent.properties
                                          common.properties: shared (browser, waits, execution, cleanup, healing, retry)
                                          dev/test/uat/ci.properties: per environment (UI URL, service base URLs)
