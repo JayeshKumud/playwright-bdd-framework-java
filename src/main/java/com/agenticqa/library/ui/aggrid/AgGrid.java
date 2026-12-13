@@ -12,6 +12,8 @@ import com.microsoft.playwright.options.WaitForSelectorState;
 import org.testng.Assert;
 
 import java.math.BigDecimal;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -234,7 +236,8 @@ public final class AgGrid {
     /**
      * ONE ROW, SEVERAL CELLS: the first entry of {@code row} finds the row, and every other entry is a column it must
      * show, each checked by {@link #verifyValue}. Stops at the first difference. Keep the map in column order (a
-     * LinkedHashMap, or a Cucumber table row), so the first entry is the one that finds the row.
+     * LinkedHashMap, or a Cucumber table row), so the first entry is the one that finds the row. If the first entry
+     * has no column name (null or blank), this is {@link #verifyRowWhoseKeyColumnHasNoHeader}.
      *
      * <pre>{@code
      * // the row whose Header 1 is Item A must show 100 in Header 2 and 20 in Header 3
@@ -250,10 +253,47 @@ public final class AgGrid {
      */
     public AgGrid verifyRow(Map<String, String> row) {
         Map.Entry<String, String> key = row.entrySet().iterator().next();
+        if (key.getKey() == null || key.getKey().isBlank()) return verifyRowWhoseKeyColumnHasNoHeader(row);
         Map<String, String> match = Map.of(key.getKey(), key.getValue());
         row.forEach((header, expected) -> {
             if (!header.equals(key.getKey())) verifyValue(match, header, expected);
         });
+        return this;
+    }
+
+    /**
+     * ONE ROW, WHEN THE COLUMN THAT NAMES THE ROW HAS NO HEADER TEXT. {@link #verifyRow} finds a row by a column's
+     * header, so it cannot use a column whose header is empty (columns are found by their header text). Here the
+     * first entry has no column name (null or blank: a Cucumber table whose top-left cell is empty), so the row is
+     * found the other way round: the row showing every other value is found, and it must show the first value
+     * somewhere. {@link #verifyRow} calls this for such a row, so steps need not choose.
+     * <p>
+     * The other values should pick out one row: if two rows show them all, one showing the first value is enough.
+     * When it fails, the message says which row was not found, or that the first value is not in it.
+     *
+     * <pre>{@code
+     * // the Item column has no header: the row whose Header 1 is 100 and Header 2 is 20 must show Item A
+     * Map<String, String> row = new LinkedHashMap<>();
+     * row.put(null, "Item A");      // no column name: shown somewhere in the row
+     * row.put("Header 1", "100");   // finds the row
+     * row.put("Header 2", "20");    // finds the row
+     * grid.verifyRowWhoseKeyColumnHasNoHeader(row);
+     *
+     * // as a Cucumber table, for "Verify grid rows show"
+     * |        | Header 1 | Header 2 |
+     * | Item A | 100      | 20       |
+     * }</pre>
+     *
+     * @throws AssertionError if no row shows the other values, or that row does not show the first value
+     */
+    public AgGrid verifyRowWhoseKeyColumnHasNoHeader(Map<String, String> row) {
+        Iterator<Map.Entry<String, String>> entries = row.entrySet().iterator();
+        String key = entries.next().getValue();
+        Map<String, String> values = new LinkedHashMap<>();
+        entries.forEachRemaining(cell -> values.put(cell.getKey(), cell.getValue() == null ? "" : cell.getValue()));
+        Locator found = rows(values);   // fails if no row shows all of them
+        UiAssertions.assertVisible(found.getByText(key, new Locator.GetByTextOptions().setExact(true)).first(),
+                "'" + key + "' in the row of " + name() + " where " + values);
         return this;
     }
 

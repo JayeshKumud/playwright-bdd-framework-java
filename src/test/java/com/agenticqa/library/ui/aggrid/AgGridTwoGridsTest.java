@@ -90,6 +90,20 @@ public class AgGridTwoGridsTest {
     }
 
     @Test
+    public void aTableRowWithAnEmptyTopLeftCellIsFoundByItsOtherValues() {
+        AgGrid bookings = new AgGrid(page, healer, "Booking").waitUntilLoaded();
+        Map<String, String> line = new LinkedHashMap<>();
+        line.put(null, "Booking B");   // how Cucumber gives the empty top-left cell
+        line.put("Status", "Closed");
+        bookings.verifyRow(line);   // no column name: verifyRowWhoseKeyColumnHasNoHeader; the Closed row shows Booking B
+
+        line.put(null, "Booking A");   // the Closed row does not show Booking A
+        AssertionError wrong = expectThrows(AssertionError.class, () -> bookings.verifyRowWhoseKeyColumnHasNoHeader(line));
+        assertTrue(wrong.getMessage().contains("'Booking A' in the row of "), wrong.getMessage());
+        assertTrue(wrong.getMessage().contains(" where {Status=Closed}"), wrong.getMessage());
+    }
+
+    @Test
     public void verifyValueFailsWhenTheColumnHasNoCellDrawn() {
         Page scrolled = browser.newPage();
         try {   // the Hidden column is out of view: AG Grid has drawn its header, but no cells

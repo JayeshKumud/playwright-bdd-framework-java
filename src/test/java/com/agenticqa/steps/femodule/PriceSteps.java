@@ -114,7 +114,7 @@ public class PriceSteps {
     @Then("Verify Price grid rows show")
     public void rowsShow(List<Map<String, String>> rows) {
         AgGrid grid = agGrid().waitUntilLoaded();
-        rows.forEach(grid::verifyRow);
+        rows.forEach(grid::verifyRow);   // also for a table with an empty top-left cell
     }
 
     /**

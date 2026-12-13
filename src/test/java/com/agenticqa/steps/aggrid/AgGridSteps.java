@@ -122,6 +122,13 @@ public class AgGridSteps {
      *   | Item B   | 20       | 200      |
      * </pre>
      * The row whose Header 1 is Item A must show 100 in Header 2 and 20 in Header 3; the Item B row 20 and 200.
+     * <p>
+     * A grid column with no header text: leave the top-left cell empty. The row showing the other values is found,
+     * and it must show the first value ({@link AgGrid#verifyRowWhoseKeyColumnHasNoHeader}):
+     * <pre>
+     *   |        | Header 1 | Header 2 |
+     *   | Item A | 100      | 20       |
+     * </pre>
      */
     @Then("Verify grid rows show")
     public void rowsShow(List<Map<String, String>> rows) {
