@@ -109,9 +109,8 @@ public class GridSteps {
     }
 
     /**
-     * Checks several rows at once. The first column of the table names the column that finds each row; every other
-     * column is checked in that row (spaces ignored, numbers by value: 70 is 70.00, an empty cell expects an empty
-     * cell). Checks all rows, then fails once, naming every row and column that differs.
+     * Checks several rows at once: the first column of the table finds each row, and every other column is checked
+     * in that row by {@link #cellInMatchingRowIs} (spaces ignored, numbers by value). Stops at the first difference.
      *
      * @example
      * For the table
@@ -121,41 +120,14 @@ public class GridSteps {
      * the row whose Header 1 is Item A must show 100 in Header 2 and 20 in Header 3, and the Item B row 20 and 200.
      */
     @Then("Verify grid rows show")
-    public void rowsShow(List<List<String>> table) {
-        if (table.size() < 2 || table.get(0).size() < 2) {
-            throw new IllegalArgumentException("Give a header row (the column that finds each row, then the columns"
-                    + " to check) and at least one row of values");
+    public void rowsShow(List<Map<String, String>> rows) {
+        for (Map<String, String> row : rows) {
+            Map.Entry<String, String> key = row.entrySet().iterator().next();
+            Map<String, String> match = Map.of(key.getKey(), key.getValue());
+            row.forEach((header, expected) -> {
+                if (!header.equals(key.getKey())) cellInMatchingRowIs(header, expected, match);
+            });
         }
-        List<String> headers = table.get(0);
-        String keyHeader = headers.get(0).trim();
-        GridLibrary grid = grid().waitUntilLoaded();
-        List<String> failures = new ArrayList<>();
-        for (List<String> row : table.subList(1, table.size())) {
-            String key = row.get(0) == null ? "" : row.get(0).trim();
-            Map<String, String> match = Map.of(keyHeader, key);
-            try {
-                grid.rows(match);
-            } catch (AssertionError noRow) {
-                failures.add(keyHeader + " '" + key + "': " + noRow.getMessage());
-                continue;
-            }
-            for (int i = 1; i < headers.size(); i++) {
-                String header = headers.get(i).trim();
-                String expected = row.get(i) == null ? "" : row.get(i).trim();
-                try {
-                    for (String actual : grid.values(match, header)) {
-                        if (!GridLibrary.sameValue(actual, expected)) {
-                            failures.add(keyHeader + " '" + key + "', " + header + ": shows '" + actual
-                                    + "', expected '" + expected + "'");
-                        }
-                    }
-                } catch (AssertionError notFound) {
-                    failures.add(keyHeader + " '" + key + "', " + header + ": " + notFound.getMessage());
-                }
-            }
-        }
-        assertTrue(failures.isEmpty(), failures.size() + " grid cell(s) of " + grid.name() + " differ from the table:\n- "
-                + String.join("\n- ", failures) + "\n");
     }
 
     /** Ticks the checkbox of the matching rows, wherever it is in the row. */

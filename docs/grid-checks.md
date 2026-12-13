@@ -54,8 +54,7 @@ Then Verify grid rows show
 
 The first column names the column that finds each row (the row whose Header 1 is Item A); every other column is
 checked in that row. Spaces are ignored and numbers compared by value (70 is 70.00); an empty cell expects an empty
-cell. Every row is checked, then the step fails once, naming each missing row and each cell that differs. The step
-does the assertions itself, on `GridLibrary.values(match, header)` and `GridLibrary.sameValue(actual, expected)`.
+cell. It runs "Verify {string} is {string} in grid rows matching" for each cell, so it stops at the first difference.
 
 ## Header filters
 
