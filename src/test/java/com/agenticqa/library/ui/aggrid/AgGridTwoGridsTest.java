@@ -104,6 +104,51 @@ public class AgGridTwoGridsTest {
     }
 
     @Test
+    public void emptyCellsInTheTableMatchEmptyGridCells() {
+        Page items = browser.newPage();
+        try {   // the Item column has no header text; Item B has two rows, each with one empty cell
+            items.setContent("""
+                    <div class="ag-root-wrapper">
+                      <div class="ag-header">
+                        <div class="ag-header-cell" col-id="item"><span class="ag-header-cell-text"></span></div>
+                        <div class="ag-header-cell" col-id="h1"><span class="ag-header-cell-text">Header 1</span></div>
+                        <div class="ag-header-cell" col-id="h2"><span class="ag-header-cell-text">Header 2</span></div>
+                      </div>
+                      <div class="ag-center-cols-container">
+                        <div class="ag-row" row-index="0"><div class="ag-cell" col-id="item">Item A</div>
+                          <div class="ag-cell" col-id="h1">100</div><div class="ag-cell" col-id="h2">20</div></div>
+                        <div class="ag-row" row-index="1"><div class="ag-cell" col-id="item">Item B</div>
+                          <div class="ag-cell" col-id="h1">20</div><div class="ag-cell" col-id="h2"></div></div>
+                        <div class="ag-row" row-index="2"><div class="ag-cell" col-id="item">Item B</div>
+                          <div class="ag-cell" col-id="h1"></div><div class="ag-cell" col-id="h2">200</div></div>
+                      </div>
+                    </div>""");
+            AgGrid grid = new AgGrid(items, healer).waitUntilLoaded();
+            // |        | Header 1 | Header 2 |   as Cucumber gives it: the empty cells are null
+            // | Item A | 100      | 20       |
+            // | Item B | 20       |          |
+            // | Item B |          | 200      |
+            grid.verifyRow(line("Item A", "100", "20"));
+            grid.verifyRow(line("Item B", "20", null));
+            grid.verifyRow(line("Item B", null, "200"));
+
+            AssertionError wrong = expectThrows(AssertionError.class, () -> grid.verifyRow(line("Item A", "20", null)));
+            assertTrue(wrong.getMessage().contains("'Item A' in the row of "), wrong.getMessage());
+        } finally {
+            items.close();
+        }
+    }
+
+    /** A table line with an empty top-left cell: Item, Header 1, Header 2 (null for an empty cell). */
+    private static Map<String, String> line(String item, String header1, String header2) {
+        Map<String, String> line = new LinkedHashMap<>();
+        line.put(null, item);
+        line.put("Header 1", header1);
+        line.put("Header 2", header2);
+        return line;
+    }
+
+    @Test
     public void verifyValueFailsWhenTheColumnHasNoCellDrawn() {
         Page scrolled = browser.newPage();
         try {   // the Hidden column is out of view: AG Grid has drawn its header, but no cells
