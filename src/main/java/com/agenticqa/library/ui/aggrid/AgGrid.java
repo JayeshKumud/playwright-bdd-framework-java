@@ -203,6 +203,40 @@ public final class AgGrid {
     }
 
     /**
+     * Checks the {@code targetHeader} cell of every matching row shows {@code expected} (spaces ignored, numbers by
+     * value: 70 is 70.00); fails if no row matches: {@code grid.verifyValue(Map.of("Header 1", "Item A"), "Header 2",
+     * "100")}.
+     */
+    public AgGrid verifyValue(Map<String, String> match, String targetHeader, String expected) {
+        for (String actual : values(match, targetHeader)) {
+            if (!sameValue(actual, expected)) {
+                throw new AssertionError("'" + targetHeader + "' in the rows of " + name() + " matching " + match
+                        + " shows '" + actual + "', expected '" + expected + "'");
+            }
+        }
+        return this;
+    }
+
+    /**
+     * Checks several rows: in each map the first entry finds the row and every other entry is checked in it by
+     * {@link #verifyValue}. Stops at the first difference.
+     *
+     * @example
+     * {@code [{Header 1=Item A, Header 2=100, Header 3=20}, {Header 1=Item B, Header 2=20, Header 3=200}]}: the row
+     * whose Header 1 is Item A must show 100 in Header 2 and 20 in Header 3, and the Item B row 20 and 200.
+     */
+    public AgGrid verifyRows(List<Map<String, String>> rows) {
+        for (Map<String, String> row : rows) {
+            Map.Entry<String, String> key = row.entrySet().iterator().next();
+            Map<String, String> match = Map.of(key.getKey(), key.getValue());
+            row.forEach((header, expected) -> {
+                if (!header.equals(key.getKey())) verifyValue(match, header, expected);
+            });
+        }
+        return this;
+    }
+
+    /**
      * Elements of a type (checkbox, radio, button, link, input, dropdown, image, or any CSS selector) anywhere in
      * the matching rows: {@code grid.elements(match, "checkbox")}.
      */

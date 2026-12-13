@@ -101,15 +101,12 @@ public class AgGridSteps {
      */
     @Then("Verify {string} is {string} in grid rows matching")
     public void cellInMatchingRowIs(String targetHeader, String expected, Map<String, String> match) {
-        for (String actual : agGrid().values(match, targetHeader)) {
-            assertTrue(AgGrid.sameValue(actual, expected), "'" + targetHeader + "' in the grid rows matching "
-                    + match + " shows '" + actual + "', expected '" + expected + "'");
-        }
+        agGrid().verifyValue(match, targetHeader, expected);
     }
 
     /**
      * Checks several rows at once: the first column of the table finds each row, and every other column is checked
-     * in that row by {@link #cellInMatchingRowIs} (spaces ignored, numbers by value). Stops at the first difference.
+     * in that row by {@link AgGrid#verifyValue} (spaces ignored, numbers by value). Stops at the first difference.
      *
      * @example
      * For the table
@@ -120,13 +117,7 @@ public class AgGridSteps {
      */
     @Then("Verify grid rows show")
     public void rowsShow(List<Map<String, String>> rows) {
-        for (Map<String, String> row : rows) {
-            Map.Entry<String, String> key = row.entrySet().iterator().next();
-            Map<String, String> match = Map.of(key.getKey(), key.getValue());
-            row.forEach((header, expected) -> {
-                if (!header.equals(key.getKey())) cellInMatchingRowIs(header, expected, match);
-            });
-        }
+        agGrid().verifyRows(rows);
     }
 
     /** Ticks the checkbox of the matching rows, wherever it is in the row. */

@@ -61,6 +61,11 @@ The first column names the column that finds each row (the row whose Header 1 is
 checked in that row. Spaces are ignored and numbers compared by value (70 is 70.00); an empty cell expects an empty
 cell. It runs "Verify {string} is {string} in grid rows matching" for each cell, so it stops at the first difference.
 
+| Java (`grid`) | What it does |
+|---|---|
+| `verifyValue(Map.of("Header 1", "Item A"), "Header 2", "100")` | the Header 2 cell of every row matching shows 100; fails if no row matches. Step: "Verify {string} is {string} in grid rows matching" |
+| `verifyRows(rows)` | the table above, as a list of maps (first entry finds the row). Step: "Verify grid rows show" |
+
 ## Header filters
 
 ```gherkin

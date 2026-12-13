@@ -71,6 +71,21 @@ public class AgGridTwoGridsTest {
     }
 
     @Test
+    public void verifyValueAndVerifyRowsCheckTheMatchingRowsOfThatGridOnly() {
+        AgGrid bookings = new AgGrid(page, healer, "Booking").waitUntilLoaded();
+        bookings.verifyValue(Map.of("Booking", "Booking A"), "Status", " Open ")   // spaces ignored
+                .verifyRows(List.of(Map.of("Booking", "Booking B", "Status", "Closed")));
+
+        AssertionError wrong = expectThrows(AssertionError.class,
+                () -> bookings.verifyValue(Map.of("Booking", "Booking A"), "Status", "Closed"));
+        assertTrue(wrong.getMessage().startsWith("'Status' in the rows of ") && wrong.getMessage()
+                .endsWith(" matching {Booking=Booking A} shows 'Open', expected 'Closed'"), wrong.getMessage());
+        // each grid checks its own rows
+        new AgGrid(page, healer, "Customer").waitUntilLoaded()
+                .verifyValue(Map.of("Customer", "Ada"), "Status", "Closed");
+    }
+
+    @Test
     public void rowsOfOneGridNeverIncludeTheOtherGridsRowWithTheSameIndex() {
         AgGrid bookings = new AgGrid(page, healer, "Booking").waitUntilLoaded();
         // row-index 0 exists in both grids; only the Booking grid's row may come back
