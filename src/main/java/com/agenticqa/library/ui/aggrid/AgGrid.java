@@ -320,14 +320,28 @@ public final class AgGrid {
     /** A number as grids show it: optional sign, digits (thousands may be grouped with commas), optional decimals. */
     private static final Pattern NUMBER = Pattern.compile("[+-]?(\\d{1,3}(,\\d{3})+|\\d+)?(\\.\\d+)?");
 
-    /** True if a cell value equals the expected one, whitespace collapsed and numbers by value ("70" = "70.00"). */
+    /**
+     * True if a cell value equals the expected one, whitespace collapsed and numbers by value ("70" = "70.00"). An
+     * empty expected value (null or blank: an empty Cucumber table cell) matches only an empty cell: null, '', spaces,
+     * non-breaking spaces or invisible zero-width characters, nothing else.
+     */
     public static boolean sameValue(String actual, String expected) {
-        String a = actual == null ? "" : actual.replaceAll("\\s+", " ").trim();
-        String e = expected == null ? "" : expected.replaceAll("\\s+", " ").trim();
+        String a = normalized(actual);
+        String e = normalized(expected);
         if (a.equals(e)) return true;
         BigDecimal aNumber = number(a);
         BigDecimal eNumber = number(e);
         return aNumber != null && eNumber != null && aNumber.compareTo(eNumber) == 0;
+    }
+
+    /**
+     * A value as compared: null as "", invisible zero-width characters removed, runs of spaces (non-breaking ones
+     * too) as one space, trimmed. Keep in step with {@code norm} in {@link #MATCHING_CELLS}, which does the same in
+     * the browser.
+     */
+    private static String normalized(String value) {
+        if (value == null) return "";
+        return value.replaceAll("[\\u200B-\\u200D\\u2060\\uFEFF]", "").replaceAll("[\\s\\u00A0]+", " ").trim();
     }
 
     /** The number a text shows, or null if it is not a number. */
@@ -376,7 +390,7 @@ public final class AgGrid {
      * JavaScript (cells, want): [row-index, col-id] of each cell whose text or field value is {@code want}, as sameValue.
      */
     private static final String MATCHING_CELLS = "(cells, want) => {" + FIELDS + """
-              const norm = s => (s ?? '').replace(/\\s+/g, ' ').trim();
+              const norm = s => (s ?? '').replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g, '').replace(/\\s+/g, ' ').trim();
               const NUMBER = /^[+-]?(\\d{1,3}(,\\d{3})+|\\d+)?(\\.\\d+)?$/;
               const number = s => NUMBER.test(s) && /\\d/.test(s) ? Number(s.replace(/,/g, '')) : null;
               const target = norm(want);
