@@ -46,7 +46,7 @@ public class UniquePage implements PageComponent {
     @Override
     public UniquePage verifyDisplayed() {
         UiAssertions.assertTitle(page, PAGE_TITLE);
-        shared().loading().waitUntilReady();
+        shared().pageLoad().waitUntilReady();
         return this;
     }
 }

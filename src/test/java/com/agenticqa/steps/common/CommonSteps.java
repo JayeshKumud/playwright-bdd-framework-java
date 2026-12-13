@@ -2,7 +2,7 @@ package com.agenticqa.steps.common;
 
 import com.agenticqa.pages.femodule.HomePage;
 import com.agenticqa.pages.window.Window;
-import com.agenticqa.pages.components.SharedComponents;
+import com.agenticqa.pages.components.shared.SharedComponents;
 import com.agenticqa.pages.window.WindowNavigator;
 import io.cucumber.java.en.When;
 
@@ -24,7 +24,7 @@ public class CommonSteps {
      */
     @When("I open help page for {string}")
     public void openHelpPageFor(String pageName) {
-        windows.current().shared().help().verify(pageName + " - Help Guide");
+        windows.current().shared().buttons().verifyHelp(pageName + " - Help Guide");
     }
 
     /** Goes to the home window (the only one with log out), logs out and checks the login page. */

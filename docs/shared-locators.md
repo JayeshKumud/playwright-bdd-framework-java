@@ -3,7 +3,7 @@
 In the legacy framework, an element that was identical on every page (help button, dropdown menu and its `ul > li`
 options, other app-shell buttons) had to be written once per page object: one shared locator did not work across
 pages. In agentic-qa-java the same element is defined once, in a small component class under
-[`pages/components`](../src/main/java/com/agenticqa/pages/components/) (`Help`, `Dropdown`, `FilterDropdown`, `Buttons`, `Loading`), reached from any page object
+[`pages/components/shared`](../src/main/java/com/agenticqa/pages/components/shared/) (`Buttons`, `Dropdowns`, `PageLoad`), reached from any page object
 through `shared()`, and works on every page and in every window. The same applies to grids: one AG Grid library,
 [`AgGrid`](../src/main/java/com/agenticqa/library/ui/aggrid/AgGrid.java) plus
 [`AgGridColumns`, `AgGridFilters` and `AgGridSorting`](../src/main/java/com/agenticqa/library/ui/aggrid/), replaces a grid object per page.
@@ -50,35 +50,35 @@ The rule is now: if an element has the same properties (same tag, attributes and
 defined once and shared. Where it appears does not matter; what it is does.
 
 ```java
-// pages/components - the only definitions, one class per component
-Help:           public final Locator button;                       // button[aria-label='Help']
-Dropdown:       public final Locator button;                       // button[data-testid^='dropdown-menu'], whatever its text
-                public Locator option(String text) { ... }          // ul[aria-label='Dropdown Menu'] li:has(span:text-is(...))
-FilterDropdown: public final Locator input;                        // by the label above it
-Buttons:        public final Locator keyboardShortcutsButton, logoutButton;
-                public Locator text(String text) { ... }            // any data-testid="button" button by its text
-Loading:        public final Locator indicators;                   // spinners, progress bars, aria-busy
+// pages/components/shared - the only definitions, one class per kind of component
+Buttons:   public final Locator help;                             // button[aria-label='Help']
+           public final Locator keyboardShortcutsButton, logoutButton;
+           public Locator text(String text) { ... }               // any data-testid="button" button by its text
+Dropdowns: public final Locator menuButton;                       // button[data-testid^='dropdown-menu'], whatever its text
+           public Locator option(String text) { ... }             // ul[aria-label='Dropdown Menu'] li:has(span:text-is(...))
+           public Locator filterInput(String label) { ... }       // a filter dropdown, by the label above it
+PageLoad:  public final Locator indicators;                       // spinners, progress bars, aria-busy
 ```
 
 The text that differs per page (Add Master, Price, Customer) is a parameter, not a new locator. The action is shared
-too: `shared().dropdown().select(option)` opens the menu and clicks the option on any page, with one retry.
+too: `shared().dropdowns().select(option)` opens the menu and clicks the option on any page, with one retry.
 
 ```java
 // any page object, any window
-pages.home().shared().dropdown().select("Item A");
-pricePage.shared().dropdown().select("Item B");
-pricePage.shared().help().open();
+pages.home().shared().dropdowns().select("Item A");
+pricePage.shared().dropdowns().select("Item B");
+pricePage.shared().buttons().openHelp();
 pages.home().shared().buttons().logout().verifyDisplayed();   // logout returns the login page
 ```
 
 | Element | Before | After |
 |---|---|---|
-| Help button | a field in each page | `Help.button` |
+| Help button | a field in each page | `Buttons.help` |
 | Keyboard shortcuts button | a field in each page | `Buttons.keyboardShortcutsButton` |
-| Dropdown menu button | `addMasterButton`, `priceButton`, ... | `Dropdown.button` |
-| Menu options (`ul > li`) | `addMasterOption(o)`, `priceOption(o)`, ... | `Dropdown.option(o)` |
+| Dropdown menu button | `addMasterButton`, `priceButton`, ... | `Dropdowns.menuButton` |
+| Menu options (`ul > li`) | `addMasterOption(o)`, `priceOption(o)`, ... | `Dropdowns.option(o)` |
 | Text buttons (Log Out, role) | per page | `Buttons.text(text)` |
-| Open menu and pick option | copied per page | `shared().dropdown().select(o)` |
+| Open menu and pick option | copied per page | `shared().dropdowns().select(o)` |
 
 ## Why a single locator failed in the legacy framework, and what we did
 
@@ -92,7 +92,7 @@ action), so stale elements were not the cause either. The cause was which window
 
 | In the legacy framework | What we did in agentic-qa-java |
 |---|---|
-| **Shared locator bound once, to the first window.** It was created in one object (a common or base page) with the `Page` of the window open at that time, and stayed bound to it | Shared locators are not stored in a long-lived object. `shared()` builds `new SharedComponents(window(), healer())` on every call, and each component it hands out is built the same way, from the calling page object's own window, so `pricePage.shared().help().button` searches the Price window |
+| **Shared locator bound once, to the first window.** It was created in one object (a common or base page) with the `Page` of the window open at that time, and stayed bound to it | Shared locators are not stored in a long-lived object. `shared()` builds `new SharedComponents(window(), healer())` on every call, and each component it hands out is built the same way, from the calling page object's own window, so `pricePage.shared().buttons().help` searches the Price window |
 | **PageFactory, no Pages holder.** The factory created page objects on request, but nothing tracked which window each belonged to or reused them, so there was no right window to bind a shared locator to | [`Pages`](../src/main/java/com/agenticqa/pages/Pages.java) is the holder: `pages.home()`, `pages.price()` return the scenario's page objects, created once through `PageComponentFactory` and kept in the scenario's session |
 | **New windows not mapped to page objects.** After a click opened the Price window, code had to find the new `Page` and build the page object by hand | [`WindowNavigator.switchToWindow(Window.PRICE_BOOKING)`](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java) opens the window, finds its `Page`, creates `PricePage` with that `Page` and registers it, so `pages.price()` and its `shared()` both run in the Price window |
 | **Page text inside the selector.** The menu button selector held `'Add Master'`; the same button says Price or Customer elsewhere | The text is a parameter: `dropdown().option(text)`, `buttons().text(text)`. `dropdown().button` matches `button[data-testid^='dropdown-menu']` whatever its text |
@@ -110,8 +110,8 @@ common.helpButton.click();        // still searches the home window: not found
 
 // agentic-qa-java: bound to the caller's window on every call
 PricePage price = windows.switchToWindow(Window.PRICE_BOOKING); // PricePage built on the Price window
-price.shared().help().button.click();                              // searches the Price window
-price.shared().dropdown().select("Item A");                           // same shared menu, Price window
+price.shared().buttons().help.click();                              // searches the Price window
+price.shared().dropdowns().select("Item A");                           // same shared menu, Price window
 ```
 
 ## Architecture: before vs after
@@ -151,7 +151,7 @@ flowchart TB
     S --> PP["PricePage<br/>+ shared()"]
     S --> CP["CustomersPage<br/>+ shared()"]
     HP & PP & CP --> F["Page fields<br/>grid, form fields (page-only)"]
-    HP & PP & CP -- "shared()" --> SE["SharedComponents<br/>help(), dropdown(), filterDropdown(label)<br/>buttons(), loading()"]
+    HP & PP & CP -- "shared()" --> SE["SharedComponents<br/>buttons(), dropdowns(), pageLoad()"]
     F & SE --> B["Binding: per call, caller's window<br/>shared() uses the page object's window()<br/>WindowNavigator: one page object per window"]
     B --> HW["Home window<br/>shared() bound here"]
     B --> PW["Price window<br/>shared() bound here"]
@@ -172,18 +172,17 @@ Every page object reaches the shared elements through one method, `shared()`, bo
 | Part | Role |
 |---|---|
 | `PageComponent.shared()` | Default method on every page object: `new SharedComponents(window(), healer())`, so the shared components run in that page's window |
-| [`SharedComponents`](../src/main/java/com/agenticqa/pages/components/SharedComponents.java) | The entry point: `help()`, `dropdown()`, `filterDropdown(label)`, `buttons()`, `loading()`; each returns a new component bound to the same window |
-| `Help` | `button`, `open()` (returns the help page), `verify(header)` (open, check the h1, close) |
-| `Dropdown` | `button`, `option(text)`, `select(text)` (with the reopen-once retry) |
-| `FilterDropdown` | `input`, `open()`, `value()` |
-| `Buttons` | `keyboardShortcutsButton`, `logoutButton`, `text(text)`, `role(role)`, `openKeyboardShortcuts()`, `logout()` (returns the `LoginPage`) |
-| `Loading` | `indicators`, `waitUntilReady()`, which every `verifyDisplayed` ends with |
-| `HealingPage.of(page, healer, this)` | Called in each component's constructor; the owner is the component, so each element's key (for example `Help.button`) is the same from every page |
+| [`SharedComponents`](../src/main/java/com/agenticqa/pages/components/shared/SharedComponents.java) | The entry point: `buttons()`, `dropdowns()`, `pageLoad()`; each returns a new component bound to the same window |
+| `Buttons` | `help`, `keyboardShortcutsButton`, `logoutButton`, `text(text)`, `role(role)`, `openHelp()` (returns the help page), `verifyHelp(header)` (open, check the h1, close), `openKeyboardShortcuts()`, `logout()` (returns the `LoginPage`), `clickAndWait(text)` |
+| `Dropdowns` | the menu: `menuButton`, `option(text)`, `select(text)` (with the reopen-once retry), `selectAndWait(text)`; the filter dropdowns: `filterInput(label)`, `openFilter(label)`, `filterValue(label)` |
+| `PageLoad` | `indicators`, `waitUntilReady()`, which every `verifyDisplayed` ends with, and `clickAndWait(locator)`: a click that loads a page, then `waitUntilReady()` |
+| `HealingPage.of(page, healer, this)` | Called in each component's constructor; the owner is the component, so each element's key (for example `Buttons.help`) is the same from every page |
 | [`UiAssertions`](../src/main/java/com/agenticqa/library/ui/UiAssertions.java) | Static TestNG checks for any window or element: `assertVisible`, `assertTitle` |
 | `locators/common.json` | Same idea for JSON locators: `LocatorRepository.get` looks in the page's file, then falls back to `common.json` |
 
 A page object's own fields stay in the page object. Only elements whose properties match across pages move to
-a component in `pages/components`.
+a component in `pages/components/shared`. The application's own components (one module's, like a zone picker) go
+in `pages/components`, next to `shared/`.
 
 ## Benefits
 
@@ -191,20 +190,20 @@ One definition per element means one place to fix, one name to learn and one beh
 
 | Benefit | How |
 |---|---|
-| One fix for a UI change | If the help button or the menu `ul > li` markup changes, its component (`Dropdown`, `Help` ...) is the only file to edit; every page picks it up |
+| One fix for a UI change | If the help button or the menu `ul > li` markup changes, its component (`Dropdowns`, `Buttons` ...) is the only file to edit; every page picks it up |
 | Less code | Page objects keep only locators that are really theirs; new pages get help, menu, options and text buttons for free through `shared()` |
-| Same name everywhere | `dropdown().option("Item A")` reads the same on the home page and the Price window, in code and in step definitions |
-| Same behaviour everywhere | The reopen-once retry in `Dropdown.select` and the `Loading.waitUntilReady()` check run on every page, not only the page that got the fix |
-| Works in any window | Each component is bound to a `Page`, so the same locators work in the home window and in windows the app opens (`pricePage.shared().help().open()`) |
+| Same name everywhere | `dropdowns().option("Item A")` reads the same on the home page and the Price window, in code and in step definitions |
+| Same behaviour everywhere | The reopen-once retry in `Dropdowns.select` and the `PageLoad.waitUntilReady()` check run on every page, not only the page that got the fix |
+| Works in any window | Each component is bound to a `Page`, so the same locators work in the home window and in windows the app opens (`pricePage.shared().buttons().openHelp()`) |
 | Easier review and scanning | Duplicate selectors no longer exist to be found; a reviewer sees a new shared element in one file |
-| Extra in agentic-qa-java: healing | The key is `Help.button` on every page, so the self-healing feature (which the legacy framework does not have) keeps one fingerprint per shared element. Not needed for sharing to work, but a heal learned on one page then helps all pages |
+| Extra in agentic-qa-java: healing | The key is `Buttons.help` on every page, so the self-healing feature (which the legacy framework does not have) keeps one fingerprint per shared element. Not needed for sharing to work, but a heal learned on one page then helps all pages |
 
 ## Guidelines: share or keep on the page
 
 Share a locator when its properties match on every page; keep it in the page object when they do not, even if the
 element looks similar.
 
-| Share it in `pages/components` when | Keep it in the page object when |
+| Share it in `pages/components/shared` when | Keep it in the page object when |
 |---|---|
 | The selector is identical on every page (same tag, attributes, structure) | The markup differs, even if it looks alike |
 | Only a visible text differs: make the text a parameter | The element exists on one page only |
@@ -218,8 +217,8 @@ stays on `PricePage`.
 To add a shared element:
 
 1. Check that the selector matches on at least two pages, in each window it appears in.
-2. Add it to its component (`Help`, `Dropdown`, `Buttons` ...) as a `public final Locator` set in the constructor, or
-   as a method when it takes a text. A new kind of piece gets its own class in `pages/components` and one method on
+2. Add it to its component (`Buttons`, `Dropdowns` ...) as a `public final Locator` set in the constructor, or
+   as a method when it takes a text. A new kind of piece gets its own class in `pages/components/shared` and one method on
    `SharedComponents`.
 3. Put the actions on it in the same component class.
 4. Remove the page-level copies and point their callers at `shared()`.
@@ -360,7 +359,7 @@ scenario, and given the same common methods. Each class below does one part of t
 | [`Pages`](../src/main/java/com/agenticqa/pages/Pages.java) | The holder the legacy framework lacked: `pages.home()`, `pages.price()` give steps the scenario's page objects, so steps never build page objects or pass windows by hand |
 | [`Window`](../src/main/java/com/agenticqa/pages/window/Window.java) | The app's windows in one enum: each one's dropdown text (also its title) and its page object class, so a newly opened window maps to the right page object type |
 | [`WindowNavigator`](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java) | Opens or switches to a window, finds its `Page`, builds the page object on it and registers it in the session. `current()` returns the page object of the window steps are on, so shared and grid steps work on any window |
-| `SharedComponents` and `pages/components`, `UiAssertions` | The single definition of shared elements and their actions, and the shared checks; bound to whichever window they are given |
+| `SharedComponents` and `pages/components/shared`, `UiAssertions` | The single definition of shared elements and their actions, and the shared checks; bound to whichever window they are given |
 | `AgGrid` (with `AgGridColumns`, `AgGridFilters`, `AgGridSorting`), `ag-grid.json` | The single grid solution; takes a window, not a page class |
 | [`LocatorRepository`](../src/main/java/com/agenticqa/library/ui/locators/LocatorRepository.java), `common.json` | JSON locators: a name missing from a page's file is looked up in `common.json` |
 | Playwright `Locator` | A lazy query resolved at each action, so one definition always finds the element showing now |

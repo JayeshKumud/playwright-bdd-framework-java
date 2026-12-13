@@ -1,4 +1,4 @@
-package com.agenticqa.pages.components;
+package com.agenticqa.pages.components.shared;
 
 import com.agenticqa.config.Config;
 import com.agenticqa.library.healing.HealingPage;
@@ -9,10 +9,11 @@ import com.microsoft.playwright.options.LoadState;
 import org.testng.Assert;
 
 /**
- * Whether a window has finished loading; every verifyDisplayed ends with {@code shared().loading().waitUntilReady()}.
- * Never healed: a loading indicator may rightly be missing.
+ * Whether a window has finished loading; every verifyDisplayed ends with {@code shared().pageLoad().waitUntilReady()},
+ * and a click that loads a page can wait for it: {@code shared().pageLoad().clickAndWait(locator)}. Never healed: a
+ * loading indicator may rightly be missing.
  */
-public final class Loading {
+public final class PageLoad {
 
     /** Anything that shows a window is still loading; add the app's own loader here, comma-separated. */
     public static final String INDICATORS = "[aria-busy='true'], mat-spinner, mat-progress-spinner, "
@@ -35,9 +36,18 @@ public final class Loading {
     public final Locator indicators;
 
     /** Binds to a window. */
-    public Loading(Page page) {
+    public PageLoad(Page page) {
         this.plainPage = HealingPage.plain(page);
         this.indicators = plainPage.locator(INDICATORS);
+    }
+
+    /**
+     * Clicks an element that loads a page (a link, a menu option, a Save that reloads) and waits until the window has
+     * finished loading, as {@link #waitUntilReady()}.
+     */
+    public void clickAndWait(Locator element) {
+        element.click();
+        waitUntilReady();
     }
 
     /**
@@ -66,7 +76,7 @@ public final class Loading {
                     new Page.WaitForFunctionOptions().setTimeout(timeoutMs));
         } catch (PlaywrightException stillLoading) {
             Assert.fail("The window '" + plainPage.url() + "' has not finished loading after " + timeoutMs
-                    + " ms: a loading indicator is still visible (Loading.INDICATORS)");
+                    + " ms: a loading indicator is still visible (PageLoad.INDICATORS)");
         }
     }
 }

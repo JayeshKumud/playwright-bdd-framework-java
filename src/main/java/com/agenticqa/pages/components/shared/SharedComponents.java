@@ -1,0 +1,42 @@
+package com.agenticqa.pages.components.shared;
+
+import com.agenticqa.library.healing.Healer;
+import com.microsoft.playwright.Page;
+
+/**
+ * The pieces every page has, bound to the window of the page object that asked:
+ * {@code pricePage.shared().buttons().verifyHelp("Price - Help Guide")}, {@code shared().dropdowns().select("Item A")},
+ * {@code shared().pageLoad().waitUntilReady()}. A new shared piece is a new class in this package plus one method
+ * below; the application's own components (one module's, like a zone picker) go in {@code pages.components}.
+ */
+public final class SharedComponents {
+
+    private final Page page;
+    private final Healer healer;
+
+    /** Binds the shared components to a window. */
+    public SharedComponents(Page page, Healer healer) {
+        this.page = page;
+        this.healer = healer;
+    }
+
+    /** The buttons: help, keyboard shortcuts, log out, role buttons, any button by its text. */
+    public Buttons buttons() {
+        return new Buttons(page, healer);
+    }
+
+    /** The dropdowns: the window's dropdown menu, and the filter dropdowns by their label. */
+    public Dropdowns dropdowns() {
+        return new Dropdowns(page, healer);
+    }
+
+    /** Whether the window has finished loading, and clicks that wait for it: {@code pageLoad().waitUntilReady()}. */
+    public PageLoad pageLoad() {
+        return new PageLoad(page);
+    }
+
+    /** A text for a selector between single quotes. */
+    static String quoted(String text) {
+        return text.replace("\\", "\\\\").replace("'", "\\'");
+    }
+}

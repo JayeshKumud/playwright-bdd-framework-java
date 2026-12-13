@@ -88,7 +88,7 @@ flowchart TB
 | Scenario data | `runner.ScenarioContext` | The data API and GUI steps share: one field per value, with a getter and a setter ([scenario-context.md](scenario-context.md)) |
 | Data helpers | `UniqueData` | unique test data |
 | API | `library.api.ApiFactory`, `apis.*` | `ApiFactory` creates each API class once; API classes call their service with REST Assured |
-| Pages | `pages.*` | Page objects, one folder per app module (`femodule`, `sample`); `components` for what every page has (`SharedComponents`, reached through `shared()`: `Help`, `Dropdown`, `FilterDropdown`, `Buttons`, `Loading`); `window` for `Window` and `WindowNavigator` |
+| Pages | `pages.*` | Page objects, one folder per app module (`femodule`, `sample`); `components` for the application's own components and `components.shared` for what every page has (`SharedComponents`, reached through `shared()`: `Buttons`, `Dropdowns`, `PageLoad`); `window` for `Window` and `WindowNavigator` |
 | UI library | `library.ui.*` | `UiAssertions`; `aggrid` (`AgGrid`, `AgGridColumns`, `AgGridFilters`, `AgGridSorting`, `SortOrder`); `locators` (`LocatorRepository`, `PageElements`); `browser` (`BrowserWindow`) |
 | Healing | `library.healing.*` | Fingerprint capture, similarity scoring and replacement of broken selectors |
 | MQ | `library.mq.*` | `MqUtil`: browse, read and send ActiveMQ messages ([mq.md](mq.md)) |

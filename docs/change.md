@@ -143,7 +143,7 @@ Goal: each shared element is defined once and works in every window. Each step i
 2. Move one element at a time, in this order: help, keyboard shortcuts, log out and text buttons, dropdown button,
    dropdown `ul > li` options, filter dropdowns. Pass page text (Add Master, Price) as a parameter, and scope
    `ul > li` to the menu with exact text.
-3. For each element, turn the page-level copies into delegates (`helpButton` returns `shared().help().button`) and mark
+3. For each element, turn the page-level copies into delegates (`helpButton` returns `shared().buttons().help`) and mark
    them deprecated. Run the suite.
 4. Add `selectDropdownOption(option)` on `PageComponent` with the reopen-once retry; point the per-page "open menu and
    click" methods at it.
@@ -301,7 +301,7 @@ It clicks what opens the window, catches the new `Page`, creates the page object
 session. From then on `pages.price()` is bound to the Price window, not the home window.
 
 ```java
-Page win = home.window().context().waitForPage(() -> home.shared().dropdown().select("Price Booking")); // the new window
+Page win = home.window().context().waitForPage(() -> home.shared().dropdowns().select("Price Booking")); // the new window
 PricePage price = session.put(PricePage.class, new PricePage(win));                                // built on it
 ```
 
@@ -326,10 +326,10 @@ creates it with the calling page object's window on every call, so it always sea
 
 ```java
 default SharedComponents shared() { return new SharedComponents(window()); }   // in PageComponent
-pricePage.shared().help().button.click();                                      // the help button of the Price window
+pricePage.shared().buttons().help.click();                                      // the help button of the Price window
 ```
 
-`SharedComponents` also holds the one-line actions built on them, for any window: `price.shared().help().open();`
+`SharedComponents` also holds the one-line actions built on them, for any window: `price.shared().buttons().openHelp();`
 
 #### Step 2: Move one element at a time, text as a parameter, `ul > li` scoped
 
@@ -349,10 +349,10 @@ Assign it in the constructor, after the page is set: a field initializer runs be
 
 ```java
 @Deprecated public final Locator helpButton;   // in PricePage
-this.helpButton = shared().help().button;         // in the constructor, after this.page = page
+this.helpButton = shared().buttons().help;         // in the constructor, after this.page = page
 ```
 
-Callers move to `shared().help().button` over time; phase 5 deletes the delegates.
+Callers move to `shared().buttons().help` over time; phase 5 deletes the delegates.
 
 #### Step 4: One selectDropdownOption, with the retry, for every page
 
@@ -360,9 +360,9 @@ The "open the menu, click the option" code is written once on `PageComponent`, w
 soon. The per-page methods (`selectAddMasterOption`, ...) keep their names but just call it.
 
 ```java
-default void selectDropdownOption(String o) { shared().dropdown().button.click(); shared().dropdown().option(o).click(); }
+default void selectDropdownOption(String o) { shared().dropdowns().menuButton.click(); shared().dropdowns().option(o).click(); }
 public HomePage selectAddMasterOption(String o) { selectDropdownOption(o); return this; }   // old name, new body
 ```
 
 The full version wraps the first click in `try { ... } catch (PlaywrightException listClosed) { ... }` and opens the
-menu once more, as `Dropdown.select` does in agentic-qa-java.
+menu once more, as `Dropdowns.select` does in agentic-qa-java.

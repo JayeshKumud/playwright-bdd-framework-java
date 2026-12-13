@@ -96,8 +96,8 @@ public class HomePage implements PageComponent {
     @Override
     public HomePage verifyDisplayed() {
         UiAssertions.assertTitle(page, PAGE_TITLE);
-        UiAssertions.assertVisible(shared().dropdown().button, "the home page's dropdown button");
-        shared().loading().waitUntilReady();
+        UiAssertions.assertVisible(shared().dropdowns().menuButton, "the home page's dropdown button");
+        shared().pageLoad().waitUntilReady();
         return this;
     }
 

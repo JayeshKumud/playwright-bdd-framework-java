@@ -307,7 +307,7 @@ public class PricePage implements PageComponent {
     public PricePage verifyDisplayed() {
         UiAssertions.assertTitle(page, PAGE_TITLE);
         UiAssertions.assertVisible(searchDataButton, "the Price window's Search Data button");
-        shared().loading().waitUntilReady();
+        shared().pageLoad().waitUntilReady();
         return this;
     }
 

@@ -98,7 +98,7 @@ public class CustomersPage implements PageComponent {
     public CustomersPage verifyDisplayed() {
         UiAssertions.assertTitle(page, PAGE_TITLE);
         UiAssertions.assertVisible(searchInput, "the search box of the customers page");
-        shared().loading().waitUntilReady();
+        shared().pageLoad().waitUntilReady();
         return this;
     }
 

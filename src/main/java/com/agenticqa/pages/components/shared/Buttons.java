@@ -1,4 +1,4 @@
-package com.agenticqa.pages.components;
+package com.agenticqa.pages.components.shared;
 
 import com.agenticqa.library.healing.Healer;
 import com.agenticqa.library.healing.HealingPage;
@@ -6,13 +6,20 @@ import com.agenticqa.pages.femodule.LoginPage;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 
-import static com.agenticqa.pages.components.SharedComponents.quoted;
+import static com.agenticqa.library.healing.HealingAssertions.assertThat;
+import static com.agenticqa.pages.components.shared.SharedComponents.quoted;
 
-/** The app's text buttons: {@code shared().buttons().logout().verifyDisplayed()}, {@code buttons().text("Save")}. */
+/**
+ * The app's buttons: {@code shared().buttons().verifyHelp("Price - Help Guide")},
+ * {@code buttons().logout().verifyDisplayed()}, {@code buttons().text("Save")}, {@code buttons().clickAndWait("Save")}.
+ */
 public final class Buttons {
 
     /** Text of the log out button (home page). */
     public static final String LOG_OUT = "Log Out";
+
+    /** The help button, on every page; it opens the help page in a new window. */
+    public final Locator help;
 
     /** The keyboard shortcuts button, on every page. */
     public final Locator keyboardShortcutsButton;
@@ -34,6 +41,7 @@ public final class Buttons {
         this.page = HealingPage.of(page, healer, this);
         this.plainPage = HealingPage.plain(page);
         this.healer = healer;
+        this.help = this.page.locator("button[aria-label='Help']");
         this.keyboardShortcutsButton = this.page.locator("button[aria-label='Keyboard shortcuts']");
         this.logoutButton = text(LOG_OUT);
     }
@@ -46,6 +54,32 @@ public final class Buttons {
     /** The home page's role button, shown after a role is selected. */
     public Locator role(String role) {
         return text(role);
+    }
+
+    /** Clicks the button with this text, then waits until the window has finished loading ({@link PageLoad}). */
+    public void clickAndWait(String text) {
+        new PageLoad(plainPage).clickAndWait(text(text));
+    }
+
+    /** Clicks help, which opens a new page, and returns that page once it has loaded. This window stays current. */
+    public Page openHelp() {
+        Page helpPage = plainPage.waitForPopup(help::click);
+        helpPage.waitForLoadState();
+        return helpPage;
+    }
+
+    /**
+     * Opens help, checks the help page's h1 (waiting up to the assertion timeout until it shows
+     * {@code expectedHeader}, for example "Price - Help Guide") and closes the help page, pass or fail. This window
+     * is left as it was.
+     */
+    public void verifyHelp(String expectedHeader) {
+        Page helpPage = openHelp();
+        try {
+            assertThat(helpPage.locator("h1").first()).hasText(expectedHeader);
+        } finally {
+            helpPage.close();
+        }
     }
 
     /** Clicks the keyboard shortcuts button. */

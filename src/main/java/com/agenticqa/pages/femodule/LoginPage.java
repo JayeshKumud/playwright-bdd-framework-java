@@ -91,7 +91,7 @@ public class LoginPage implements PageComponent {
     public LoginPage verifyDisplayed() {
         UiAssertions.assertTitle(page, PAGE_TITLE);
         UiAssertions.assertVisible(signInButton(), "the sign in button of the login page");
-        shared().loading().waitUntilReady();
+        shared().pageLoad().waitUntilReady();
         return this;
     }
 

@@ -38,7 +38,7 @@ scenarios. One scenario can call several REST services, drive a real browser and
   (`apis/model/Customer`). See [docs/api.md](docs/api.md).
 - **Locators in page objects.** Page objects write their locators in Java with Playwright's own methods, one
   method per element, on a self-healing page; no locator file. Every page waits until it has finished loading
-  (`shared().loading().waitUntilReady()`). See [docs/locators.md](docs/locators.md) and
+  (`shared().pageLoad().waitUntilReady()`). See [docs/locators.md](docs/locators.md) and
   [docs/page-components.md](docs/page-components.md).
 - **Self-healing locators.** When a selector stops matching (for example, an id is renamed), the framework
   finds the element from a stored fingerprint, keeps the test running and reports the heal so someone
@@ -67,7 +67,8 @@ agentic-qa-java/
     │   ├── config/                      Config (loads the properties, static getters), ConfigCheck
     │   ├── core/                        TestSession, BrowserPool, UniqueData
     │   ├── pages/                       PageComponent, PageComponentFactory, Pages, GenericPage
-    │   │   ├── components/              SharedComponents (shared()): Help, Dropdown, FilterDropdown, Buttons, Loading
+    │   │   ├── components/              the application's own components
+    │   │   │   └── shared/              SharedComponents (shared()): Buttons, Dropdowns, PageLoad
     │   │   ├── window/                  Window, WindowNavigator
     │   │   ├── femodule/                HomePage, PricePage, UniquePage, LoginPage
     │   │   └── sample/                  CustomersPage (the sample app)
@@ -243,7 +244,7 @@ Steps get it with `ApiFactory.getApi(ItemApi.class)`. Request and response bodie
    this.rows = this.plainPage.locator("#customers-table tr.customer-row");      // never heals
    ```
    Use `plainPage` for elements that can legitimately be missing (result rows, empty states). End its
-   `verifyDisplayed()` with `shared().loading().waitUntilReady()`.
+   `verifyDisplayed()` with `shared().pageLoad().waitUntilReady()`.
 2. Steps call page object methods and never use selectors themselves. See [docs/locators.md](docs/locators.md).
 3. Commit `healing/fingerprints.<env>.json` after the first green local run, because it is the baseline healing compares against. Pipeline runs never write it; see [docs/healing.md](docs/healing.md).
 

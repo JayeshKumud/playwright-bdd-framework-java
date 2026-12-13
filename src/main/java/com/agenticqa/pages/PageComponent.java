@@ -2,7 +2,7 @@ package com.agenticqa.pages;
 
 import com.agenticqa.pages.femodule.HomePage;
 import com.agenticqa.pages.femodule.LoginPage;
-import com.agenticqa.pages.components.SharedComponents;
+import com.agenticqa.pages.components.shared.SharedComponents;
 import com.agenticqa.pages.window.WindowNavigator;
 import com.agenticqa.library.ui.aggrid.AgGrid;
 import com.agenticqa.core.TestSession;
@@ -36,10 +36,10 @@ public interface PageComponent {
 
     /**
      * Waits until this page is shown and ready, else fails; page objects add their own checks and end with
-     * {@code shared().loading().waitUntilReady()}, which is all the default does.
+     * {@code shared().pageLoad().waitUntilReady()}, which is all the default does.
      */
     default PageComponent verifyDisplayed() {
-        shared().loading().waitUntilReady();
+        shared().pageLoad().waitUntilReady();
         return this;
     }
 

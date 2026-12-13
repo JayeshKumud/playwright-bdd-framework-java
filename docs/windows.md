@@ -37,7 +37,7 @@ windows.current().agGrid().waitUntilLoaded();     // the Report window's grid
 
 Runs the action, then finds the window it opened: a new tab, else an open window with that title (reused), else the
 current tab once it shows that title (replaced in place). It checks the title, waits until the window is ready
-(`shared().loading().waitUntilReady()`) and makes it current. With `title` null any new tab is accepted. An overload
+(`shared().pageLoad().waitUntilReady()`) and makes it current. With `title` null any new tab is accepted. An overload
 takes a third argument that checks the current window first: `open(action, "Report", () -> price.verifyDisplayed())`.
 
 ## Which page object a window gets

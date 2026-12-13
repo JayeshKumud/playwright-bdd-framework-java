@@ -139,7 +139,7 @@ file of its own through [`PageElements`](../src/main/java/com/agenticqa/library/
 ## Adding a page
 
 1. Create the page object: it implements `PageComponent` and has a public `(Page page, Healer healer)` constructor
-   as above, one method per element, and a `verifyDisplayed()` that ends with `shared().loading().waitUntilReady()`
+   as above, one method per element, and a `verifyDisplayed()` that ends with `shared().pageLoad().waitUntilReady()`
    ([page-components.md](page-components.md#waiting-until-a-page-is-ready)).
 2. Add a method for it to `Pages` (`public XxxPage xxx() { return get(XxxPage.class); }`) and call `pages.xxx()` in
    the steps.

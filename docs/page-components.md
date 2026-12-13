@@ -165,7 +165,7 @@ public class ItemsPage implements PageComponent {
     public ItemsPage verifyDisplayed() {
         UiAssertions.assertTitle(page, PAGE_TITLE);                        // 1. the right page
         UiAssertions.assertVisible(searchInput, "the items search box");   // 2. its own element is there
-        shared().loading().waitUntilReady();                                           // 3. it has finished loading
+        shared().pageLoad().waitUntilReady();                                           // 3. it has finished loading
         return this;
     }
 }
@@ -193,7 +193,7 @@ therefore checks, in this order:
 |---|---|---|
 | 1 | `UiAssertions.assertTitle(page, PAGE_TITLE)` | the wrong page, or the old page still showing (when the title changes) |
 | 2 | one element only this page has, `UiAssertions.assertVisible(...)` | the old screen still showing when the title stays the same |
-| 3 | [`shared().loading().waitUntilReady()`](../src/main/java/com/agenticqa/pages/components/Loading.java): the scripts have loaded (`load`), something is drawn, no loading indicator is visible | a screen that is drawn but still loading (a spinner, a progress bar, a form fetching its data) |
+| 3 | [`shared().pageLoad().waitUntilReady()`](../src/main/java/com/agenticqa/pages/components/shared/PageLoad.java): the scripts have loaded (`load`), something is drawn, no loading indicator is visible | a screen that is drawn but still loading (a spinner, a progress bar, a form fetching its data) |
 
 Step 3 comes last on purpose: right after a click, before the app has started to load the next screen, no spinner is
 visible either, so only step 2 proves the new screen is there. Each wait of step 3 lasts up to `gui.openTimeoutMs`,
@@ -207,7 +207,7 @@ It works whichever way the next page opens:
 | changes the screen without a new page (a route of the app) | the next page object's `verifyDisplayed()`: `return new NextPage(window(), healer()).verifyDisplayed();` |
 | is opened by URL | `open()`, which calls `verifyDisplayed()` (`CustomersPage`), or waits for its own element and then `waitUntilReady()` |
 
-**The loading indicators** are `Loading.INDICATORS`: one selector that lists the usual ones
+**The loading indicators** are `PageLoad.INDICATORS`: one selector that lists the usual ones
 (`[aria-busy='true']`, Angular Material's spinner and progress bar, `.spinner`, `.loading`, `.loader`, Kendo's and
 ngx-spinner's masks, BlockUI). Only visible ones count. If the application uses a loader of its own, add its selector
 to the list (comma-separated). If a page always fails with "a loading indicator is still visible" although it is
