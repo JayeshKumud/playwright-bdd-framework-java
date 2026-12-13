@@ -20,8 +20,8 @@ the old page is still there, already loaded, it returns at once.
 **Use it** when you already hold the page you want, for example a new window you just caught:
 
 ```java
-// CommonActions.openHelp: the help window is a new Page, so its load state is the one that matters
-Page help = HealingPage.plain(page).waitForPopup(() -> new SharedElements(page, healer).helpButton.click());
+// SharedElements.openHelp: the help window is a new Page, so its load state is the one that matters
+Page help = plainPage.waitForPopup(helpButton::click);
 help.waitForLoadState();
 ```
 
@@ -92,8 +92,7 @@ pages.login().signIn(user, password);
 pages.home().verifyDisplayed();
 
 // log out, then the login page
-CommonActions.logout(home);
-pages.login().verifyDisplayed();
+home.shared().logout().verifyDisplayed();
 ```
 
 `WindowNavigator.switchToWindow(...)` calls it for you on every window it opens.
@@ -145,8 +144,7 @@ price.applySearchs(List.of("Item A"), List.of("Item B"));
 grid.contains("Header 1", "Value A");
 
 // 4. after an action that changes page, verify the next page
-CommonActions.logout(pages.home());
-pages.login().verifyDisplayed();
+pages.home().shared().logout().verifyDisplayed();
 ```
 
 ## Known places to revisit

@@ -1,52 +1,19 @@
 package com.agenticqa.pages.shared;
 
-import com.agenticqa.pages.femodule.HomePage;
 import com.agenticqa.Config;
-import com.agenticqa.healing.Healer;
-import com.agenticqa.healing.HealingPage;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.options.WaitForSelectorState;
 import org.testng.Assert;
 
-import static com.agenticqa.healing.HealingAssertions.assertThat;
-
-/** Buttons that are the same on every page (help, shortcuts, log out) and clear TestNG checks for any window. */
+/**
+ * Clear TestNG checks for any window or element. The actions on the buttons every page has (help, keyboard
+ * shortcuts, log out) are on {@link SharedElements}: {@code price.shared().openHelp()}.
+ */
 public final class CommonActions {
 
     private CommonActions() {}
-
-    /** Clicks help, which opens a new page, and returns that page once it has loaded. */
-    public static Page openHelp(Page page, Healer healer) {
-        Page help = HealingPage.plain(page).waitForPopup(() -> new SharedElements(page, healer).helpButton.click());
-        help.waitForLoadState();
-        return help;
-    }
-
-    /**
-     * Opens help from the given window, checks the help page's h1 (waiting up to the assertion timeout until it shows
-     * {@code expectedHeader}, for example "Price - Help Guide") and closes the help page, pass or fail. The given
-     * window is left as it was.
-     */
-    public static void verifyHelpPage(Page page, Healer healer, String expectedHeader) {
-        Page help = openHelp(page, healer);
-        try {
-            assertThat(help.locator("h1").first()).hasText(expectedHeader);
-        } finally {
-            help.close();
-        }
-    }
-
-    /** Clicks the keyboard shortcuts button in the given window. */
-    public static void openKeyboardShortcuts(Page page, Healer healer) {
-        new SharedElements(page, healer).keyboardShortcutsButton.click();
-    }
-
-    /** Logs out from the home page; the caller checks the next page: {@code pages.login().verifyDisplayed()}. */
-    public static void logout(HomePage home) {
-        home.shared().logoutButton.click();
-    }
 
     /** Waits up to ui.waits.assertionMs for an element to be visible, else fails with a TestNG message naming it. */
     public static void assertVisible(Locator element, String what) {

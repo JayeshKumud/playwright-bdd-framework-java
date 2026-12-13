@@ -1,6 +1,6 @@
 package com.agenticqa.pages.shared;
 
-import com.agenticqa.pages.Window;
+import com.agenticqa.pages.femodule.LoginPage;
 import com.agenticqa.Config;
 import com.agenticqa.healing.Healer;
 import com.agenticqa.healing.HealingPage;
@@ -10,9 +10,12 @@ import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.options.LoadState;
 import org.testng.Assert;
 
+import static com.agenticqa.healing.HealingAssertions.assertThat;
+
 /**
- * Elements no single page owns (help, dropdown, text buttons ...), and {@link #waitUntilReady()}, which every
- * verifyDisplayed ends with: {@code pages.home().shared().logoutButton.click()}.
+ * Elements no single page owns (help, dropdown, text buttons ...), the actions on them (help, keyboard shortcuts,
+ * log out), and {@link #waitUntilReady()}, which every verifyDisplayed ends with:
+ * {@code pages.home().shared().logout().verifyDisplayed()}.
  */
 public final class SharedElements {
 
@@ -39,10 +42,13 @@ public final class SharedElements {
     /** The same window; its locators never heal. */
     private final Page plainPage;
 
-    /** The help button (on every page, CommonActions.openHelp). */
+    /** The scenario's healer, for the page objects the actions return. */
+    private final Healer healer;
+
+    /** The help button (on every page, {@link #openHelp()}). */
     public final Locator helpButton;
 
-    /** The keyboard shortcuts button (on every page, CommonActions.openKeyboardShortcuts). */
+    /** The keyboard shortcuts button (on every page, {@link #openKeyboardShortcuts()}). */
     public final Locator keyboardShortcutsButton;
 
     /** The log out button of the home page: {@code textButton(LOG_OUT)}. */
@@ -58,6 +64,7 @@ public final class SharedElements {
     public SharedElements(Page page, Healer healer) {
         this.page = HealingPage.of(page, healer, this);
         this.plainPage = HealingPage.plain(page);
+        this.healer = healer;
         this.helpButton = this.page.locator("button[aria-label='Help']");
         this.keyboardShortcutsButton = this.page.locator("button[aria-label='Keyboard shortcuts']");
         this.logoutButton = textButton(LOG_OUT);
@@ -84,6 +91,41 @@ public final class SharedElements {
     public Locator filterDropdownInput(String label) {
         return page.locator(".main-heading_filter_item .dropdownV2-container:has(p.dropdownV2-label:text-is('"
                 + quoted(label) + "')) input[data-testid='dropdown-v2-input']");
+    }
+
+    /** Clicks help, which opens a new page, and returns that page once it has loaded. */
+    public Page openHelp() {
+        Page help = plainPage.waitForPopup(helpButton::click);
+        help.waitForLoadState();
+        return help;
+    }
+
+    /**
+     * Opens help, checks the help page's h1 (waiting up to the assertion timeout until it shows
+     * {@code expectedHeader}, for example "Price - Help Guide") and closes the help page, pass or fail. This window
+     * is left as it was.
+     */
+    public void verifyHelpPage(String expectedHeader) {
+        Page help = openHelp();
+        try {
+            assertThat(help.locator("h1").first()).hasText(expectedHeader);
+        } finally {
+            help.close();
+        }
+    }
+
+    /** Clicks the keyboard shortcuts button. */
+    public void openKeyboardShortcuts() {
+        keyboardShortcutsButton.click();
+    }
+
+    /**
+     * Clicks log out (on the home page) and returns the login page of this window, unchecked, for the caller to
+     * chain: {@code pages.home().shared().logout().verifyDisplayed()}.
+     */
+    public LoginPage logout() {
+        logoutButton.click();
+        return new LoginPage(plainPage, healer);
     }
 
     /**

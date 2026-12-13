@@ -70,7 +70,8 @@ too: `PageComponent.selectDropdownOption(option)` opens the menu and clicks the 
 // any page object, any window
 pages.home().selectDropdownOption("Item A");
 pricePage.selectDropdownOption("Item B");
-CommonActions.openHelp(pricePage.window(), healer);
+pricePage.shared().openHelp();
+pages.home().shared().logout().verifyDisplayed();   // logout returns the login page
 ```
 
 | Element | Before | After |
@@ -174,10 +175,10 @@ Every page object reaches the shared elements through one method, `shared()`, bo
 | Part | Role |
 |---|---|
 | `PageComponent.shared()` | Default method on every page object: `new SharedElements(window(), healer())`, so the shared locators run in that page's window |
-| `SharedElements` | The single definition: `public final Locator` fields set in the constructor, plus methods for elements found by text (`dropdownOption`, `textButton`, `filterDropdownInput`) and `waitUntilReady()` |
+| `SharedElements` | The single definition: `public final Locator` fields set in the constructor, plus methods for elements found by text (`dropdownOption`, `textButton`, `filterDropdownInput`), the actions `openHelp`, `verifyHelpPage` (open, check the h1, close), `openKeyboardShortcuts`, `logout` (returns the `LoginPage`), and `waitUntilReady()` |
 | `HealingPage.of(page, healer, this)` | Called in the `SharedElements` constructor; the owner is `SharedElements`, so each element's key (for example `SharedElements.helpButton`) is the same from every page |
 | `PageComponent` default methods | Shared actions: `selectDropdownOption`, `clickFilterDropdown`, `filterDropdownValue` |
-| [`CommonActions`](../src/main/java/com/agenticqa/pages/shared/CommonActions.java) | Static helpers for any window: `openHelp`, `verifyHelpPage` (open, check the h1, close), `openKeyboardShortcuts`, `logout`, `assertVisible` |
+| [`CommonActions`](../src/main/java/com/agenticqa/pages/shared/CommonActions.java) | Static TestNG checks for any window or element: `assertVisible`, `assertTitle` |
 | `locators/common.json` | Same idea for JSON locators: `LocatorRepository.get` looks in the page's file, then falls back to `common.json` |
 
 A page object's own fields stay in the page object. Only elements whose properties match across pages move to
@@ -193,7 +194,7 @@ One definition per element means one place to fix, one name to learn and one beh
 | Less code | Page objects keep only locators that are really theirs; new pages get help, menu, options and text buttons for free through `shared()` |
 | Same name everywhere | `dropdownOption("Item A")` reads the same on the home page and the Price window, in code and in step definitions |
 | Same behaviour everywhere | The reopen-once retry in `selectDropdownOption` and the `waitUntilReady()` check run on every page, not only the page that got the fix |
-| Works in any window | `SharedElements` is bound to a `Page`, so the same locators work in the home window and in windows the app opens (`CommonActions.openHelp(pricePage.window(), healer)`) |
+| Works in any window | `SharedElements` is bound to a `Page`, so the same locators work in the home window and in windows the app opens (`pricePage.shared().openHelp()`) |
 | Easier review and scanning | Duplicate selectors no longer exist to be found; a reviewer sees a new shared element in one file |
 | Extra in agentic-qa-java: healing | The key is `SharedElements.helpButton` on every page, so the self-healing feature (which the legacy framework does not have) keeps one fingerprint per shared element. Not needed for sharing to work, but a heal learned on one page then helps all pages |
 
@@ -217,7 +218,7 @@ To add a shared element:
 
 1. Check that the selector matches on at least two pages, in each window it appears in.
 2. Add it to `SharedElements` as a `public final Locator` set in the constructor, or as a method when it takes a text.
-3. Put any action that every page needs in `PageComponent` (default method) or `CommonActions`.
+3. Put any action that every page needs in `PageComponent` (default method) or `SharedElements`.
 4. Remove the page-level copies and point their callers at `shared()`.
 
 ## Grids: one AG Grid library for every page

@@ -139,7 +139,7 @@ Goal: each shared element is defined once and works in every window. Each step i
 [Phase 3 explained](#phase-3-explained-shared-locators).
 
 1. Add `SharedElements(Page)` and a default `shared()` on `PageComponent` that returns
-   `new SharedElements(window())`. Add `CommonActions` for help, shortcuts and log out.
+   `new SharedElements(window())`. Add the help, shortcuts and log out actions to `SharedElements`.
 2. Move one element at a time, in this order: help, keyboard shortcuts, log out and text buttons, dropdown button,
    dropdown `ul > li` options, filter dropdowns. Pass page text (Add Master, Price) as a parameter, and scope
    `ul > li` to the menu with exact text.
@@ -329,7 +329,7 @@ default SharedElements shared() { return new SharedElements(window()); }   // in
 pricePage.shared().helpButton.click();                                      // the help button of the Price window
 ```
 
-`CommonActions` holds the one-line actions built on them, for any window: `CommonActions.openHelp(price.window());`
+`SharedElements` also holds the one-line actions built on them, for any window: `price.shared().openHelp();`
 
 #### Step 2: Move one element at a time, text as a parameter, `ul > li` scoped
 
