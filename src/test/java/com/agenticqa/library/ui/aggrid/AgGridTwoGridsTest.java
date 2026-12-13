@@ -106,7 +106,7 @@ public class AgGridTwoGridsTest {
     @Test
     public void emptyCellsInTheTableMatchEmptyGridCells() {
         Page items = browser.newPage();
-        try {   // no header text for Item; Item B has two rows, each with a cell that only looks empty
+        try {   // no header text for Item; Item B has two rows, each with an empty cell: "-" (how the grid shows it) or ''
             items.setContent("""
                     <div class="ag-root-wrapper">
                       <div class="ag-header">
@@ -118,9 +118,9 @@ public class AgGridTwoGridsTest {
                         <div class="ag-row" row-index="0"><div class="ag-cell" col-id="item">Item A</div>
                           <div class="ag-cell" col-id="h1">100</div><div class="ag-cell" col-id="h2">20</div></div>
                         <div class="ag-row" row-index="1"><div class="ag-cell" col-id="item">Item B</div>
-                          <div class="ag-cell" col-id="h1">20</div><div class="ag-cell" col-id="h2">&nbsp;</div></div>
+                          <div class="ag-cell" col-id="h1">20</div><div class="ag-cell" col-id="h2">-</div></div>
                         <div class="ag-row" row-index="2"><div class="ag-cell" col-id="item">Item B</div>
-                          <div class="ag-cell" col-id="h1">&#8203;</div><div class="ag-cell" col-id="h2">200</div></div>
+                          <div class="ag-cell" col-id="h1"></div><div class="ag-cell" col-id="h2">200</div></div>
                       </div>
                     </div>""");
             AgGrid grid = new AgGrid(items, healer).waitUntilLoaded();
@@ -136,8 +136,16 @@ public class AgGridTwoGridsTest {
             assertTrue(wrong.getMessage().contains("'Item A' in the row of "), wrong.getMessage());
             // a blank table cell means the grid cell must be empty: Item A's Header 2 shows 20, so this fails
             expectThrows(AssertionError.class, () -> grid.verifyRow(line("Item A", "100", null)));
-            // a value in the table means the grid cell cannot be empty: Item B's Header 2 (&nbsp;) is empty
+            // a value in the table means the grid cell cannot be empty: Item B's Header 2 shows "-"
             expectThrows(AssertionError.class, () -> grid.verifyRow(line("Item B", "20", "5")));
+
+            // a named first column with an empty cell: the row whose Header 1 is empty ("") must show 200 in Header 2
+            Map<String, String> emptyKey = new LinkedHashMap<>();
+            emptyKey.put("Header 1", null);
+            emptyKey.put("Header 2", "200");
+            grid.verifyRow(emptyKey);
+            // no header and no name: the row showing Header 1 = 20 is enough
+            grid.verifyRow(line(null, "20", null));
         } finally {
             items.close();
         }
