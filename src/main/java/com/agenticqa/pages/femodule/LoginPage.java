@@ -1,7 +1,7 @@
 package com.agenticqa.pages.femodule;
 
 import com.agenticqa.pages.PageComponent;
-import com.agenticqa.library.ui.CommonActions;
+import com.agenticqa.library.ui.UiAssertions;
 import com.agenticqa.library.healing.Healer;
 import com.agenticqa.library.healing.HealingPage;
 import com.microsoft.playwright.Locator;
@@ -89,9 +89,9 @@ public class LoginPage implements PageComponent {
      */
     @Override
     public LoginPage verifyDisplayed() {
-        CommonActions.assertTitle(page, PAGE_TITLE);
-        CommonActions.assertVisible(signInButton(), "the sign in button of the login page");
-        shared().waitUntilReady();
+        UiAssertions.assertTitle(page, PAGE_TITLE);
+        UiAssertions.assertVisible(signInButton(), "the sign in button of the login page");
+        shared().loading().waitUntilReady();
         return this;
     }
 

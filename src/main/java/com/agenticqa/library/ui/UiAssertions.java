@@ -8,12 +8,12 @@ import com.microsoft.playwright.options.WaitForSelectorState;
 import org.testng.Assert;
 
 /**
- * Clear TestNG checks for any window or element. The actions on the buttons every page has (help, keyboard
- * shortcuts, log out) are on {@link SharedElements}: {@code price.shared().openHelp()}.
+ * Clear TestNG checks for any window or element, with messages that name what was missing: assertVisible, assertTitle.
+ * The actions on the pieces every page has are in {@code pages.components} ({@code page.shared()...}).
  */
-public final class CommonActions {
+public final class UiAssertions {
 
-    private CommonActions() {}
+    private UiAssertions() {}
 
     /** Waits up to ui.waits.assertionMs for an element to be visible, else fails with a TestNG message naming it. */
     public static void assertVisible(Locator element, String what) {

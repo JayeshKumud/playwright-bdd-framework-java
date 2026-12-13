@@ -1,8 +1,8 @@
 package com.agenticqa.pages.window;
 
-import com.agenticqa.library.ui.CommonActions;
+import com.agenticqa.library.ui.UiAssertions;
 import com.agenticqa.pages.GenericPage;
-import com.agenticqa.pages.components.SharedElements;
+import com.agenticqa.pages.components.Loading;
 import lombok.extern.slf4j.Slf4j;
 import com.agenticqa.pages.PageComponent;
 import com.agenticqa.pages.PageComponentFactory;
@@ -62,7 +62,7 @@ public class WindowNavigator {
         PageComponent target = opened.get(window);
         if (target == null || target.window().isClosed()) {
             PageComponent from = current();
-            Page shown = openWindow(() -> from.selectDropdownOption(window.text()), window.text(), from::verifyDisplayed);
+            Page shown = openWindow(() -> from.shared().dropdown().select(window.text()), window.text(), from::verifyDisplayed);
             BrowserWindow.maximize(shown);
             BrowserWindow.resize(shown);
             target = keep(window.page(), create(window.page(), shown, from.healer()));
@@ -141,11 +141,11 @@ public class WindowNavigator {
         // a page object here shows an old page now: switching back opens it again
         opened.values().removeIf(old -> old.window() == window);
         if (title != null) {
-            CommonActions.assertTitle(window, title);
+            UiAssertions.assertTitle(window, title);
             windows.entrySet().removeIf(e -> e.getValue() == window && !e.getKey().equals(title));
             windows.put(title, window);
         }
-        new SharedElements(window, session.healer()).waitUntilReady();
+        new Loading(window).waitUntilReady();
         return window;
     }
 

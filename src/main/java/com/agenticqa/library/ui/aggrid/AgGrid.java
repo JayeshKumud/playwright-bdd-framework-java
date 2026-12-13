@@ -2,7 +2,7 @@ package com.agenticqa.library.ui.aggrid;
 
 import com.agenticqa.library.ui.locators.LocatorRepository;
 import com.agenticqa.library.ui.locators.PageElements;
-import com.agenticqa.library.ui.CommonActions;
+import com.agenticqa.library.ui.UiAssertions;
 import com.agenticqa.config.Config;
 import com.agenticqa.library.healing.Healer;
 import com.microsoft.playwright.Locator;
@@ -77,19 +77,19 @@ public final class AgGrid {
 
     /** Waits until the grid, its header and a row (or the no-rows message) are shown and the overlay is gone. */
     public AgGrid waitUntilLoaded() {
-        CommonActions.assertVisible(root.first(), name());
+        UiAssertions.assertVisible(root.first(), name());
         int grids = root.count();
         if (grids > 1) {
             Assert.fail(severalGrids.formatted(grids, page.url()));
         }
-        CommonActions.assertVisible(el.within(root, "header"), "the header of " + name());
+        UiAssertions.assertVisible(el.within(root, "header"), "the header of " + name());
         try {
             el.within(root, "loadingOverlay").waitFor(new Locator.WaitForOptions()
                     .setState(WaitForSelectorState.HIDDEN).setTimeout(Config.getAssertionMs()));
         } catch (PlaywrightException stillLoading) {
             Assert.fail(name() + " was still loading after " + Config.getAssertionMs() + " ms, on " + page.url());
         }
-        CommonActions.assertVisible(el.within(root, "rowsOrNoRows").first(),
+        UiAssertions.assertVisible(el.within(root, "rowsOrNoRows").first(),
                 "a row or the 'no rows' message of " + name());
         return this;
     }
@@ -138,7 +138,7 @@ public final class AgGrid {
     /** The col-id of a column, read from its header; fails if no header shows that text. */
     public String columnId(String header) {
         Locator headerCell = headerCell(header);
-        CommonActions.assertVisible(headerCell, "the column '" + header + "' of " + name());
+        UiAssertions.assertVisible(headerCell, "the column '" + header + "' of " + name());
         return headerCell.getAttribute("col-id");
     }
 

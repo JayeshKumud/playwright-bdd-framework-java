@@ -1,8 +1,7 @@
 package com.agenticqa.pages.femodule;
 
 import com.agenticqa.pages.PageComponent;
-import com.agenticqa.library.ui.CommonActions;
-import com.agenticqa.pages.components.SharedElements;
+import com.agenticqa.library.ui.UiAssertions;
 import com.agenticqa.library.healing.Healer;
 import com.agenticqa.library.healing.HealingPage;
 import com.microsoft.playwright.Locator;
@@ -96,16 +95,16 @@ public class HomePage implements PageComponent {
     /** Checks the home page is shown and ready: title {@value #PAGE_TITLE}, the dropdown button, then the window. */
     @Override
     public HomePage verifyDisplayed() {
-        CommonActions.assertTitle(page, PAGE_TITLE);
-        CommonActions.assertVisible(shared().dropdownButton, "the home page's dropdown button");
-        shared().waitUntilReady();
+        UiAssertions.assertTitle(page, PAGE_TITLE);
+        UiAssertions.assertVisible(shared().dropdown().button, "the home page's dropdown button");
+        shared().loading().waitUntilReady();
         return this;
     }
 
     /** Selects a role and checks the page now shows that role's button. */
     public HomePage selectRole(String role) {
         clickAndWait(roleLogin(role));
-        CommonActions.assertVisible(shared().textButton(role), "the '" + role + "' role button");
+        UiAssertions.assertVisible(shared().buttons().role(role), "the '" + role + "' role button");
         return this;
     }
 

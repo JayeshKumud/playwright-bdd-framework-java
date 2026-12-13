@@ -2,8 +2,7 @@ package com.agenticqa.pages;
 
 import com.agenticqa.pages.femodule.HomePage;
 import com.agenticqa.pages.femodule.LoginPage;
-import com.agenticqa.library.ui.CommonActions;
-import com.agenticqa.pages.components.SharedElements;
+import com.agenticqa.pages.components.SharedComponents;
 import com.agenticqa.pages.window.WindowNavigator;
 import com.agenticqa.library.ui.aggrid.AgGrid;
 import com.agenticqa.core.TestSession;
@@ -11,7 +10,6 @@ import com.agenticqa.library.healing.Healer;
 import com.agenticqa.library.healing.HealingLocator;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.PlaywrightException;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -38,10 +36,10 @@ public interface PageComponent {
 
     /**
      * Waits until this page is shown and ready, else fails; page objects add their own checks and end with
-     * {@code shared().waitUntilReady()}, which is all the default does.
+     * {@code shared().loading().waitUntilReady()}, which is all the default does.
      */
     default PageComponent verifyDisplayed() {
-        shared().waitUntilReady();
+        shared().loading().waitUntilReady();
         return this;
     }
 
@@ -90,9 +88,9 @@ public interface PageComponent {
         return new Pages(TestSession.current());
     }
 
-    /** The shared elements (dropdown, help, text buttons) of this page's window. */
-    default SharedElements shared() {
-        return new SharedElements(window(), healer());
+    /** The shared components (help, dropdown, filter dropdowns, buttons, loading) of this page's window. */
+    default SharedComponents shared() {
+        return new SharedComponents(window(), healer());
     }
 
     /**
@@ -119,26 +117,5 @@ public interface PageComponent {
     /** The grid of this window with a column with this header: {@code pricePage.agGrid("Header 1")}. */
     default AgGrid agGrid(String column) {
         return new AgGrid(window(), healer(), column);
-    }
-
-    /** Opens this window's dropdown and clicks an option (reopening the list once if it closed). */
-    default void selectDropdownOption(String option) {
-        try {
-            shared().dropdownButton.click();
-            shared().dropdownOption(option).click(new Locator.ClickOptions().setTimeout(5000));
-        } catch (PlaywrightException listClosedTooSoon) {
-            shared().dropdownButton.click();
-            shared().dropdownOption(option).click();
-        }
-    }
-
-    /** Clicks the input of a filter dropdown, by the label above it, which opens its options. */
-    default void clickFilterDropdown(String label) {
-        shared().filterDropdownInput(label).click();
-    }
-
-    /** The text the filter dropdown's input shows, for example "chose one or more options". */
-    default String filterDropdownValue(String label) {
-        return shared().filterDropdownInput(label).inputValue();
     }
 }

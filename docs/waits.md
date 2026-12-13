@@ -20,8 +20,8 @@ the old page is still there, already loaded, it returns at once.
 **Use it** when you already hold the page you want, for example a new window you just caught:
 
 ```java
-// SharedElements.openHelp: the help window is a new Page, so its load state is the one that matters
-Page help = plainPage.waitForPopup(helpButton::click);
+// Help.open: the help window is a new Page, so its load state is the one that matters
+Page help = plainPage.waitForPopup(button::click);
 help.waitForLoadState();
 ```
 
@@ -41,15 +41,15 @@ instead (section 3).
 ## 2. `PageComponent.verifyDisplayed()`: the default
 
 The default in [`PageComponent`](../src/main/java/com/agenticqa/pages/PageComponent.java) only calls
-`shared().waitUntilReady()`, which waits (each up to `gui.openTimeoutMs`) until:
+`shared().loading().waitUntilReady()`, which waits (each up to `gui.openTimeoutMs`) until:
 
 1. the window has loaded (`load` state),
 2. something is drawn in the body,
-3. no loading indicator (`SharedElements.LOADING_INDICATORS`: spinners, progress bars, `aria-busy`) is visible.
+3. no loading indicator (`Loading.INDICATORS`: spinners, progress bars, `aria-busy`) is visible.
 
 ```java
 default PageComponent verifyDisplayed() {
-    shared().waitUntilReady();
+    shared().loading().waitUntilReady();
     return this;
 }
 ```
@@ -67,15 +67,15 @@ page.verifyDisplayed();                   // ready, whatever page it is
 ## 3. A page's own `verifyDisplayed()`
 
 Every real page object overrides it: first proof that **this** page is shown (its title and an element only it has,
-each waited for up to `ui.waits.assertionMs`), then `shared().waitUntilReady()`.
+each waited for up to `ui.waits.assertionMs`), then `shared().loading().waitUntilReady()`.
 
 ```java
 // HomePage
 @Override
 public HomePage verifyDisplayed() {
-    CommonActions.assertTitle(page, PAGE_TITLE);                                     // 1. the right page...
-    CommonActions.assertVisible(shared().dropdownButton, "the home page's dropdown button");
-    shared().waitUntilReady();                                                       // 2. ...and ready
+    UiAssertions.assertTitle(page, PAGE_TITLE);                                     // 1. the right page...
+    UiAssertions.assertVisible(shared().dropdown().button, "the home page's dropdown button");
+    shared().loading().waitUntilReady();                                                       // 2. ...and ready
     return this;
 }
 ```
@@ -92,13 +92,13 @@ pages.login().signIn(user, password);
 pages.home().verifyDisplayed();
 
 // log out, then the login page
-home.shared().logout().verifyDisplayed();
+home.shared().buttons().logout().verifyDisplayed();
 ```
 
 `WindowNavigator.switchToWindow(...)` calls it for you on every window it opens.
 
 When you write a new page object, override it: the page's title, one element only that page has, then
-`shared().waitUntilReady()`.
+`shared().loading().waitUntilReady()`.
 
 ## 4. `agGrid().waitUntilLoaded()`
 
@@ -144,7 +144,7 @@ price.applySearchs(List.of("Item A"), List.of("Item B"));
 grid.contains("Header 1", "Value A");
 
 // 4. after an action that changes page, verify the next page
-pages.home().shared().logout().verifyDisplayed();
+pages.home().shared().buttons().logout().verifyDisplayed();
 ```
 
 ## Known places to revisit

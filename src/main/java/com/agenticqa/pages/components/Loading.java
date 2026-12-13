@@ -1,0 +1,72 @@
+package com.agenticqa.pages.components;
+
+import com.agenticqa.config.Config;
+import com.agenticqa.library.healing.HealingPage;
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.PlaywrightException;
+import com.microsoft.playwright.options.LoadState;
+import org.testng.Assert;
+
+/**
+ * Whether a window has finished loading; every verifyDisplayed ends with {@code shared().loading().waitUntilReady()}.
+ * Never healed: a loading indicator may rightly be missing.
+ */
+public final class Loading {
+
+    /** Anything that shows a window is still loading; add the app's own loader here, comma-separated. */
+    public static final String INDICATORS = "[aria-busy='true'], mat-spinner, mat-progress-spinner, "
+            + "mat-progress-bar, .spinner, .loading, .loader, .k-loading-mask, .ngx-spinner-overlay, .blockUI";
+
+    /** True while an element of the selector list given is visible. */
+    private static final String NONE_VISIBLE_JS = """
+            selector => ![...document.querySelectorAll(selector)].some(e =>
+                e.checkVisibility ? e.checkVisibility() : !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length))""";
+
+    /** True once the body shows a visible element. */
+    private static final String SOMETHING_SHOWN_JS = """
+            () => !!document.body && [...document.body.querySelectorAll('*')].some(e =>
+                e.checkVisibility ? e.checkVisibility() : !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length))""";
+
+    /** The window; its locators never heal. */
+    private final Page plainPage;
+
+    /** The loading indicators of {@link #INDICATORS}, visible or not. */
+    public final Locator indicators;
+
+    /** Binds to a window. */
+    public Loading(Page page) {
+        this.plainPage = HealingPage.plain(page);
+        this.indicators = plainPage.locator(INDICATORS);
+    }
+
+    /**
+     * Waits until the window has loaded, shows something and no loading indicator is visible (each up to
+     * gui.openTimeoutMs). Call it last in verifyDisplayed, after the checks that prove the new page is there.
+     */
+    public void waitUntilReady() {
+        waitUntilReady(Config.getGuiOpenTimeoutMs());
+    }
+
+    /** {@link #waitUntilReady()} with another timeout per wait, in ms. */
+    public void waitUntilReady(double timeoutMs) {
+        try {
+            plainPage.waitForLoadState(LoadState.LOAD, new Page.WaitForLoadStateOptions().setTimeout(timeoutMs));
+        } catch (PlaywrightException notLoaded) {
+            Assert.fail("The window '" + plainPage.url() + "' did not finish loading within " + timeoutMs + " ms");
+        }
+        try {
+            plainPage.waitForFunction(SOMETHING_SHOWN_JS, null,
+                    new Page.WaitForFunctionOptions().setTimeout(timeoutMs));
+        } catch (PlaywrightException blank) {
+            Assert.fail("The window '" + plainPage.url() + "' shows nothing after " + timeoutMs + " ms");
+        }
+        try {
+            plainPage.waitForFunction(NONE_VISIBLE_JS, INDICATORS,
+                    new Page.WaitForFunctionOptions().setTimeout(timeoutMs));
+        } catch (PlaywrightException stillLoading) {
+            Assert.fail("The window '" + plainPage.url() + "' has not finished loading after " + timeoutMs
+                    + " ms: a loading indicator is still visible (Loading.INDICATORS)");
+        }
+    }
+}

@@ -2,12 +2,12 @@ package com.agenticqa.steps.common;
 
 import com.agenticqa.pages.femodule.HomePage;
 import com.agenticqa.pages.window.Window;
-import com.agenticqa.pages.components.SharedElements;
+import com.agenticqa.pages.components.SharedComponents;
 import com.agenticqa.pages.window.WindowNavigator;
 import io.cucumber.java.en.When;
 
 /**
- * Steps for the shared buttons ({@link SharedElements}), on the current window; log out goes to the home window first.
+ * Steps for the shared buttons ({@link SharedComponents}), on the current window; log out goes to the home window first.
  */
 public class CommonSteps {
 
@@ -24,19 +24,19 @@ public class CommonSteps {
      */
     @When("I open help page for {string}")
     public void openHelpPageFor(String pageName) {
-        windows.current().shared().verifyHelpPage(pageName + " - Help Guide");
+        windows.current().shared().help().verify(pageName + " - Help Guide");
     }
 
     /** Goes to the home window (the only one with log out), logs out and checks the login page. */
     @When("I log out")
     public void logout() {
         HomePage home = windows.switchToWindow(Window.HOME);
-        home.shared().logout().verifyDisplayed();
+        home.shared().buttons().logout().verifyDisplayed();
     }
 
     /** Clicks the keyboard shortcuts button of the current window: {@code When I open the keyboard shortcuts}. */
     @When("I open the keyboard shortcuts")
     public void openKeyboardShortcuts() {
-        windows.current().shared().openKeyboardShortcuts();
+        windows.current().shared().buttons().openKeyboardShortcuts();
     }
 }

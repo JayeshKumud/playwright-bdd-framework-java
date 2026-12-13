@@ -1,7 +1,7 @@
 package com.agenticqa.library.healing;
 
 import com.agenticqa.pages.PageComponent;
-import com.agenticqa.pages.components.SharedElements;
+import com.agenticqa.pages.components.Loading;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Locator;
@@ -223,20 +223,20 @@ public class HealingPageTest {
 
     @Test
     public void waitUntilReadyPassesOnAReadyPage() {
-        new SharedElements(window, healer).waitUntilReady(2000);
+        new Loading(window).waitUntilReady(2000);
     }
 
     @Test
     public void waitUntilReadyFailsWhileASpinnerIsShown() {
         window.setContent("<html><body><p>Orders</p><div class='spinner'>...</div></body></html>");
         AssertionError e = expectThrows(AssertionError.class,
-                () -> new SharedElements(window, healer).waitUntilReady(500));
+                () -> new Loading(window).waitUntilReady(500));
         assertTrue(e.getMessage().contains("loading indicator"), e.getMessage());
     }
 
     @Test
     public void waitUntilReadyIgnoresHiddenSpinners() {
         window.setContent("<html><body><p>Orders</p><div class='spinner' style='display:none'>...</div></body></html>");
-        new SharedElements(window, healer).waitUntilReady(2000);
+        new Loading(window).waitUntilReady(2000);
     }
 }

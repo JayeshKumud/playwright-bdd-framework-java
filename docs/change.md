@@ -26,7 +26,7 @@ uses the new code and the suite is green.
 | Add, switch, then delete | New code is added next to the old. Callers move over one at a time. Old code is deleted only in phase 5 |
 | Old methods delegate, they do not vanish | A legacy field or method such as `priceButton` or `PriceGrid.cell(...)` stays, but its body calls the new code. Step definitions keep compiling and behaving the same |
 | Feature files are frozen | No Gherkin line changes. Step text stays; only the Java behind a step changes |
-| One kind of change per pull request | For example "help button moves to SharedElements". Small pull requests are easy to review and to revert |
+| One kind of change per pull request | For example "help button moves to SharedComponents". Small pull requests are easy to review and to revert |
 | Every pull request runs all 140 | A merge needs the full suite green. Phase gates need it green twice in a row, to separate real breaks from flaky tests |
 | Baseline first | Known-flaky and known-failing tests are listed in week 1, so a new failure is never confused with an old one |
 | A switch for the riskiest change | The grid swap (phase 4) runs behind a setting such as `grid.impl=legacy` or `new`, so one setting rolls it back |
@@ -57,7 +57,7 @@ Week 3     | Phase 2: Pages holder, factory, windows  |  <> 140 green twice; win
                                  v
            +------------------------------------------+
 Week 4     | Phase 3: Shared locators                 |  <> 140 green twice; one shared class
-           | SharedElements, shared(); delegates      |
+           | SharedComponents, shared(); delegates      |
            +------------------------------------------+
                                  |
                                  v
@@ -138,17 +138,17 @@ Exit gate: 140 green twice; every test that opens a new window passes through `W
 Goal: each shared element is defined once and works in every window. Each step is explained with code in
 [Phase 3 explained](#phase-3-explained-shared-locators).
 
-1. Add `SharedElements(Page)` and a default `shared()` on `PageComponent` that returns
-   `new SharedElements(window())`. Add the help, shortcuts and log out actions to `SharedElements`.
+1. Add `SharedComponents(Page)` and a default `shared()` on `PageComponent` that returns
+   `new SharedComponents(window())`. Add the help, shortcuts and log out actions to `SharedComponents`.
 2. Move one element at a time, in this order: help, keyboard shortcuts, log out and text buttons, dropdown button,
    dropdown `ul > li` options, filter dropdowns. Pass page text (Add Master, Price) as a parameter, and scope
    `ul > li` to the menu with exact text.
-3. For each element, turn the page-level copies into delegates (`helpButton` returns `shared().helpButton`) and mark
+3. For each element, turn the page-level copies into delegates (`helpButton` returns `shared().help().button`) and mark
    them deprecated. Run the suite.
 4. Add `selectDropdownOption(option)` on `PageComponent` with the reopen-once retry; point the per-page "open menu and
    click" methods at it.
 
-Exit gate: 140 green twice; no selector for a shared element exists outside `SharedElements`, except in deprecated
+Exit gate: 140 green twice; no selector for a shared element exists outside `SharedComponents`, except in deprecated
 delegates.
 
 ### Phase 4: One grid library (weeks 5 and 6)
@@ -237,7 +237,7 @@ The migration is finished when every box below is ticked.
 - [ ] Feature files are unchanged (`git diff` of the feature folder against the week 1 tag is empty)
 - [ ] Every page object implements `PageComponent` and is created through the factory, once per scenario
 - [ ] Every window switch goes through `WindowNavigator`
-- [ ] Help, shortcuts, log out, text buttons, dropdown button and `ul > li` options exist only in `SharedElements`
+- [ ] Help, shortcuts, log out, text buttons, dropdown button and `ul > li` options exist only in `SharedComponents`
 - [ ] Every grid read, sort and filter goes through `AgGrid` and its columns, filters and sorting; legacy grid classes are deleted
 - [ ] The `grid.impl` switch and all deprecated delegates are removed
 - [ ] The suite passes in parallel, if it is run in parallel
@@ -301,7 +301,7 @@ It clicks what opens the window, catches the new `Page`, creates the page object
 session. From then on `pages.price()` is bound to the Price window, not the home window.
 
 ```java
-Page win = home.window().context().waitForPage(() -> home.selectDropdownOption("Price Booking")); // the new window
+Page win = home.window().context().waitForPage(() -> home.shared().dropdown().select("Price Booking")); // the new window
 PricePage price = session.put(PricePage.class, new PricePage(win));                                // built on it
 ```
 
@@ -319,17 +319,17 @@ windows.switchToWindow(Window.PRICE_BOOKING);   // after: same @When text, new b
 
 ### Phase 3 explained: Shared locators
 
-#### Step 1: SharedElements, shared() and CommonActions
+#### Step 1: SharedComponents, shared() and UiAssertions
 
-`SharedElements` holds every element that is the same on all pages. `shared()` on the `PageComponent` interface
+`SharedComponents` holds every element that is the same on all pages. `shared()` on the `PageComponent` interface
 creates it with the calling page object's window on every call, so it always searches the right window.
 
 ```java
-default SharedElements shared() { return new SharedElements(window()); }   // in PageComponent
-pricePage.shared().helpButton.click();                                      // the help button of the Price window
+default SharedComponents shared() { return new SharedComponents(window()); }   // in PageComponent
+pricePage.shared().help().button.click();                                      // the help button of the Price window
 ```
 
-`SharedElements` also holds the one-line actions built on them, for any window: `price.shared().openHelp();`
+`SharedComponents` also holds the one-line actions built on them, for any window: `price.shared().help().open();`
 
 #### Step 2: Move one element at a time, text as a parameter, `ul > li` scoped
 
@@ -349,10 +349,10 @@ Assign it in the constructor, after the page is set: a field initializer runs be
 
 ```java
 @Deprecated public final Locator helpButton;   // in PricePage
-this.helpButton = shared().helpButton;         // in the constructor, after this.page = page
+this.helpButton = shared().help().button;         // in the constructor, after this.page = page
 ```
 
-Callers move to `shared().helpButton` over time; phase 5 deletes the delegates.
+Callers move to `shared().help().button` over time; phase 5 deletes the delegates.
 
 #### Step 4: One selectDropdownOption, with the retry, for every page
 
@@ -360,9 +360,9 @@ The "open the menu, click the option" code is written once on `PageComponent`, w
 soon. The per-page methods (`selectAddMasterOption`, ...) keep their names but just call it.
 
 ```java
-default void selectDropdownOption(String o) { shared().dropdownButton.click(); shared().dropdownOption(o).click(); }
+default void selectDropdownOption(String o) { shared().dropdown().button.click(); shared().dropdown().option(o).click(); }
 public HomePage selectAddMasterOption(String o) { selectDropdownOption(o); return this; }   // old name, new body
 ```
 
 The full version wraps the first click in `try { ... } catch (PlaywrightException listClosed) { ... }` and opens the
-menu once more, as `PageComponent.selectDropdownOption` does in agentic-qa-java.
+menu once more, as `Dropdown.select` does in agentic-qa-java.

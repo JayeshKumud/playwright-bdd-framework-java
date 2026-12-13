@@ -2,7 +2,7 @@ package com.agenticqa.pages.femodule;
 
 import com.agenticqa.pages.PageComponent;
 import com.agenticqa.pages.window.Window;
-import com.agenticqa.library.ui.CommonActions;
+import com.agenticqa.library.ui.UiAssertions;
 import com.agenticqa.pages.window.WindowNavigator;
 import com.agenticqa.library.ui.browser.BrowserWindow;
 import com.agenticqa.library.ui.aggrid.AgGrid;
@@ -196,7 +196,7 @@ public class PricePage implements PageComponent {
         Assert.assertFalse(cells.isEmpty(),
                 "a '" + targetHeader + "' cell in the Price grid rows matching " + match);
         for (Locator cell : cells) {
-            CommonActions.assertVisible(cell.locator(divLocator),
+            UiAssertions.assertVisible(cell.locator(divLocator),
                     "the " + selection + " div in the '" + targetHeader + "' cell of the Price grid rows matching "
                             + match);
         }
@@ -305,9 +305,9 @@ public class PricePage implements PageComponent {
     /** Checks the Price window is shown: its title and Search Data button, then the window is ready. */
     @Override
     public PricePage verifyDisplayed() {
-        CommonActions.assertTitle(page, PAGE_TITLE);
-        CommonActions.assertVisible(searchDataButton, "the Price window's Search Data button");
-        shared().waitUntilReady();
+        UiAssertions.assertTitle(page, PAGE_TITLE);
+        UiAssertions.assertVisible(searchDataButton, "the Price window's Search Data button");
+        shared().loading().waitUntilReady();
         return this;
     }
 

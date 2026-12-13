@@ -1,7 +1,7 @@
 package com.agenticqa.library.ui.aggrid;
 
 import lombok.extern.slf4j.Slf4j;
-import com.agenticqa.library.ui.CommonActions;
+import com.agenticqa.library.ui.UiAssertions;
 import com.agenticqa.library.ui.aggrid.SortOrder.DateOrder;
 import com.agenticqa.library.ui.aggrid.SortOrder.Direction;
 import com.agenticqa.library.ui.aggrid.SortOrder.Kind;
@@ -40,7 +40,7 @@ public final class AgGridSorting {
     /** Clicks a column's header until it is sorted that way (by aria-sort if present, else its values); 3 tries. */
     public AgGridSorting sort(String header, Direction direction, Kind kind, DateOrder order) {
         Locator cell = grid.headerCell(header);
-        CommonActions.assertVisible(cell, "the column '" + header + "' of " + grid.name());
+        UiAssertions.assertVisible(cell, "the column '" + header + "' of " + grid.name());
         String label = AgGrid.partSelector("headerLabel");
         Locator target = label == null ? cell : cell.locator(label).first();
         List<String> seen = new ArrayList<>();

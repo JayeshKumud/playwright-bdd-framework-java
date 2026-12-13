@@ -23,7 +23,7 @@ grid element, its **root** (`root` in [`locators/ag-grid.json`](../src/main/reso
 works for every grid.
 
 With two grids, `.ag-root-wrapper` finds two elements. Before grids had a root, this failed in
-`CommonActions.assertVisible` with a strict-mode error listing both elements. Worse, rows are found by their
+`UiAssertions.assertVisible` with a strict-mode error listing both elements. Worse, rows are found by their
 `row-index`, and both grids have a row 0, so a page-wide lookup could mix the rows of the two grids without any
 error. Now a lookup can only reach the picked grid.
 

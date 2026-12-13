@@ -2,7 +2,7 @@ package com.agenticqa.pages.femodule;
 
 import com.agenticqa.pages.PageComponent;
 import com.agenticqa.pages.window.Window;
-import com.agenticqa.library.ui.CommonActions;
+import com.agenticqa.library.ui.UiAssertions;
 import com.agenticqa.pages.window.WindowNavigator;
 import com.agenticqa.library.healing.Healer;
 import com.agenticqa.library.healing.HealingPage;
@@ -45,8 +45,8 @@ public class UniquePage implements PageComponent {
     /** Waits until the Unique window is shown (its title) and ready. */
     @Override
     public UniquePage verifyDisplayed() {
-        CommonActions.assertTitle(page, PAGE_TITLE);
-        shared().waitUntilReady();
+        UiAssertions.assertTitle(page, PAGE_TITLE);
+        shared().loading().waitUntilReady();
         return this;
     }
 }

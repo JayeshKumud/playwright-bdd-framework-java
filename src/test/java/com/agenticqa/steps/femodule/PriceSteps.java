@@ -1,6 +1,6 @@
 package com.agenticqa.steps.femodule;
 
-import com.agenticqa.library.ui.CommonActions;
+import com.agenticqa.library.ui.UiAssertions;
 import com.agenticqa.library.ui.aggrid.AgGrid;
 import com.agenticqa.pages.Pages;
 import com.microsoft.playwright.Locator;
@@ -125,7 +125,7 @@ public class PriceSteps {
     @Then("Verify Price grid rows matching have {string} in column {string}")
     public void elementInColumn(String selector, String header, Map<String, String> match) {
         Locator found = pages.price().elementsInCell(match, header, selector);
-        CommonActions.assertVisible(found.first(), "'" + selector + "' in column '" + header
+        UiAssertions.assertVisible(found.first(), "'" + selector + "' in column '" + header
                 + "' of the Price grid rows matching " + match);
     }
 

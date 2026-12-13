@@ -1,6 +1,5 @@
 package com.agenticqa.library.ui.locators;
 
-import com.agenticqa.pages.components.SharedElements;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 

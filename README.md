@@ -38,7 +38,7 @@ scenarios. One scenario can call several REST services, drive a real browser and
   (`apis/model/Customer`). See [docs/api.md](docs/api.md).
 - **Locators in page objects.** Page objects write their locators in Java with Playwright's own methods, one
   method per element, on a self-healing page; no locator file. Every page waits until it has finished loading
-  (`shared().waitUntilReady()`). See [docs/locators.md](docs/locators.md) and
+  (`shared().loading().waitUntilReady()`). See [docs/locators.md](docs/locators.md) and
   [docs/page-components.md](docs/page-components.md).
 - **Self-healing locators.** When a selector stops matching (for example, an id is renamed), the framework
   finds the element from a stored fingerprint, keeps the test running and reports the heal so someone
@@ -70,7 +70,7 @@ agentic-qa-java/
     │   ├── pages/                       PageComponent, PageComponentFactory, Pages, Window
     │   │   ├── femodule/                HomePage, PricePage, UniquePage, LoginPage
     │   │   ├── sample/                  CustomersPage (the sample app)
-    │   │   └── shared/                  CommonActions, GenericPage, SharedElements, WindowNavigator
+    │   │   └── shared/                  UiAssertions, GenericPage, SharedElements, WindowNavigator
     │   ├── ui/                          AgGrid, AgGridColumns/Filters/Sorting, SortOrder, PageElements, LocatorRepository, BrowserWindow
     │   └── healing/                     HealingPage, HealingLocator, Healer, HealingScorer, Fingerprint(Store), HealEvent
     ├── main/resources/
@@ -237,7 +237,7 @@ Steps get it with `ApiFactory.getApi(ItemApi.class)`. Request and response bodie
    this.rows = this.plainPage.locator("#customers-table tr.customer-row");      // never heals
    ```
    Use `plainPage` for elements that can legitimately be missing (result rows, empty states). End its
-   `verifyDisplayed()` with `shared().waitUntilReady()`.
+   `verifyDisplayed()` with `shared().loading().waitUntilReady()`.
 2. Steps call page object methods and never use selectors themselves. See [docs/locators.md](docs/locators.md).
 3. Commit `healing/fingerprints.<env>.json` after the first green local run, because it is the baseline healing compares against. Pipeline runs never write it; see [docs/healing.md](docs/healing.md).
 
@@ -301,7 +301,7 @@ To add a suite, add its tag to `matrix.suite`.
 | [docs/windows.md](docs/windows.md) | Windows: `current`, `switchToWindow`, `open`, `switchTo`, `window`, `makeCurrent`, `GenericPage` |
 | [docs/page-components.md](docs/page-components.md) | Page objects per scenario: `TestSession.pageComponent` line by line, why a `Supplier`, `type.cast`, `synchronized`, and where the pages end |
 | [docs/waits.md](docs/waits.md) | Which wait when: `page.waitForLoadState()`, the default and each page's own `verifyDisplayed()`, `agGrid().waitUntilLoaded()`, with examples |
-| [docs/shared-locators.md](docs/shared-locators.md) | Shared locators (`SharedElements`, `shared()`) and one AG Grid library (`AgGrid`, `agGrid()`) for every page and window, compared with the legacy framework's per-page copies |
+| [docs/shared-locators.md](docs/shared-locators.md) | Shared components (`shared()`: help, dropdown, buttons ...) and one AG Grid library (`AgGrid`, `agGrid()`) for every page and window, compared with the legacy framework's per-page copies |
 | [docs/locators.md](docs/locators.md) | Locators written in page objects, and the grid's locator file |
 | [docs/healing.md](docs/healing.md) | How self-healing locators and fingerprints work: one baseline per environment, code suggestions, the healing report |
 | [docs/reporting.md](docs/reporting.md) | Every report (run summary, Allure, Extent, Cucumber), attachment and CI artifact |
