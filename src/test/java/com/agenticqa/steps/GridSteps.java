@@ -172,10 +172,26 @@ public class GridSteps {
         actions().verifyColumnsVisible(headers);
     }
 
-    /** Resizes a column by that many pixels (negative narrows) and checks the new width. */
+    /** Resizes a column by that many pixels (negative narrows) and checks it is then wider (or narrower). */
     @When("I resize the grid column {string} by {int} pixels")
     public void resizeColumn(String header, int by) {
         actions().resizeColumn(header, by, null, null);
+    }
+
+    /**
+     * Resizes several columns, each by the pixels under its header (negative narrows), and checks each is then wider
+     * (or narrower) than it was, by any amount: a maxWidth may stop it short. Resizes all, then fails once, naming
+     * every column that went wrong.
+     *
+     * @example
+     * For the table
+     *   | Header1 | Header2 |
+     *   | 100     | -20     |
+     * Header1 is made wider and Header2 narrower.
+     */
+    @When("I resize the grid columns by pixels")
+    public void resizeColumns(List<List<String>> table) {
+        actions().resizeColumns(headersWithPixels(table));
     }
 
     /** Resizes a column with a maxWidth: the width must be before + by, never more than the maximum. */
@@ -239,6 +255,36 @@ public class GridSteps {
             if (parts.length > 1) order = parts[1].equalsIgnoreCase("MDY") ? DateOrder.MDY : DateOrder.DMY;
         }
         actions().verifySorting(columns, order);
+    }
+
+    /**
+     * Returns each header of a resize table with the whole number of pixels under it; fails naming every header
+     * without one.
+     *
+     * @example
+     * For the table
+     *   | Header1 | Header2 |
+     *   | 100     | -20     |
+     * headersWithPixels(table) returns {Header1=100, Header2=-20}
+     */
+    private static Map<String, Integer> headersWithPixels(List<List<String>> table) {
+        List<String> headers = table.get(0);
+        List<String> values = table.size() > 1 ? table.get(1) : List.of();
+        Map<String, Integer> columns = new LinkedHashMap<>();
+        List<String> wrong = new java.util.ArrayList<>();
+        for (int i = 0; i < headers.size(); i++) {
+            String value = i < values.size() && values.get(i) != null ? values.get(i).trim() : "";
+            if (!value.matches("[+-]?\\d+")) {
+                wrong.add(headers.get(i));
+                continue;
+            }
+            columns.put(headers.get(i).trim(), Integer.parseInt(value));
+        }
+        if (!wrong.isEmpty()) {
+            throw new IllegalArgumentException("Give a whole number of pixels under each header, in a second row"
+                    + " (100 widens, -20 narrows); none under: " + String.join(", ", wrong));
+        }
+        return columns;
     }
 
     /** The current window's grid, loaded, and what a test does to it. */

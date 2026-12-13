@@ -91,10 +91,25 @@ public final class GridActions {
     }
 
     /**
-     * Drags a column's resize handle by {@code by} px and checks the new width, kept within min/maxWidth if given
-     * (200 px past maxWidth 250 stops at 250). Returns [before, after].
+     * Drags a column's resize handle by {@code by} px (negative narrows) and checks the new width. Returns
+     * [before, after].
+     *
+     * Without limits (both null), only the direction is checked: a positive {@code by} must leave the column wider
+     * than it was, a negative one narrower, by any amount, as a maxWidth, a minWidth or flex may stop it short. With a
+     * limit, the width must be exactly before + by, kept within it (200 px past maxWidth 250 stops at 250).
+     *
+     * @example
+     * For Header1 90 px wide with a maxWidth of 150,
+     * resizeColumn("Header1", 100, null, null) returns [90, 150], as 150 is wider than 90;
+     * resizeColumn("Header1", 100, null, 150.0) returns the same, as 90 + 100 kept within 150 is 150.
+     * For Header1 already 150 px wide, resizeColumn("Header1", 100, null, null) fails: it cannot get any wider.
      */
     public double[] resizeColumn(String header, double by, Double minWidth, Double maxWidth) {
+        boolean exact = minWidth != null || maxWidth != null;
+        if (!exact && by == 0) {
+            throw new IllegalArgumentException("Resize the column '" + header
+                    + "' by more or less than 0 px: 0 leaves it as it is");
+        }
         String resize = part("headerResize", "its columns cannot be resized");
         double before = columnWidth(header);
         double min = minWidth == null ? 0 : minWidth;
@@ -127,14 +142,53 @@ public final class GridActions {
         page.mouse().move(x + by, y, new com.microsoft.playwright.Mouse.MoveOptions().setSteps(10));
         page.mouse().up();
 
+        if (!exact) {
+            boolean wider = by > 0;
+            BooleanSupplier changed = () -> wider
+                    ? columnWidth(header) > before + WIDTH_TOLERANCE
+                    : columnWidth(header) < before - WIDTH_TOLERANCE;
+            if (!poll(changed, COLUMN_TIMEOUT)) {
+                throw new AssertionError("The column '" + header + "' of " + grid.name() + " should be "
+                        + (wider ? "wider" : "narrower") + " than " + px(before) + " px after resizing it by "
+                        + px(by) + " px, but is " + px(columnWidth(header)) + " px: is it already at its "
+                        + (wider ? "maxWidth" : "minWidth") + ", or held by flex?");
+            }
+            return new double[] {before, columnWidth(header)};
+        }
+
         if (!poll(() -> Math.abs(columnWidth(header) - expected) <= WIDTH_TOLERANCE, COLUMN_TIMEOUT)) {
             throw new AssertionError("The column '" + header + "' of " + grid.name() + " should be " + px(expected)
                     + " px wide (" + px(before) + " px resized by " + px(by) + limited + "), but is "
-                    + px(columnWidth(header)) + " px: " + (minWidth == null && maxWidth == null
-                    ? "a minWidth, maxWidth or flex of the column can stop a resize"
-                    : "is the limit right? (" + limits(minWidth, maxWidth) + ")"));
+                    + px(columnWidth(header)) + " px: is the limit right? (" + limits(minWidth, maxWidth) + ")");
         }
         return new double[] {before, columnWidth(header)};
+    }
+
+    /**
+     * Resizes several columns in turn, each by its own px (negative narrows), checked as
+     * {@link #resizeColumn} does without limits. Resizes all, then fails once, naming every column that went wrong.
+     * Returns each column's [before, after], by header.
+     *
+     * @example
+     * For Header1 100 px wide and Header2 120 px wide,
+     * resizeColumns(Map.of("Header1", 40, "Header2", -20)) returns
+     * {Header1=[100, 140], Header2=[120, 100]}
+     */
+    public Map<String, double[]> resizeColumns(Map<String, Integer> byHeader) {
+        Map<String, double[]> widths = new LinkedHashMap<>();
+        List<String> failures = new ArrayList<>();
+        byHeader.forEach((header, by) -> {
+            try {
+                widths.put(header, resizeColumn(header, by, null, null));
+            } catch (AssertionError | IllegalArgumentException | PlaywrightException e) {
+                failures.add(e.getMessage());
+            }
+        });
+        if (!failures.isEmpty()) {
+            throw new AssertionError(failures.size() + " of the " + byHeader.size() + " columns of " + grid.name()
+                    + " were not resized:\n- " + String.join("\n- ", failures));
+        }
+        return widths;
     }
 
     /** Checks a column stops at maxWidth when dragged 50 px past it; returns [before, after]. */

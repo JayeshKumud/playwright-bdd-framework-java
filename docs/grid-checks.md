@@ -19,17 +19,28 @@ grid, the column and the values shown.
 ```gherkin
 Then Verify grid columns are shown
   | Name | Email |
-When I resize the grid column "Name" by 40 pixels
-When I resize the grid column "Name" by 200 pixels, up to 250 pixels wide
+When I resize the grid column "Name" by 40 pixels                              # must be wider than before
+When I resize the grid columns by pixels                                       # each by the px under it
+  | Name | Email |
+  | 100  | -20   |
+When I resize the grid column "Name" by 200 pixels, up to 250 pixels wide      # exactly 200 wider, at most 250
 Then Verify grid column "Name" cannot be wider than 250 pixels
 Then Verify grid column "Name" cannot be narrower than 60 pixels
 ```
+
+**Resizing.** The number is how far the column's edge is dragged, in px, not the width it ends at. Without a limit
+only the direction is checked: after a positive number the column must be wider than it was, after a negative one
+narrower, by any amount. So a column 90 px wide with a maxWidth of 150, dragged by 100, passes at 150; one already
+at 150 fails, as it cannot get wider. `0` fails: it would check nothing. With a limit ("up to 250 pixels wide") the
+check is exact: the old width plus the px, kept within the limit, within 1 px.
 
 | Java | What it does |
 |---|---|
 | `verifyColumnsVisible(List.of("Name", "Email"))` | every column is shown; the message names each missing one |
 | `columnWidth("Name")` | the column's width in pixels |
-| `resizeColumn("Name", 40, minWidth, maxWidth)` | drags the column's resize handle and checks the new width, kept within the limits given (null for none); returns `{before, after}` |
+| `resizeColumn("Name", 40, null, null)` | drags the column's resize handle and checks it is then wider (or narrower) than before; returns `{before, after}` |
+| `resizeColumn("Name", 200, minWidth, maxWidth)` | the same with limits: the width must be exactly before + by, kept within them |
+| `resizeColumns(Map.of("Name", 100, "Email", -20))` | each column by its own px, checked as without limits; fails once, naming every failure |
 | `verifyMaxWidth("Name", 250)` / `verifyMinWidth("Name", 60)` | drags past the limit and checks the column stops there |
 
 ## Header filters

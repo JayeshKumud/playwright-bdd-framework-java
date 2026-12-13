@@ -360,11 +360,46 @@ public class GridActionsTest {
         AssertionError wrongLimit = expectThrows(AssertionError.class, () -> actions.verifyMinWidth("Name", 80));
         assertTrue(wrongLimit.getMessage().contains("should be 80 px wide (100 px resized by -70, kept within minWidth"
                 + " 80 px), but is 60 px: is the limit right?"), wrongLimit.getMessage());
-        // without the limit, a drag past it fails: the grid stopped it
+        // without the limit only the direction is checked: stopped at 250, it is still wider, so it passes
         page.setContent(AG_GRID);
-        AssertionError noLimit = expectThrows(AssertionError.class, () -> actions.resizeColumn("Name", 200, null, null));
-        assertTrue(noLimit.getMessage().contains("should be 300 px wide (100 px resized by 200), but is 250 px: a"
-                + " minWidth, maxWidth or flex"), noLimit.getMessage());
+        double[] stopped = actions.resizeColumn("Name", 200, null, null);
+        assertEquals(stopped[0], 100.0);
+        assertEquals(stopped[1], 250.0, 1.0);
+        // but a column already at its maxWidth cannot get wider
+        AssertionError atMax = expectThrows(AssertionError.class, () -> actions.resizeColumn("Name", 20, null, null));
+        assertTrue(atMax.getMessage().contains("should be wider than 250 px after resizing it by 20 px, but is 250 px:"
+                + " is it already at its maxWidth"), atMax.getMessage());
+        IllegalArgumentException zero = expectThrows(IllegalArgumentException.class,
+                () -> actions.resizeColumn("Name", 0, null, null));
+        assertTrue(zero.getMessage().contains("0 leaves it as it is"), zero.getMessage());
+    }
+
+    @Test
+    public void aResizeWithoutLimitsChecksOnlyTheDirection() {
+        GridActions actions = grid(AG_GRID).actions();
+        assertEquals(actions.resizeColumn("Name", -30, null, null)[1], 70.0, 1.0);
+        // 70 - 30 stops at the minWidth 60: still narrower than 70, so it passes
+        assertEquals(actions.resizeColumn("Name", -30, null, null)[1], 60.0, 1.0);
+        AssertionError atMin = expectThrows(AssertionError.class, () -> actions.resizeColumn("Name", -10, null, null));
+        assertTrue(atMin.getMessage().contains("should be narrower than 60 px after resizing it by -10 px, but is 60 px:"
+                + " is it already at its minWidth"), atMin.getMessage());
+    }
+
+    @Test
+    public void resizesSeveralColumnsAndNamesEveryOneThatFailed() {
+        GridActions actions = grid(AG_GRID).actions();
+        Map<String, double[]> widths = actions.resizeColumns(Map.of("Name", 40));
+        assertEquals(widths.get("Name")[0], 100.0);
+        assertEquals(widths.get("Name")[1], 140.0, 1.0);
+        Map<String, Integer> three = new LinkedHashMap<>();
+        three.put("Name", -10);
+        three.put("Email", 40);
+        three.put("Phone", 10);
+        AssertionError e = expectThrows(AssertionError.class, () -> actions.resizeColumns(three));
+        assertTrue(e.getMessage().startsWith("2 of the 3 columns of the grid were not resized:\n- The column 'Email' of"
+                + " the grid has no resize handle"), e.getMessage());
+        // the column that could be resized still was
+        assertEquals(actions.columnWidth("Name"), 130.0, 1.0);
     }
 
     @Test
