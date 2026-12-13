@@ -1,6 +1,6 @@
 package com.agenticqa.runner;
 
-import com.agenticqa.Config;
+import com.agenticqa.config.Config;
 import io.cucumber.testng.Pickle;
 import io.cucumber.testng.PickleWrapper;
 import org.testng.IRetryAnalyzer;

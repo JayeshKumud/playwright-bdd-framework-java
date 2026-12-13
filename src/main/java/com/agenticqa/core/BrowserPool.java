@@ -1,6 +1,6 @@
 package com.agenticqa.core;
 
-import com.agenticqa.Config;
+import com.agenticqa.config.Config;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Playwright;

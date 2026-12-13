@@ -1,8 +1,8 @@
 package com.agenticqa.apis;
 
 import lombok.extern.slf4j.Slf4j;
-import com.agenticqa.api.Api;
-import com.agenticqa.Config;
+import com.agenticqa.library.api.Api;
+import com.agenticqa.config.Config;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;

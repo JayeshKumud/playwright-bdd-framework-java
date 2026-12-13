@@ -5,7 +5,7 @@ import com.agenticqa.pages.femodule.LoginPage;
 import com.agenticqa.pages.femodule.PricePage;
 import com.agenticqa.pages.femodule.UniquePage;
 import com.agenticqa.pages.sample.CustomersPage;
-import com.agenticqa.pages.shared.WindowNavigator;
+import com.agenticqa.pages.window.WindowNavigator;
 import com.agenticqa.core.TestSession;
 
 /**

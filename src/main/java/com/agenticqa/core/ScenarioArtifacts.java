@@ -1,6 +1,6 @@
 package com.agenticqa.core;
 
-import com.agenticqa.Config;
+import com.agenticqa.config.Config;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Tracing;

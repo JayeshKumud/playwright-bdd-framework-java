@@ -1,7 +1,7 @@
 package com.agenticqa.apis;
 
-import com.agenticqa.api.Api;
-import com.agenticqa.Config;
+import com.agenticqa.library.api.Api;
+import com.agenticqa.config.Config;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;

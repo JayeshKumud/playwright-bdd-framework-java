@@ -1,9 +1,9 @@
 package com.agenticqa.reporting;
 
-import com.agenticqa.Config;
-import com.agenticqa.healing.Fingerprint;
-import com.agenticqa.healing.FingerprintStore;
-import com.agenticqa.healing.HealEvent;
+import com.agenticqa.config.Config;
+import com.agenticqa.library.healing.Fingerprint;
+import com.agenticqa.library.healing.FingerprintStore;
+import com.agenticqa.library.healing.HealEvent;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;

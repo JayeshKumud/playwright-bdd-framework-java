@@ -1,6 +1,6 @@
 package com.agenticqa.reporting;
 
-import com.agenticqa.Config;
+import com.agenticqa.config.Config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import io.cucumber.plugin.ConcurrentEventListener;

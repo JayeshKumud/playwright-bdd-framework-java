@@ -1,0 +1,127 @@
+package com.agenticqa.library.healing;
+
+import com.agenticqa.config.Config;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+
+/**
+ * The fingerprint baseline, one JSON file per environment, shared by the JVM's scenarios (methods synchronized).
+ * A local run rewrites it; a pipeline writes an .updated.json copy for {@link AcceptFingerprints}.
+ */
+public final class FingerprintStore {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper()
+            .enable(SerializationFeature.INDENT_OUTPUT)
+            .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
+
+    private static FingerprintStore instance;
+
+    private final Path file;
+    private final Path writeTo;
+    private final Map<String, Fingerprint> fingerprints;
+    private final Set<String> added = new TreeSet<>();
+    private final Set<String> updated = new TreeSet<>();
+
+    /** Loads the file (empty if missing); changes go to {@code writeTo}. */
+    private FingerprintStore(Path file, Path writeTo) {
+        this.file = file;
+        this.writeTo = writeTo;
+        this.fingerprints = load(file);
+    }
+
+    /** The JVM's store; the first call decides the file, and a pipeline writes to {@link #updatedCopy}. */
+    public static synchronized FingerprintStore at(String file) {
+        if (instance == null) {
+            Path baseline = Paths.get(file);
+            instance = new FingerprintStore(baseline, Config.isUpdateBaseline() ? baseline
+                    : updatedCopy(baseline, Paths.get(Config.getHealingReportDir())));
+        }
+        return instance;
+    }
+
+    /** The JVM's store if a scenario used one, else null; for the healing report. */
+    public static synchronized FingerprintStore shared() {
+        return instance;
+    }
+
+    /** A store of its own, for unit tests that must not change the baseline. */
+    public static FingerprintStore separate(String file) {
+        return new FingerprintStore(Paths.get(file), Paths.get(file));
+    }
+
+    /** A store that reads one file and writes its changes to another, as a pipeline does. */
+    public static FingerprintStore separate(String file, String writeTo) {
+        return new FingerprintStore(Paths.get(file), Paths.get(writeTo));
+    }
+
+    /** The updated copy's path: fingerprints.ci.json becomes &lt;folder&gt;/fingerprints.ci.updated.json. */
+    public static Path updatedCopy(Path baseline, Path folder) {
+        return folder.resolve(baseline.getFileName().toString().replaceFirst("\\.json$", "") + ".updated.json");
+    }
+
+    /** @return the baseline file */
+    public Path file() {
+        return file;
+    }
+
+    /** @return where changes are written: the baseline (a local run) or its updated copy (a pipeline's) */
+    public Path writtenTo() {
+        return writeTo;
+    }
+
+    /** @return the keys whose first fingerprint this run captured, sorted */
+    public synchronized Set<String> added() {
+        return new TreeSet<>(added);
+    }
+
+    /** @return the keys whose fingerprint this run changed, sorted */
+    public synchronized Set<String> updated() {
+        return new TreeSet<>(updated);
+    }
+
+    /** The last known fingerprint of an element, or null if it never worked yet. */
+    public synchronized Fingerprint get(String key) {
+        return fingerprints.get(key);
+    }
+
+    /** Records the fingerprint of an element whose selector worked; writes the file only if it changed. */
+    public synchronized void put(String key, Fingerprint fingerprint) {
+        Fingerprint before = fingerprints.get(key);
+        if (fingerprint.equals(before)) return;
+        if (before == null && !updated.contains(key)) added.add(key);
+        else if (!added.contains(key)) updated.add(key);
+        fingerprints.put(key, fingerprint);
+        save();
+    }
+
+    /** Writes all fingerprints, sorted by key so the file diffs cleanly in version control. */
+    private void save() {
+        try {
+            if (writeTo.getParent() != null) Files.createDirectories(writeTo.getParent());
+            MAPPER.writeValue(writeTo.toFile(), fingerprints);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot write " + writeTo, e);
+        }
+    }
+
+    /** Reads the fingerprints file; an empty map if it does not exist. */
+    private static Map<String, Fingerprint> load(Path file) {
+        if (!Files.exists(file)) return new TreeMap<>();
+        try {
+            return new TreeMap<>(MAPPER.readValue(file.toFile(), new TypeReference<Map<String, Fingerprint>>() {}));
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read " + file, e);
+        }
+    }
+}

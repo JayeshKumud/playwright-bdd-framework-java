@@ -3,7 +3,7 @@ package com.agenticqa.reporting;
 import com.agenticqa.reporting.HealingReportPlugin.Baseline;
 import com.agenticqa.reporting.HealingReportPlugin.Report;
 import com.agenticqa.reporting.HealingReportPlugin.ScenarioHeal;
-import com.agenticqa.healing.HealEvent;
+import com.agenticqa.library.healing.HealEvent;
 import org.testng.annotations.Test;
 
 import java.io.IOException;

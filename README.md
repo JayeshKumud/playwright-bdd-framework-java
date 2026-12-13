@@ -126,7 +126,7 @@ Playwright downloads it on first use.
 ### 3. Check the configuration (optional)
 
 ```bash
-mvn -q test-compile exec:java -Dexec.classpathScope=test -Dexec.mainClass=com.agenticqa.ConfigCheck -Denv=dev
+mvn -q test-compile exec:java -Dexec.classpathScope=test -Dexec.mainClass=com.agenticqa.config.ConfigCheck -Denv=dev
 ```
 
 This prints the active environment and the settings it will use, with placeholders and `-D` overrides applied.

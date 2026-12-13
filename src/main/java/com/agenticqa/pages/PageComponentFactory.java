@@ -2,8 +2,8 @@ package com.agenticqa.pages;
 
 import com.agenticqa.pages.femodule.HomePage;
 import com.agenticqa.core.TestSession;
-import com.agenticqa.healing.Healer;
-import com.agenticqa.pages.shared.WindowNavigator;
+import com.agenticqa.library.healing.Healer;
+import com.agenticqa.pages.window.WindowNavigator;
 import com.microsoft.playwright.Page;
 import lombok.extern.slf4j.Slf4j;
 

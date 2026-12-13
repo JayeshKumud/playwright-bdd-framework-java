@@ -1,7 +1,7 @@
 package com.agenticqa.apis;
 
 import lombok.extern.slf4j.Slf4j;
-import com.agenticqa.api.Api;
+import com.agenticqa.library.api.Api;
 
 import java.util.Set;
 

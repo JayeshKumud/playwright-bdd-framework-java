@@ -91,7 +91,7 @@ flowchart TB
 | Pages | `pages.*` | Page objects, one folder per app module (`femodule`, `sample`), and `shared` for what every page uses (`CommonActions`, `SharedElements`, `WindowNavigator`) |
 | UI | `ui.*` | Grid helpers (`GridLibrary`, `GridActions`, `SortOrder`), `PageElements`, `LocatorRepository`, `BrowserWindow` |
 | Healing | `healing.*` | Fingerprint capture, similarity scoring and replacement of broken selectors |
-| Config | `com.agenticqa.Config` | Loads `common.properties` + `<env>.properties` (src/test/resources) once per JVM; static getters (`Config.getBaseUrl()`, `Config.get(key)`) |
+| Config | `com.agenticqa.config.Config` | Loads `common.properties` + `<env>.properties` (src/test/resources) once per JVM; static getters (`Config.getBaseUrl()`, `Config.get(key)`) |
 | Reporting | `reporting.RunSummaryPlugin` | Cucumber event listener that writes `run-summary.html` and `.json` |
 
 ## Key components

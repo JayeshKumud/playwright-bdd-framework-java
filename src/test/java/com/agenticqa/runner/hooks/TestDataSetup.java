@@ -1,6 +1,6 @@
 package com.agenticqa.runner.hooks;
 
-import com.agenticqa.Config;
+import com.agenticqa.config.Config;
 import com.agenticqa.runner.ScenarioContext;
 import io.cucumber.datatable.DataTable;
 

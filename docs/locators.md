@@ -3,7 +3,7 @@
 A page object writes its locators in Java, with Playwright's own methods, one field per element (as the TypeScript
 framework's `readonly` fields), and a method for a locator that takes a value. It uses no
 locator file. The locators heal themselves ([healing.md](healing.md)), because the page object finds them on a
-**self-healing page** ([`HealingPage`](../src/main/java/com/agenticqa/healing/HealingPage.java)):
+**self-healing page** ([`HealingPage`](../src/main/java/com/agenticqa/library/healing/HealingPage.java)):
 
 ```java
 public class CustomersPage implements PageComponent {
@@ -96,11 +96,11 @@ An element inside another one (a cell in a row): `row.locator(".col-name")`.
 ## Assertions
 
 Playwright's `assertThat(locator)` accepts only Playwright's own locator class. For page objects' locators, use
-[`HealingAssertions`](../src/main/java/com/agenticqa/healing/HealingAssertions.java). It finds the element
+[`HealingAssertions`](../src/main/java/com/agenticqa/library/healing/HealingAssertions.java). It finds the element
 first, healing it if needed:
 
 ```java
-import static com.agenticqa.healing.HealingAssertions.assertThat;
+import static com.agenticqa.library.healing.HealingAssertions.assertThat;
 
 assertThat(pages.customers().pageIndicator()).hasText("Page 1 of 2");
 assertThat(pages.customers().rows()).hasCount(0);     // a plainPage locator: never healed
@@ -120,9 +120,9 @@ fails with the page's locator names.
 
 ## Locator files (grids)
 
-[`locators/grid.json`](../src/main/resources/locators/grid.json) remains: [`GridLibrary`](../src/main/java/com/agenticqa/ui/GridLibrary.java)
+[`locators/grid.json`](../src/main/resources/locators/grid.json) remains: [`GridLibrary`](../src/main/java/com/agenticqa/library/ui/aggrid/GridLibrary.java)
 builds its row and cell lookups from it, so another kind of grid needs only a new file. A page object may still use a
-file of its own through [`PageElements`](../src/main/java/com/agenticqa/ui/PageElements.java)
+file of its own through [`PageElements`](../src/main/java/com/agenticqa/library/ui/locators/PageElements.java)
 (`new PageElements(page, healer, "<name>").get("searchInput")`, reading `locators/<name>.json`), in the format:
 
 ```json
@@ -144,5 +144,5 @@ file of its own through [`PageElements`](../src/main/java/com/agenticqa/ui/PageE
 2. Add a method for it to `Pages` (`public XxxPage xxx() { return get(XxxPage.class); }`) and call `pages.xxx()` in
    the steps.
 
-[`HealingPageTest`](../src/test/java/com/agenticqa/healing/HealingPageTest.java) shows a page object healing a renamed id
+[`HealingPageTest`](../src/test/java/com/agenticqa/library/healing/HealingPageTest.java) shows a page object healing a renamed id
 without the application.

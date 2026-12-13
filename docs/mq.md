@@ -1,8 +1,8 @@
 # ActiveMQ steps
 
 Feature files send, browse and read ActiveMQ queue messages with the steps in
-[`MqSteps`](../src/test/java/com/agenticqa/steps/MqSteps.java). Each step calls
-[`MqUtil`](../src/main/java/com/agenticqa/mq/MqUtil.java), which Java code can also use on its own (see the end of
+[`MqSteps`](../src/test/java/com/agenticqa/steps/mq/MqSteps.java). Each step calls
+[`MqUtil`](../src/main/java/com/agenticqa/library/mq/MqUtil.java), which Java code can also use on its own (see the end of
 this page). The example feature is
 [`features/api/mq.feature`](../src/test/resources/features/api/mq.feature).
 

@@ -1,7 +1,7 @@
 package com.agenticqa.apis;
 
 import lombok.extern.slf4j.Slf4j;
-import com.agenticqa.api.Api;
+import com.agenticqa.library.api.Api;
 
 /** PLACEHOLDER for the company UnitManagerApi (teardownData deletes the zone with it); paste the real class here. */
 @Slf4j

@@ -193,7 +193,7 @@ therefore checks, in this order:
 |---|---|---|
 | 1 | `CommonActions.assertTitle(page, PAGE_TITLE)` | the wrong page, or the old page still showing (when the title changes) |
 | 2 | one element only this page has, `CommonActions.assertVisible(...)` | the old screen still showing when the title stays the same |
-| 3 | [`shared().waitUntilReady()`](../src/main/java/com/agenticqa/pages/shared/SharedElements.java): the scripts have loaded (`load`), something is drawn, no loading indicator is visible | a screen that is drawn but still loading (a spinner, a progress bar, a form fetching its data) |
+| 3 | [`shared().waitUntilReady()`](../src/main/java/com/agenticqa/pages/components/SharedElements.java): the scripts have loaded (`load`), something is drawn, no loading indicator is visible | a screen that is drawn but still loading (a spinner, a progress bar, a form fetching its data) |
 
 Step 3 comes last on purpose: right after a click, before the app has started to load the next screen, no spinner is
 visible either, so only step 2 proves the new screen is there. Each wait of step 3 lasts up to `gui.openTimeoutMs`,

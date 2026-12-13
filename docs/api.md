@@ -9,12 +9,12 @@ through the API and check it in the browser, or the other way round.
 
 | Piece | Where | What it does |
 |---|---|---|
-| `Api` | `src/main/java/com/agenticqa/api/Api.java` | Marker interface every API class implements |
-| `ApiFactory` | `src/main/java/com/agenticqa/api/ApiFactory.java` | `getApi(XxxApi.class)` creates each API class once and returns the same instance on every call |
-| `Config.getBaseUrl()` | `src/main/java/com/agenticqa/Config.java` | Base URL of the active environment: `ui.baseUrl` |
+| `Api` | `src/main/java/com/agenticqa/library/api/Api.java` | Marker interface every API class implements |
+| `ApiFactory` | `src/main/java/com/agenticqa/library/api/ApiFactory.java` | `getApi(XxxApi.class)` creates each API class once and returns the same instance on every call |
+| `Config.getBaseUrl()` | `src/main/java/com/agenticqa/config/Config.java` | Base URL of the active environment: `ui.baseUrl` |
 | API classes | `src/test/java/com/agenticqa/apis/` | `CustomerApi`, `WebserviceAdapterValidationApi`: one method per call, REST Assured, `Assert.fail` on an unexpected status |
 | Models | `src/test/java/com/agenticqa/apis/model/` | `Customer`: the request and response body, serialized by Jackson |
-| Steps | `src/test/java/com/agenticqa/steps/CustomerApiSteps.java` | Call the API classes and store the result in the `TestSession` |
+| Steps | `src/test/java/com/agenticqa/steps/sample/CustomerApiSteps.java` | Call the API classes and store the result in the `TestSession` |
 
 ## An API class
 

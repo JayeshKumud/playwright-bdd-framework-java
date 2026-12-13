@@ -1,6 +1,6 @@
 # Grid checks: columns, filters, sorting
 
-[`GridActions`](../src/main/java/com/agenticqa/ui/GridActions.java) checks what a user does with a grid's header:
+[`GridActions`](../src/main/java/com/agenticqa/library/ui/aggrid/GridActions.java) checks what a user does with a grid's header:
 the columns shown and their widths, the header filters, and sorting. Get it from any grid:
 
 ```java
@@ -100,10 +100,10 @@ Every value shown, top to bottom:
 ```
 
 Java: `sortColumn("Code", Direction.ASC, kind, order)`, `verifySorted(...)`, `verifySorting(Map.of("Id", Kind.NUMBER))`,
-`verifySorting(List.of("Id", "Name"))`. The comparison rules are in [`SortOrder`](../src/main/java/com/agenticqa/ui/SortOrder.java).
+`verifySorting(List.of("Id", "Name"))`. The comparison rules are in [`SortOrder`](../src/main/java/com/agenticqa/library/ui/aggrid/SortOrder.java).
 
 ## Tests
 
-[`GridActionsTest`](../src/test/java/com/agenticqa/ui/GridActionsTest.java) runs every check on small grids in AG
-Grid's markup, and [`SortOrderTest`](../src/test/java/com/agenticqa/ui/SortOrderTest.java) the comparison rules; no
+[`GridActionsTest`](../src/test/java/com/agenticqa/library/ui/aggrid/GridActionsTest.java) runs every check on small grids in AG
+Grid's markup, and [`SortOrderTest`](../src/test/java/com/agenticqa/library/ui/aggrid/SortOrderTest.java) the comparison rules; no
 application needed.

@@ -3,7 +3,7 @@ package com.agenticqa.runner;
 import com.agenticqa.apis.model.Customer;
 import com.agenticqa.apis.model.UnitCall;
 import com.agenticqa.apis.model.Unique;
-import com.agenticqa.mq.MqMessage;
+import com.agenticqa.library.mq.MqMessage;
 import io.restassured.response.Response;
 
 import java.util.ArrayList;

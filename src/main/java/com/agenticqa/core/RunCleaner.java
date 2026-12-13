@@ -1,6 +1,6 @@
 package com.agenticqa.core;
 
-import com.agenticqa.Config;
+import com.agenticqa.config.Config;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;

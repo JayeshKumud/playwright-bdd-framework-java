@@ -1,10 +1,10 @@
 package com.agenticqa.core;
 
-import com.agenticqa.Config;
+import com.agenticqa.config.Config;
 import com.agenticqa.pages.PageComponent;
-import com.agenticqa.healing.ElementLookup;
-import com.agenticqa.healing.HealEvent;
-import com.agenticqa.healing.Healer;
+import com.agenticqa.library.healing.ElementLookup;
+import com.agenticqa.library.healing.HealEvent;
+import com.agenticqa.library.healing.Healer;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;

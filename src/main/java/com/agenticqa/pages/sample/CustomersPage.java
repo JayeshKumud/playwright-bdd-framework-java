@@ -1,9 +1,9 @@
 package com.agenticqa.pages.sample;
 
 import com.agenticqa.pages.PageComponent;
-import com.agenticqa.pages.shared.CommonActions;
-import com.agenticqa.healing.Healer;
-import com.agenticqa.healing.HealingPage;
+import com.agenticqa.library.ui.CommonActions;
+import com.agenticqa.library.healing.Healer;
+import com.agenticqa.library.healing.HealingPage;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 

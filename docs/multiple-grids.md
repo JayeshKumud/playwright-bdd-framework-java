@@ -1,7 +1,7 @@
 # Several grids on one page
 
 Some windows show two AG Grids at once, both visible and side by side or one above the other. The grid steps and
-[`GridLibrary`](../src/main/java/com/agenticqa/ui/GridLibrary.java) work on **one grid at a time**, and on such a
+[`GridLibrary`](../src/main/java/com/agenticqa/library/ui/aggrid/GridLibrary.java) work on **one grid at a time**, and on such a
 window you say which one: by a column that only that grid has.
 
 ```gherkin
@@ -43,9 +43,9 @@ error. Now a lookup can only reach the picked grid.
 
 After `I use the grid with column` or `I use the grid in`, **every grid step on that window** works on the picked grid:
 
-- the general grid steps ([`GridSteps`](../src/test/java/com/agenticqa/steps/GridSteps.java)): `Verify grid is loaded`,
+- the general grid steps ([`GridSteps`](../src/test/java/com/agenticqa/steps/aggrid/GridSteps.java)): `Verify grid is loaded`,
   `Verify grid column ... contains ...`, `I check the grid rows matching`, ...
-- the Price grid steps ([`PriceSteps`](../src/test/java/com/agenticqa/steps/PriceSteps.java)): `Verify Price grid is
+- the Price grid steps ([`PriceSteps`](../src/test/java/com/agenticqa/steps/femodule/PriceSteps.java)): `Verify Price grid is
   loaded`, `Verify Price grid rows matching have ... in column ...`, ...
 - the `PricePage` methods those steps call (`elementsInCell`, `verifySelectionShown`, `checkboxesWithPriceDiv`,
   ...), because they use `grid()` too.
@@ -193,7 +193,7 @@ leaves the earlier choice as it was.
 
 ## Tests
 
-[`GridLibraryTwoGridsTest`](../src/test/java/com/agenticqa/ui/GridLibraryTwoGridsTest.java) builds a page with two
+[`GridLibraryTwoGridsTest`](../src/test/java/com/agenticqa/library/ui/aggrid/GridLibraryTwoGridsTest.java) builds a page with two
 visible AG-Grid-like grids that both have a row 0 (`page.setContent`, no application needed) and checks that:
 
 - `grid()` fails clearly when the page has two grids;
@@ -203,7 +203,7 @@ visible AG-Grid-like grids that both have a row 0 (`page.setContent`, no applica
 - a column both grids have fails clearly;
 - a page object's `grid()` follows the grid picked for its window, and "only grid" again fails clearly.
 
-[`GridLibraryContainerTest`](../src/test/java/com/agenticqa/ui/GridLibraryContainerTest.java) builds two grids with
+[`GridLibraryContainerTest`](../src/test/java/com/agenticqa/library/ui/aggrid/GridLibraryContainerTest.java) builds two grids with
 the **same** columns in `#left` and `#right` (containers as locator methods of its test page object)
 and checks that:
 

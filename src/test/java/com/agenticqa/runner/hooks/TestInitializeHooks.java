@@ -1,7 +1,7 @@
 package com.agenticqa.runner.hooks;
 
 import lombok.extern.slf4j.Slf4j;
-import com.agenticqa.api.ApiFactory;
+import com.agenticqa.library.api.ApiFactory;
 import com.agenticqa.apis.EnergyProfileCalculatorApi;
 import com.agenticqa.apis.UnitManagerApi;
 import com.agenticqa.runner.ScenarioContext;
@@ -10,9 +10,9 @@ import com.agenticqa.reporting.HealingReportPlugin;
 import com.agenticqa.reporting.TestExecutionResult;
 import com.agenticqa.pages.PageComponentFactory;
 import com.agenticqa.pages.Screenshot;
-import com.agenticqa.pages.shared.WindowNavigator;
-import com.agenticqa.healing.ElementLookup;
-import com.agenticqa.healing.HealEvent;
+import com.agenticqa.pages.window.WindowNavigator;
+import com.agenticqa.library.healing.ElementLookup;
+import com.agenticqa.library.healing.HealEvent;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.aventstack.extentreports.cucumber.adapter.ExtentCucumberAdapter;

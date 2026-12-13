@@ -123,7 +123,7 @@ Any setting can be overridden for one run with a system property of the same key
 Print what a run will use, with both files merged, placeholders and overrides applied:
 
 ```bash
-mvn -q test-compile exec:java -Dexec.classpathScope=test -Dexec.mainClass=com.agenticqa.ConfigCheck -Denv=uat
+mvn -q test-compile exec:java -Dexec.classpathScope=test -Dexec.mainClass=com.agenticqa.config.ConfigCheck -Denv=uat
 ```
 
 ### Adding an environment

@@ -1,6 +1,6 @@
 package com.agenticqa.reporting;
 
-import com.agenticqa.Config;
+import com.agenticqa.config.Config;
 import com.aventstack.extentreports.service.ExtentService;
 import io.cucumber.plugin.ConcurrentEventListener;
 import io.cucumber.plugin.event.EventPublisher;

@@ -1,0 +1,194 @@
+package com.agenticqa.steps.mq;
+
+import lombok.extern.slf4j.Slf4j;
+import com.agenticqa.config.Config;
+import com.agenticqa.runner.ScenarioContext;
+import com.agenticqa.library.mq.MqMessage;
+import com.agenticqa.library.mq.MqUtil;
+import io.cucumber.java.After;
+import io.cucumber.java.Before;
+import io.cucumber.java.en.Given;
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
+import org.testng.SkipException;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
+
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.fail;
+
+/**
+ * ActiveMQ steps on {@link MqUtil}: queue "out" is mq.outQueue; browse keeps messages, read consumes them. The
+ * last message(s) go to the {@link ScenarioContext}; @mq scenarios are skipped unless mq.enabled=true.
+ */
+@Slf4j
+public class MqSteps {
+    private MqUtil mq;
+
+    /** Skips {@code @mq} scenarios when no broker is configured (mq.enabled=false). */
+    @Before(value = "@mq", order = 4)
+    public void requireBroker() {
+        if (!Config.getBoolean("mq.enabled", false)) {
+            throw new SkipException("mq.enabled is false: set MQ_ENABLED=true or -Dmq.enabled=true to run @mq scenarios");
+        }
+    }
+
+    /** Closes the scenario's broker connection. */
+    @After(value = "@mq", order = 8)
+    public void closeConnection() {
+        if (mq != null) {
+            mq.close();
+            mq = null;
+        }
+    }
+
+    // ------------------------------------------------------------------ setup / send
+
+    /** {@code Given the MQ queue "out" is empty}: removes every message on the queue. */
+    @Given("the MQ queue {string} is empty")
+    public void purge(String queue) {
+        int removed = mq().purge(queueName(queue));
+        log.info("Removed {} message(s) from {}", removed, queueName(queue));
+    }
+
+    /** Sends a text message (a doc string). */
+    @When("I send to the MQ queue {string}:")
+    public void send(String queue, String body) {
+        remember(mq().send(queueName(queue), body));
+    }
+
+    /** Same as {@link #send} with a JMSCorrelationID: {@code When I send to the MQ queue "IN.QUEUE" with correlation id "C-1":}. */
+    @When("I send to the MQ queue {string} with correlation id {string}:")
+    public void sendWithCorrelationId(String queue, String correlationId, String body) {
+        remember(mq().send(queueName(queue), body, Map.of(), correlationId));
+    }
+
+    /** Sends a message with properties (usable in selectors); the "body" row is the body. */
+    @When("I send to the MQ queue {string} with properties")
+    public void sendWithProperties(String queue, Map<String, String> rows) {
+        String body = rows.getOrDefault("body", "");
+        Map<String, String> props = new java.util.LinkedHashMap<>();
+        rows.forEach((k, v) -> {
+            if (!k.equals("body")) {
+                props.put(k, v);
+            }
+        });
+        remember(mq().send(queueName(queue), body, props));
+    }
+
+    // ------------------------------------------------------------------ browse (messages stay)
+
+    /** {@code When I browse all messages on the MQ queue "out"}: stores them under MQ_MESSAGES, removes nothing. */
+    @When("I browse all messages on the MQ queue {string}")
+    public void browseAll(String queue) {
+        keep(mq().browseAll(queueName(queue)));
+    }
+
+    /** Waits for a message containing the text, without removing it, and stores it. */
+    @Then("Verify MQ queue {string} has a message containing {string} within {int} seconds")
+    public void waitForContaining(String queue, String text, int seconds) {
+        found(mq().waitForMessage(queueName(queue), m -> m.contains(text), seconds * 1000L).orElse(null),
+                "message containing '" + text + "' on " + queueName(queue));
+    }
+
+    /** {@code Then Verify MQ queue "out" has 3 messages}: counts without removing. */
+    @Then("Verify MQ queue {string} has {int} message(s)")
+    public void count(String queue, int expected) {
+        assertEquals(mq().count(queueName(queue)), expected, "messages on " + queueName(queue));
+    }
+
+    // ------------------------------------------------------------------ read (messages are consumed)
+
+    /** {@code When I read all messages from the MQ queue "out"}: consumes them and stores them under MQ_MESSAGES. */
+    @When("I read all messages from the MQ queue {string}")
+    public void readAll(String queue) {
+        keep(mq().readAll(queueName(queue)));
+    }
+
+    /** Reads (consumes) one message matching a JMS selector, for example "orderId = '42'". */
+    @When("I read the MQ message matching {string} from the MQ queue {string} within {int} seconds")
+    public void readMatching(String selector, String queue, int seconds) {
+        found(mq().readOne(queueName(queue), selector, seconds * 1000L).orElse(null), "message [" + selector + "] on " + queueName(queue));
+    }
+
+    /** {@code When I read the MQ message with correlation id "CORR-7" from the MQ queue "out" within 10 seconds}. */
+    @When("I read the MQ message with correlation id {string} from the MQ queue {string} within {int} seconds")
+    public void readByCorrelationId(String correlationId, String queue, int seconds) {
+        found(mq().readByCorrelationId(queueName(queue), correlationId, seconds * 1000L).orElse(null),
+                "message with correlation id " + correlationId + " on " + queueName(queue));
+    }
+
+    /** Reads (consumes) the first message whose body contains the text; others stay on the queue. */
+    @When("I read the MQ message containing {string} from the MQ queue {string} within {int} seconds")
+    public void readContaining(String text, String queue, int seconds) {
+        String q = queueName(queue);
+        MqMessage match = mq().waitForMessage(q, m -> m.contains(text), seconds * 1000L).orElse(null);
+        found(match == null ? null : mq().readByMessageId(q, match.messageId(), 2000).orElse(null),
+                "message containing '" + text + "' on " + q);
+    }
+
+    // ------------------------------------------------------------------ checks
+
+    /** {@code Then Verify MQ message contains "42"}: checks the body of the last message. */
+    @Then("Verify MQ message contains {string}")
+    public void messageContains(String text) {
+        MqMessage m = ScenarioContext.mqMessage.get();
+        assertTrue(m.contains(text), "MQ message does not contain '" + text + "': " + m.text());
+    }
+
+    /** {@code Then Verify MQ message property "orderId" is "42"}. */
+    @Then("Verify MQ message property {string} is {string}")
+    public void messageProperty(String name, String expected) {
+        Object value = ScenarioContext.mqMessage.get().property(name);
+        assertNotNull(value, "MQ message has no property " + name);
+        assertEquals(String.valueOf(value), expected, "MQ message property " + name);
+    }
+
+    /** {@code Then Verify 3 MQ messages were returned}: size of the last read/browse list. */
+    @Then("Verify {int} MQ message(s) was/were returned")
+    public void listSize(int expected) {
+        assertEquals(ScenarioContext.mqMessages.get().size(), expected, "MQ messages returned");
+    }
+
+    /** {@code Then Verify one of the MQ messages contains "42"}: searches the last read/browse list. */
+    @Then("Verify one of the MQ messages contains {string}")
+    public void anyContains(String text) {
+        Predicate<MqMessage> match = m -> m.contains(text);
+        assertTrue(ScenarioContext.mqMessages.get().stream().anyMatch(match), "No MQ message contains '" + text + "'");
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private MqUtil mq() {
+        if (mq == null) {
+            mq = MqUtil.fromSettings();
+        }
+        return mq;
+    }
+
+    private String queueName(String queue) {
+        return queue.equalsIgnoreCase("out") ? mq().outQueue() : queue;
+    }
+
+    private void remember(String messageId) {
+        log.info("MQ message sent: {}", messageId);
+    }
+
+    private void keep(List<MqMessage> messages) {
+        ScenarioContext.mqMessages.set(new ArrayList<>(messages));
+        messages.forEach(m -> log.info("MQ message {}: {}", m.messageId(), m.text()));
+    }
+
+    private void found(MqMessage message, String what) {
+        if (message == null) {
+            fail("No " + what);
+        }
+        ScenarioContext.mqMessage.set(message);
+        log.info("MQ message {}: {}", message.messageId(), message.text());
+    }
+}

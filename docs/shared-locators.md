@@ -3,10 +3,10 @@
 In the legacy framework, an element that was identical on every page (help button, dropdown menu and its `ul > li`
 options, other app-shell buttons) had to be written once per page object: one shared locator did not work across
 pages. In agentic-qa-java the same element is defined once, in
-[`SharedElements`](../src/main/java/com/agenticqa/pages/shared/SharedElements.java), and works on every page and in
+[`SharedElements`](../src/main/java/com/agenticqa/pages/components/SharedElements.java), and works on every page and in
 every window. The same applies to grids: one AG Grid library,
-[`GridLibrary`](../src/main/java/com/agenticqa/ui/GridLibrary.java) plus
-[`GridActions`](../src/main/java/com/agenticqa/ui/GridActions.java), replaces a grid object per page.
+[`GridLibrary`](../src/main/java/com/agenticqa/library/ui/aggrid/GridLibrary.java) plus
+[`GridActions`](../src/main/java/com/agenticqa/library/ui/aggrid/GridActions.java), replaces a grid object per page.
 
 Scope: "Before" is the legacy framework: Playwright with a PageFactory, no Pages holder, no self-healing. "After" is
 agentic-qa-java (Playwright, page objects under `com.agenticqa.pages`). Self-healing is not what makes shared locators
@@ -97,7 +97,7 @@ action), so stale elements were not the cause either. The cause was which window
 |---|---|
 | **Shared locator bound once, to the first window.** It was created in one object (a common or base page) with the `Page` of the window open at that time, and stayed bound to it | Shared locators are not stored in a long-lived object. `shared()` builds `new SharedElements(window(), healer())` on every call, from the calling page object's own window, so `pricePage.shared().helpButton` searches the Price window |
 | **PageFactory, no Pages holder.** The factory created page objects on request, but nothing tracked which window each belonged to or reused them, so there was no right window to bind a shared locator to | [`Pages`](../src/main/java/com/agenticqa/pages/Pages.java) is the holder: `pages.home()`, `pages.price()` return the scenario's page objects, created once through `PageComponentFactory` and kept in the scenario's session |
-| **New windows not mapped to page objects.** After a click opened the Price window, code had to find the new `Page` and build the page object by hand | [`WindowNavigator.switchToWindow(Window.PRICE_BOOKING)`](../src/main/java/com/agenticqa/pages/shared/WindowNavigator.java) opens the window, finds its `Page`, creates `PricePage` with that `Page` and registers it, so `pages.price()` and its `shared()` both run in the Price window |
+| **New windows not mapped to page objects.** After a click opened the Price window, code had to find the new `Page` and build the page object by hand | [`WindowNavigator.switchToWindow(Window.PRICE_BOOKING)`](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java) opens the window, finds its `Page`, creates `PricePage` with that `Page` and registers it, so `pages.price()` and its `shared()` both run in the Price window |
 | **Page text inside the selector.** The menu button selector held `'Add Master'`; the same button says Price or Customer elsewhere | The text is a parameter: `dropdownOption(option)`, `textButton(text)`. `dropdownButton` matches `button[data-testid^='dropdown-menu']` whatever its text |
 | **Broad `ul > li`.** On a page with two lists, Playwright's strict mode fails, or the wrong item is clicked | Scoped and exact: `ul[aria-label='Dropdown Menu'] li:has(span:text-is('Item A'))` matches only the dropdown menu's option with exactly that text |
 
@@ -178,7 +178,7 @@ Every page object reaches the shared elements through one method, `shared()`, bo
 | `SharedElements` | The single definition: `public final Locator` fields set in the constructor, plus methods for elements found by text (`dropdownOption`, `textButton`, `filterDropdownInput`), the actions `openHelp`, `verifyHelpPage` (open, check the h1, close), `openKeyboardShortcuts`, `logout` (returns the `LoginPage`), and `waitUntilReady()` |
 | `HealingPage.of(page, healer, this)` | Called in the `SharedElements` constructor; the owner is `SharedElements`, so each element's key (for example `SharedElements.helpButton`) is the same from every page |
 | `PageComponent` default methods | Shared actions: `selectDropdownOption`, `clickFilterDropdown`, `filterDropdownValue` |
-| [`CommonActions`](../src/main/java/com/agenticqa/pages/shared/CommonActions.java) | Static TestNG checks for any window or element: `assertVisible`, `assertTitle` |
+| [`CommonActions`](../src/main/java/com/agenticqa/library/ui/CommonActions.java) | Static TestNG checks for any window or element: `assertVisible`, `assertTitle` |
 | `locators/common.json` | Same idea for JSON locators: `LocatorRepository.get` looks in the page's file, then falls back to `common.json` |
 
 A page object's own fields stay in the page object. Only elements whose properties match across pages move to
@@ -254,7 +254,7 @@ class HomeGrid     { ... }   // and again
 | `GridLibrary` | Finds things in one grid: `waitUntilLoaded()`, `rows(match)`, `cells(match, header)`, `cellIn(row, header)`, `values(match, header)`, `columnValues(header)`, `contains(header, value)`, `elements(match, "checkbox")` |
 | `GridActions` (`grid.actions()`) | Column checks: `verifyColumnsVisible`, `resizeColumn`, `verifyMaxWidth` / `verifyMinWidth`, `verifyFilter(s)`, `sortColumn`, `verifySorted`, `verifySorting` |
 | [`locators/grid.json`](../src/main/resources/locators/grid.json) | AG Grid's standard selectors, once: `root` (`.ag-root-wrapper`), `headerCell`, `row`, `cell`, `loadingOverlay`, filter and resize parts |
-| [`GridSteps`](../src/test/java/com/agenticqa/steps/GridSteps.java) | One set of grid steps for every window: `Verify grid is loaded`, `Verify grid column ... contains ...`, `I use the grid with column ...` |
+| [`GridSteps`](../src/test/java/com/agenticqa/steps/aggrid/GridSteps.java) | One set of grid steps for every window: `Verify grid is loaded`, `Verify grid column ... contains ...`, `I use the grid with column ...` |
 
 Columns are found by header text, not position, and rows by the values they show:
 
@@ -353,11 +353,11 @@ scenario, and given the same common methods. Each class below does one part of t
 | [`PageComponent`](../src/main/java/com/agenticqa/pages/PageComponent.java) | The interface every page object implements: `window()` and `healer()`, plus default `shared()`, `grid()`, `selectDropdownOption()` and `verifyDisplayed()`. Common behaviour is written once and inherited, and code can work with "any page" as a `PageComponent` |
 | [`PageComponentFactory`](../src/main/java/com/agenticqa/pages/PageComponentFactory.java) | Creates each page object once per scenario through its `(Page, Healer)` constructor and stores it in `TestSession`, so the same instance, bound to the right window, comes back every time |
 | [`Pages`](../src/main/java/com/agenticqa/pages/Pages.java) | The holder the legacy framework lacked: `pages.home()`, `pages.price()` give steps the scenario's page objects, so steps never build page objects or pass windows by hand |
-| [`Window`](../src/main/java/com/agenticqa/pages/Window.java) | The app's windows in one enum: each one's dropdown text (also its title) and its page object class, so a newly opened window maps to the right page object type |
-| [`WindowNavigator`](../src/main/java/com/agenticqa/pages/shared/WindowNavigator.java) | Opens or switches to a window, finds its `Page`, builds the page object on it and registers it in the session. `current()` returns the page object of the window steps are on, so shared and grid steps work on any window |
+| [`Window`](../src/main/java/com/agenticqa/pages/window/Window.java) | The app's windows in one enum: each one's dropdown text (also its title) and its page object class, so a newly opened window maps to the right page object type |
+| [`WindowNavigator`](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java) | Opens or switches to a window, finds its `Page`, builds the page object on it and registers it in the session. `current()` returns the page object of the window steps are on, so shared and grid steps work on any window |
 | `SharedElements`, `CommonActions` | The single definition of shared elements and actions; bound to whichever window they are given |
 | `GridLibrary`, `GridActions`, `grid.json` | The single grid solution; takes a window, not a page class |
-| [`LocatorRepository`](../src/main/java/com/agenticqa/ui/LocatorRepository.java), `common.json` | JSON locators: a name missing from a page's file is looked up in `common.json` |
+| [`LocatorRepository`](../src/main/java/com/agenticqa/library/ui/locators/LocatorRepository.java), `common.json` | JSON locators: a name missing from a page's file is looked up in `common.json` |
 | Playwright `Locator` | A lazy query resolved at each action, so one definition always finds the element showing now |
 | `HealingPage`, `Healer` (optional) | Not needed for sharing; with healing on, a shared element keeps one fingerprint for every page |
 
