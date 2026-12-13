@@ -204,7 +204,8 @@ public final class AgGrid {
 
     /**
      * ONE CELL: checks that, in every row matching {@code match}, the {@code targetHeader} column shows
-     * {@code expected}. Spaces are ignored and numbers compared by value (70 is 70.00). Fails if no row matches.
+     * {@code expected}. Spaces are ignored and numbers compared by value (70 is 70.00). Fails if no row matches, or
+     * if the rows show no {@code targetHeader} cell (for example a column scrolled out of view).
      * Use it to check one column; to check several columns of a row, use {@link #verifyRow}.
      *
      * <pre>{@code
@@ -216,7 +217,12 @@ public final class AgGrid {
      * }</pre>
      */
     public AgGrid verifyValue(Map<String, String> match, String targetHeader, String expected) {
-        for (String actual : values(match, targetHeader)) {
+        List<String> values = values(match, targetHeader);
+        if (values.isEmpty()) {
+            throw new AssertionError("The rows of " + name() + " matching " + match + " show no '" + targetHeader
+                    + "' cell");
+        }
+        for (String actual : values) {
             if (!sameValue(actual, expected)) {
                 throw new AssertionError("'" + targetHeader + "' in the rows of " + name() + " matching " + match
                         + " shows '" + actual + "', expected '" + expected + "'");

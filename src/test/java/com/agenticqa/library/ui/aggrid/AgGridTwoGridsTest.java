@@ -90,6 +90,30 @@ public class AgGridTwoGridsTest {
     }
 
     @Test
+    public void verifyValueFailsWhenTheColumnHasNoCellDrawn() {
+        Page scrolled = browser.newPage();
+        try {   // the Hidden column is out of view: AG Grid has drawn its header, but no cells
+            scrolled.setContent("""
+                    <div class="ag-root-wrapper">
+                      <div class="ag-header">
+                        <div class="ag-header-cell" col-id="c1"><span class="ag-header-cell-text">Name</span></div>
+                        <div class="ag-header-cell" col-id="c9"><span class="ag-header-cell-text">Hidden</span></div>
+                      </div>
+                      <div class="ag-center-cols-container">
+                        <div class="ag-row" row-index="0"><div class="ag-cell" col-id="c1">Item A</div></div>
+                      </div>
+                    </div>""");
+            AgGrid grid = new AgGrid(scrolled, healer).waitUntilLoaded();
+            AssertionError noCell = expectThrows(AssertionError.class,
+                    () -> grid.verifyValue(Map.of("Name", "Item A"), "Hidden", "100"));
+            assertTrue(noCell.getMessage().endsWith(" matching {Name=Item A} show no 'Hidden' cell"),
+                    noCell.getMessage());
+        } finally {
+            scrolled.close();
+        }
+    }
+
+    @Test
     public void rowsOfOneGridNeverIncludeTheOtherGridsRowWithTheSameIndex() {
         AgGrid bookings = new AgGrid(page, healer, "Booking").waitUntilLoaded();
         // row-index 0 exists in both grids; only the Booking grid's row may come back

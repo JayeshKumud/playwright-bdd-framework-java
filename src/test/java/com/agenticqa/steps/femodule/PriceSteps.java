@@ -81,15 +81,39 @@ public class PriceSteps {
         }
     }
 
-    /** Checks a column in every matching Price grid row (spaces ignored, numbers by value). */
+    /**
+     * One column, in the Price grid rows matching the table: calls {@link AgGrid#verifyValue}. Spaces are ignored and
+     * numbers compared by value (70 is 70.00). The table is column header | value; with several lines a row must
+     * match all. Checks the Price window's grid whatever window the scenario is on.
+     *
+     * <pre>
+     * Then Verify "Header 2" is "100" in Price grid rows matching
+     *   | Header 1 | Item A |
+     * </pre>
+     * Every Price grid row whose Header 1 is Item A must show 100 in Header 2.
+     */
     @Then("Verify {string} is {string} in Price grid rows matching")
     public void valueInMatchingRowsIs(String targetHeader, String expected, Map<String, String> match) {
-        List<String> values = agGrid().waitUntilLoaded().values(match, targetHeader);
-        assertFalse(values.isEmpty(), "a '" + targetHeader + "' cell in the Price grid rows matching " + match);
-        for (String actual : values) {
-            assertTrue(AgGrid.sameValue(actual, expected), "'" + targetHeader + "' in the Price grid rows matching "
-                    + match + " shows '" + actual + "', expected '" + expected + "'");
-        }
+        agGrid().waitUntilLoaded().verifyValue(match, targetHeader, expected);
+    }
+
+    /**
+     * Several Price grid rows, several columns: each table row is checked by {@link AgGrid#verifyRow}, where its
+     * first column finds the grid row and every other column must show its value. Stops at the first difference.
+     * Checks the Price window's grid whatever window the scenario is on.
+     *
+     * <pre>
+     * Then Verify Price grid rows show
+     *   | Header 1 | Header 2 | Header 3 |
+     *   | Item A   | 100      | 20       |
+     *   | Item B   | 20       | 200      |
+     * </pre>
+     * The Price grid row whose Header 1 is Item A must show 100 in Header 2 and 20 in Header 3; Item B 20 and 200.
+     */
+    @Then("Verify Price grid rows show")
+    public void rowsShow(List<Map<String, String>> rows) {
+        AgGrid grid = agGrid().waitUntilLoaded();
+        rows.forEach(grid::verifyRow);
     }
 
     /**
