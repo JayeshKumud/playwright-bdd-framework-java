@@ -1,11 +1,16 @@
 # Grid checks: columns, filters, sorting
 
-[`AgGridActions`](../src/main/java/com/agenticqa/library/ui/aggrid/AgGridActions.java) checks what a user does with a grid's header:
-the columns shown and their widths, the header filters, and sorting. Get it from any grid:
+Three classes check what a user does with a grid's header, one per part, each reached from the grid:
+[`AgGridColumns`](../src/main/java/com/agenticqa/library/ui/aggrid/AgGridColumns.java) (shown, width, resize),
+[`AgGridFilters`](../src/main/java/com/agenticqa/library/ui/aggrid/AgGridFilters.java) (header filters) and
+[`AgGridSorting`](../src/main/java/com/agenticqa/library/ui/aggrid/AgGridSorting.java) (sorting).
 
 ```java
-AgGridActions actions = pages.price().agGrid().waitUntilLoaded().actions();
-AgGridActions other   = windows.current().agGridIn("rightPanel").waitUntilLoaded().actions();
+AgGrid grid = pages.price().agGrid().waitUntilLoaded();
+grid.columns().resize("Name", 40, null, null);
+grid.filters().verify("Name", "Value A");
+grid.sorting().verify(List.of("Id", "Name"));
+windows.current().agGridIn("rightPanel").waitUntilLoaded().columns().verifyVisible(List.of("Name"));
 ```
 
 The steps use the grid of the current window (or the one picked with "I use the grid ...", see
@@ -34,13 +39,13 @@ narrower, by any amount. So a column 90 px wide with a maxWidth of 150, dragged 
 at 150 fails, as it cannot get wider. `0` fails: it would check nothing. With a limit ("up to 250 pixels wide") the
 check is exact: the old width plus the px, kept within the limit, within 1 px.
 
-| Java | What it does |
+| Java (`grid.columns()`) | What it does |
 |---|---|
-| `verifyColumnsVisible(List.of("Name", "Email"))` | every column is shown; the message names each missing one |
-| `columnWidth("Name")` | the column's width in pixels |
-| `resizeColumn("Name", 40, null, null)` | drags the column's resize handle and checks it is then wider (or narrower) than before; returns `{before, after}` |
-| `resizeColumn("Name", 200, minWidth, maxWidth)` | the same with limits: the width must be exactly before + by, kept within them |
-| `resizeColumns(Map.of("Name", 100, "Email", -20))` | each column by its own px, checked as without limits; fails once, naming every failure |
+| `verifyVisible(List.of("Name", "Email"))` | every column is shown; the message names each missing one |
+| `width("Name")` | the column's width in pixels |
+| `resize("Name", 40, null, null)` | drags the column's resize handle and checks it is then wider (or narrower) than before; returns `{before, after}` |
+| `resize("Name", 200, minWidth, maxWidth)` | the same with limits: the width must be exactly before + by, kept within them |
+| `resize(Map.of("Name", 100, "Email", -20))` | each column by its own px, checked as without limits; fails once, naming every failure |
 | `verifyMaxWidth("Name", 250)` / `verifyMinWidth("Name", 60)` | drags past the limit and checks the column stops there |
 
 ## Row values
@@ -67,8 +72,8 @@ Then Verify grid header filter feature
 
 For each column: opens its filter, ticks only that value, checks the column shows only it, then clears the filter
 again. It works with a plain checkbox list, AG Grid's set filter with **(Select All)** and a search box (the value
-is searched for when the list does not show it), and tree lists (`treeitem`s). Java: `verifyFilter("Time", "21:01")`,
-`verifyFilters(Map.of(...))`, `filterButton("Name")`.
+is searched for when the list does not show it), and tree lists (`treeitem`s). Java (`grid.filters()`): `verify("Time", "21:01")`,
+`verify(Map.of(...))`, `button("Name")`.
 
 ## Sorting
 
@@ -99,11 +104,11 @@ Every value shown, top to bottom:
   2. "A1:21"   <- out of order
 ```
 
-Java: `sortColumn("Code", Direction.ASC, kind, order)`, `verifySorted(...)`, `verifySorting(Map.of("Id", Kind.NUMBER))`,
-`verifySorting(List.of("Id", "Name"))`. The comparison rules are in [`SortOrder`](../src/main/java/com/agenticqa/library/ui/aggrid/SortOrder.java).
+Java (`grid.sorting()`): `sort("Code", Direction.ASC, kind, order)`, `verifySorted(...)`, `verify(Map.of("Id", Kind.NUMBER))`,
+`verify(List.of("Id", "Name"))`. The comparison rules are in [`SortOrder`](../src/main/java/com/agenticqa/library/ui/aggrid/SortOrder.java).
 
 ## Tests
 
-[`AgGridActionsTest`](../src/test/java/com/agenticqa/library/ui/aggrid/AgGridActionsTest.java) runs every check on small grids in AG
+[`AgGridChecksTest`](../src/test/java/com/agenticqa/library/ui/aggrid/AgGridChecksTest.java) runs every check on small grids in AG
 Grid's markup, and [`SortOrderTest`](../src/test/java/com/agenticqa/library/ui/aggrid/SortOrderTest.java) the comparison rules; no
 application needed.

@@ -27,10 +27,10 @@ import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.expectThrows;
 
 /**
- * {@link AgGridActions} on small grids in AG Grid's markup (the same fixtures as the TypeScript framework's
+ * {@link AgGridColumns}, {@link AgGridFilters} and {@link AgGridSorting} on small grids in AG Grid's markup (the same fixtures as the TypeScript framework's
  * AgGridActions.test.ts): columns shown and resized, filters, sorting. No application needed.
  */
-public class AgGridActionsTest {
+public class AgGridChecksTest {
 
     /**
      * A small grid: a Select checkbox, Name and Email columns with filter buttons, and a resize handle on the right
@@ -331,98 +331,98 @@ public class AgGridActionsTest {
 
     @Test
     public void columnsShownOrEveryMissingOneNamedOnce() {
-        AgGridActions actions = agGrid(AG_GRID).actions();
-        actions.verifyColumnsVisible(List.of("Name", "Email"));
-        AssertionError e = expectThrows(AssertionError.class, () -> actions.verifyColumnsVisible(List.of("Name", "Phone")));
+        AgGridColumns columns = agGrid(AG_GRID).columns();
+        columns.verifyVisible(List.of("Name", "Email"));
+        AssertionError e = expectThrows(AssertionError.class, () -> columns.verifyVisible(List.of("Name", "Phone")));
         assertTrue(e.getMessage().contains("1 of the 2 columns are not shown in the grid: [Phone]"), e.getMessage());
     }
 
     @Test
     public void resizesAColumnByDraggingItsHandle() {
-        AgGridActions actions = agGrid(AG_GRID).actions();
-        assertEquals(actions.columnWidth("Name"), 100.0);
-        double[] widths = actions.resizeColumn("Name", 40, null, null);
+        AgGridColumns columns = agGrid(AG_GRID).columns();
+        assertEquals(columns.width("Name"), 100.0);
+        double[] widths = columns.resize("Name", 40, null, null);
         assertEquals(widths[0], 100.0);
         assertEquals(widths[1], 140.0, 1.0);
-        AssertionError e = expectThrows(AssertionError.class, () -> actions.resizeColumn("Email", 40, null, null));
+        AssertionError e = expectThrows(AssertionError.class, () -> columns.resize("Email", 40, null, null));
         assertTrue(e.getMessage().contains("The column 'Email' of the grid has no resize handle: is it resizable?"),
                 e.getMessage());
     }
 
     @Test
     public void aColumnWithAMaxWidthOrMinWidthStopsThere() {
-        AgGridActions actions = agGrid(AG_GRID).actions();
-        assertEquals(actions.resizeColumn("Name", 200, null, 250.0)[1], 250.0, 1.0);
-        assertEquals(actions.verifyMaxWidth("Name", 250)[1], 250.0, 1.0);
-        assertEquals(actions.verifyMinWidth("Name", 60)[1], 60.0, 1.0);
+        AgGridColumns columns = agGrid(AG_GRID).columns();
+        assertEquals(columns.resize("Name", 200, null, 250.0)[1], 250.0, 1.0);
+        assertEquals(columns.verifyMaxWidth("Name", 250)[1], 250.0, 1.0);
+        assertEquals(columns.verifyMinWidth("Name", 60)[1], 60.0, 1.0);
         // a wrong limit: the column stops at 60, not 80
         page.setContent(AG_GRID);
-        AssertionError wrongLimit = expectThrows(AssertionError.class, () -> actions.verifyMinWidth("Name", 80));
+        AssertionError wrongLimit = expectThrows(AssertionError.class, () -> columns.verifyMinWidth("Name", 80));
         assertTrue(wrongLimit.getMessage().contains("should be 80 px wide (100 px resized by -70, kept within minWidth"
                 + " 80 px), but is 60 px: is the limit right?"), wrongLimit.getMessage());
         // without the limit only the direction is checked: stopped at 250, it is still wider, so it passes
         page.setContent(AG_GRID);
-        double[] stopped = actions.resizeColumn("Name", 200, null, null);
+        double[] stopped = columns.resize("Name", 200, null, null);
         assertEquals(stopped[0], 100.0);
         assertEquals(stopped[1], 250.0, 1.0);
         // but a column already at its maxWidth cannot get wider
-        AssertionError atMax = expectThrows(AssertionError.class, () -> actions.resizeColumn("Name", 20, null, null));
+        AssertionError atMax = expectThrows(AssertionError.class, () -> columns.resize("Name", 20, null, null));
         assertTrue(atMax.getMessage().contains("should be wider than 250 px after resizing it by 20 px, but is 250 px:"
                 + " is it already at its maxWidth"), atMax.getMessage());
         IllegalArgumentException zero = expectThrows(IllegalArgumentException.class,
-                () -> actions.resizeColumn("Name", 0, null, null));
+                () -> columns.resize("Name", 0, null, null));
         assertTrue(zero.getMessage().contains("0 leaves it as it is"), zero.getMessage());
     }
 
     @Test
     public void aResizeWithoutLimitsChecksOnlyTheDirection() {
-        AgGridActions actions = agGrid(AG_GRID).actions();
-        assertEquals(actions.resizeColumn("Name", -30, null, null)[1], 70.0, 1.0);
+        AgGridColumns columns = agGrid(AG_GRID).columns();
+        assertEquals(columns.resize("Name", -30, null, null)[1], 70.0, 1.0);
         // 70 - 30 stops at the minWidth 60: still narrower than 70, so it passes
-        assertEquals(actions.resizeColumn("Name", -30, null, null)[1], 60.0, 1.0);
-        AssertionError atMin = expectThrows(AssertionError.class, () -> actions.resizeColumn("Name", -10, null, null));
+        assertEquals(columns.resize("Name", -30, null, null)[1], 60.0, 1.0);
+        AssertionError atMin = expectThrows(AssertionError.class, () -> columns.resize("Name", -10, null, null));
         assertTrue(atMin.getMessage().contains("should be narrower than 60 px after resizing it by -10 px, but is 60 px:"
                 + " is it already at its minWidth"), atMin.getMessage());
     }
 
     @Test
     public void resizesSeveralColumnsAndNamesEveryOneThatFailed() {
-        AgGridActions actions = agGrid(AG_GRID).actions();
-        Map<String, double[]> widths = actions.resizeColumns(Map.of("Name", 40));
+        AgGridColumns columns = agGrid(AG_GRID).columns();
+        Map<String, double[]> widths = columns.resize(Map.of("Name", 40));
         assertEquals(widths.get("Name")[0], 100.0);
         assertEquals(widths.get("Name")[1], 140.0, 1.0);
         Map<String, Integer> three = new LinkedHashMap<>();
         three.put("Name", -10);
         three.put("Email", 40);
         three.put("Phone", 10);
-        AssertionError e = expectThrows(AssertionError.class, () -> actions.resizeColumns(three));
+        AssertionError e = expectThrows(AssertionError.class, () -> columns.resize(three));
         assertTrue(e.getMessage().startsWith("2 of the 3 columns of the grid were not resized:\n- The column 'Email' of"
                 + " the grid has no resize handle"), e.getMessage());
         // the column that could be resized still was
-        assertEquals(actions.columnWidth("Name"), 130.0, 1.0);
+        assertEquals(columns.width("Name"), 130.0, 1.0);
     }
 
     @Test
     public void sortsEachKindOfColumnBothWaysReadInRowIndexOrder() {
         AgGrid grid = agGrid(SORTABLE_GRID);
-        grid.actions().verifySorting(List.of("Id", "Created", "Name", "Code"));
-        grid.actions().sortColumn("Code", Direction.ASC, null, null);
+        grid.sorting().verify(List.of("Id", "Created", "Name", "Code"));
+        grid.sorting().sort("Code", Direction.ASC, null, null);
         // the row elements never moved: the order comes from row-index
         assertEquals(grid.columnValues("Code"), List.of("A1:3", "A1:21", "C3:55", "C10:1"));
-        grid.actions().verifySorting(kinds("Id", Kind.NUMBER, "Created", Kind.DATE, "Name", Kind.TEXT,
+        grid.sorting().verify(kinds("Id", Kind.NUMBER, "Created", Kind.DATE, "Name", Kind.TEXT,
                 "Code", Kind.NATURAL), null);
-        grid.actions().sortColumn("Code", Direction.DESC, null, null);
-        grid.actions().verifySorted("Code", Direction.DESC, null, null);
+        grid.sorting().sort("Code", Direction.DESC, null, null);
+        grid.sorting().verifySorted("Code", Direction.DESC, null, null);
         assertEquals(grid.columnValues("Code"), List.of("C10:1", "C3:55", "A1:21", "A1:3"));
     }
 
     @Test
     public void aWrongKindOrAnUnsortedColumnFailsNamingTheValues() {
-        AgGridActions actions = agGrid(SORTABLE_GRID).actions();
-        actions.sortColumn("Code", Direction.ASC, null, null);
+        AgGridSorting sorting = agGrid(SORTABLE_GRID).sorting();
+        sorting.sort("Code", Direction.ASC, null, null);
         // as plain text, A1:21 comes before A1:3 ("2" before "3")
         AssertionError asText = expectThrows(AssertionError.class,
-                () -> actions.verifySorted("Code", Direction.ASC, Kind.TEXT, null));
+                () -> sorting.verifySorted("Code", Direction.ASC, Kind.TEXT, null));
         assertEquals(asText.getMessage(), "the column 'Code' of the grid is not sorted ascending (as texts): value 1"
                 + " \"A1:3\" comes before \"A1:21\"\n"
                 + "Every value shown, top to bottom:\n"
@@ -431,38 +431,38 @@ public class AgGridActionsTest {
                 + "  3. \"C3:55\"\n"
                 + "  4. \"C10:1\"");
         AssertionError unsorted = expectThrows(AssertionError.class,
-                () -> actions.verifySorted("Name", Direction.ASC, null, null));
+                () -> sorting.verifySorted("Name", Direction.ASC, null, null));
         assertTrue(unsorted.getMessage().contains("is not sorted ascending"), unsorted.getMessage());
-        actions.sortColumn("Code", Direction.DESC, null, null);
+        sorting.sort("Code", Direction.DESC, null, null);
         AssertionError listed = expectThrows(AssertionError.class,
-                () -> actions.verifySorting(kinds("Code", Kind.TEXT), null));
+                () -> sorting.verify(kinds("Code", Kind.TEXT), null));
         assertTrue(listed.getMessage().matches("(?s).*- Code ascending: [^\n]+\n  Every value shown, top to bottom:\n"
                 + "    1\\. \"A1:3\"   <- out of order\n.*"), listed.getMessage());
         AssertionError notADate = expectThrows(AssertionError.class,
-                () -> actions.verifySorting(kinds("Id", Kind.DATE), null));
+                () -> sorting.verify(kinds("Id", Kind.DATE), null));
         assertTrue(notADate.getMessage().matches("(?s)Sorting failed in 2 of 2 checks of the grid:\n- Id ascending: .*"
                 + "is not a date.*\n- Id descending: .*"), notADate.getMessage());
     }
 
     @Test
     public void clicksAColumnsFilterButton() {
-        AgGridActions actions = agGrid(AG_GRID).actions();
-        actions.filterButton("Name").click();
+        AgGridFilters filters = agGrid(AG_GRID).filters();
+        filters.button("Name").click();
         assertThat(page.locator("[col-id='name'] .ag-header-cell-filter-button")).hasAttribute("data-clicked", "yes");
-        assertThat(actions.filterButton("Email")).isVisible();
+        assertThat(filters.button("Email")).isVisible();
     }
 
     @Test
     public void filtersEachColumnByAValueChecksItAndClearsTheFilter() {
         AgGrid grid = agGrid(FILTER_GRID);
-        grid.actions().verifyFilters(map("Time", "21:01", "Count", "251"));
+        grid.filters().verify(map("Time", "21:01", "Count", "251"));
         assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
         assertThat(page.locator(".ag-filter")).isHidden();
 
         // a value with no checkbox, and a filter that does not filter: both named, once
         page.evaluate("() => { window.broken = true; }");
         AssertionError e = expectThrows(AssertionError.class,
-                () -> grid.actions().verifyFilters(map("Time", "23:59", "Count", "251")));
+                () -> grid.filters().verify(map("Time", "23:59", "Count", "251")));
         assertEquals(e.getMessage(), "Filtering failed in 2 of 2 columns of the grid:\n"
                 + "- Time = \"23:59\": the filter of the column 'Time' of the grid has no value '23:59'; it shows:"
                 + " \"21:01\", \"09:15\"\n"
@@ -474,27 +474,27 @@ public class AgGridActionsTest {
     @Test
     public void aFilterWithSelectAllIsUntickedFirstThenAllTickedAgain() {
         AgGrid grid = agGrid(SELECT_ALL_GRID);
-        grid.actions().verifyFilters(map("Time", "21:01", "Count", "251"));
+        grid.filters().verify(map("Time", "21:01", "Count", "251"));
         assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
 
         // part ticked when the check starts, and a value the list shows only when searched for
-        grid.actions().filterButton("Time").click();
+        grid.filters().button("Time").click();
         assertThat(page.getByRole(AriaRole.CHECKBOX, new Page.GetByRoleOptions().setName("09:15").setExact(true))).isHidden();
         page.getByRole(AriaRole.CHECKBOX, new Page.GetByRoleOptions().setName("21:01").setExact(true)).click();
         page.keyboard().press("Escape");
         assertEquals(grid.columnValues("Name"), List.of("Alan"));
-        grid.actions().verifyFilter("Time", "09:15");
+        grid.filters().verify("Time", "09:15");
         // the search box emptied, every value ticked again
-        grid.actions().filterButton("Time").click();
+        grid.filters().button("Time").click();
         assertThat(page.locator(".ag-mini-filter input")).hasValue("");
         page.keyboard().press("Escape");
         assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
 
         page.evaluate("() => { window.broken = true; }");
-        AssertionError missing = expectThrows(AssertionError.class, () -> grid.actions().verifyFilter("Time", "23:59"));
+        AssertionError missing = expectThrows(AssertionError.class, () -> grid.filters().verify("Time", "23:59"));
         assertTrue(missing.getMessage().contains("the filter of the column 'Time' of the grid has no value '23:59'"
                 + " after searching for it; it shows: \"(Select All)\""), missing.getMessage());
-        AssertionError notFiltered = expectThrows(AssertionError.class, () -> grid.actions().verifyFilter("Count", "300"));
+        AssertionError notFiltered = expectThrows(AssertionError.class, () -> grid.filters().verify("Count", "300"));
         assertTrue(notFiltered.getMessage().contains("the column 'Count' of the grid shows other values after filtering"
                 + " by \"300\": \"251\" (2 of 3 rows)"), notFiltered.getMessage());
     }
@@ -504,12 +504,12 @@ public class AgGridActionsTest {
         AgGrid grid = agGrid(SELECT_ALL_GRID);
         page.evaluate("() => document.body.insertAdjacentHTML('afterbegin',"
                 + " '<div class=\"ag-filter\"><label><input type=\"checkbox\">Stale</label></div>')");
-        grid.actions().verifyFilters(map("Time", "21:01", "Count", "251"));
+        grid.filters().verify(map("Time", "21:01", "Count", "251"));
         assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
 
         // the popup without the .ag-filter class: looked for on the whole window
         page.evaluate("() => document.querySelectorAll('.ag-filter').forEach(e => e.classList.replace('ag-filter', 'ag-menu'))");
-        grid.actions().verifyFilter("Time", "09:15");
+        grid.filters().verify("Time", "09:15");
         assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
     }
 
@@ -517,14 +517,14 @@ public class AgGridActionsTest {
     public void aTreeListFilterHasTreeItemsFoundByTheirTextTickedByAClick() {
         AgGrid grid = agGrid(TREE_GRID);
         assertThat(page.getByRole(AriaRole.CHECKBOX)).hasCount(0);
-        grid.actions().verifyFilters(map("Time", "09:15", "Count", "251"));
+        grid.filters().verify(map("Time", "09:15", "Count", "251"));
         assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
-        grid.actions().filterButton("Time").click();
+        grid.filters().button("Time").click();
         assertThat(page.getByRole(AriaRole.TREEITEM, new Page.GetByRoleOptions().setName("(Select All)")))
                 .hasAttribute("aria-checked", "true");
         page.keyboard().press("Escape");
         // a missing value: the filter's values named by their text, without "Filter Value"
-        AssertionError missing = expectThrows(AssertionError.class, () -> grid.actions().verifyFilter("Time", "23:59"));
+        AssertionError missing = expectThrows(AssertionError.class, () -> grid.filters().verify("Time", "23:59"));
         assertTrue(missing.getMessage().contains("the filter of the column 'Time' of the grid has no value '23:59'"
                 + " after searching for it; it shows: \"(Select All)\""), missing.getMessage());
     }
@@ -532,10 +532,10 @@ public class AgGridActionsTest {
     @Test
     public void aTreeListFilterAsAgGridHasTheCheckboxInsideEachTreeItemClicked() {
         AgGrid grid = agGrid(TREE_CHECKBOX_GRID);
-        grid.actions().verifyFilters(map("Time", "09:15", "Count", "251"));
+        grid.filters().verify(map("Time", "09:15", "Count", "251"));
         assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
         // put back: (Select All) ticked again
-        grid.actions().filterButton("Time").click();
+        grid.filters().button("Time").click();
         assertThat(page.getByRole(AriaRole.TREEITEM, new Page.GetByRoleOptions().setName("(Select All) Filter Value"))
                 .getByLabel("Press SPACE to toggle")).isChecked();
         page.keyboard().press("Escape");
@@ -545,12 +545,12 @@ public class AgGridActionsTest {
     public void aDateTreeListFilterTicksAYearEachCellHoldsTheYear() {
         AgGrid grid = agGrid(DATE_TREE_GRID);
         // searched, 2024 is the only year listed: "(Select All)" shows ticked with it, and the cells are 22/03/2024
-        grid.actions().verifyFilter("Created", "2024");
-        grid.actions().verifyFilter("Created", "2023");
+        grid.filters().verify("Created", "2024");
+        grid.filters().verify("Created", "2023");
         assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
         // a value is still a whole word: 202 is in no cell as one
         AssertionError partOfAWord = expectThrows(AssertionError.class,
-                () -> grid.actions().verifyFilter("Created", "202"));
+                () -> grid.filters().verify("Created", "202"));
         assertTrue(partOfAWord.getMessage().contains("has no value '202'"), partOfAWord.getMessage());
     }
 }

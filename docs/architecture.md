@@ -89,7 +89,7 @@ flowchart TB
 | Data helpers | `UniqueData` | unique test data |
 | API | `api.ApiFactory`, `apis.*` | `ApiFactory` creates each API class once; API classes call their service with REST Assured |
 | Pages | `pages.*` | Page objects, one folder per app module (`femodule`, `sample`), and `shared` for what every page uses (`CommonActions`, `SharedElements`, `WindowNavigator`) |
-| UI | `ui.*` | Grid helpers (`AgGrid`, `AgGridActions`, `SortOrder`), `PageElements`, `LocatorRepository`, `BrowserWindow` |
+| UI | `ui.*` | Grid helpers (`AgGrid`, `AgGridColumns`, `AgGridFilters`, `AgGridSorting`, `SortOrder`), `PageElements`, `LocatorRepository`, `BrowserWindow` |
 | Healing | `healing.*` | Fingerprint capture, similarity scoring and replacement of broken selectors |
 | Config | `com.agenticqa.config.Config` | Loads `common.properties` + `<env>.properties` (src/test/resources) once per JVM; static getters (`Config.getBaseUrl()`, `Config.get(key)`) |
 | Reporting | `reporting.RunSummaryPlugin` | Cucumber event listener that writes `run-summary.html` and `.json` |

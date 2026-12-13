@@ -109,9 +109,19 @@ public final class AgGrid {
         return page;
     }
 
-    /** The checks on this grid's columns ({@link AgGridActions}): shown, resized, sorted, filtered. */
-    public AgGridActions actions() {
-        return new AgGridActions(this);
+    /** This grid's columns: shown, width, resize, min/max width ({@link AgGridColumns}). */
+    public AgGridColumns columns() {
+        return new AgGridColumns(this);
+    }
+
+    /** This grid's header filters ({@link AgGridFilters}). */
+    public AgGridFilters filters() {
+        return new AgGridFilters(this);
+    }
+
+    /** This grid's sorting ({@link AgGridSorting}). */
+    public AgGridSorting sorting() {
+        return new AgGridSorting(this);
     }
 
     /** A column's header cell inside this grid, by its exact text (not waited for). */

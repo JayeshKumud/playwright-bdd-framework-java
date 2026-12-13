@@ -71,7 +71,7 @@ agentic-qa-java/
     │   │   ├── femodule/                HomePage, PricePage, UniquePage, LoginPage
     │   │   ├── sample/                  CustomersPage (the sample app)
     │   │   └── shared/                  CommonActions, GenericPage, SharedElements, WindowNavigator
-    │   ├── ui/                          AgGrid, AgGridActions, SortOrder, PageElements, LocatorRepository, BrowserWindow
+    │   ├── ui/                          AgGrid, AgGridColumns/Filters/Sorting, SortOrder, PageElements, LocatorRepository, BrowserWindow
     │   └── healing/                     HealingPage, HealingLocator, Healer, HealingScorer, Fingerprint(Store), HealEvent
     ├── main/resources/
     │   └── locators/                    grid.json: the data grid's locators (page objects keep theirs in Java)

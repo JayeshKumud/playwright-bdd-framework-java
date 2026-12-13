@@ -1,7 +1,6 @@
 package com.agenticqa.steps.aggrid;
 
 import com.agenticqa.core.TestSession;
-import com.agenticqa.library.ui.aggrid.AgGridActions;
 import com.agenticqa.library.ui.aggrid.AgGrid;
 import com.agenticqa.library.ui.aggrid.SortOrder;
 import com.agenticqa.library.ui.aggrid.SortOrder.DateOrder;
@@ -187,18 +186,18 @@ public class AgGridSteps {
         agGrid().elements(match, elementType, targetHeader).first().click();
     }
 
-    // ------------------------------------------------------------------------------------- columns (AgGridActions)
+    // ------------------------------------------------------------------------------------- columns (AgGridColumns)
 
     /** Checks every column of the table is shown; fails once, naming all missing ones. */
     @Then("Verify grid columns are shown")
     public void columnsShown(List<String> headers) {
-        actions().verifyColumnsVisible(headers);
+        agGrid().waitUntilLoaded().columns().verifyVisible(headers);
     }
 
     /** Resizes a column by that many pixels (negative narrows) and checks it is then wider (or narrower). */
     @When("I resize the grid column {string} by {int} pixels")
     public void resizeColumn(String header, int by) {
-        actions().resizeColumn(header, by, null, null);
+        agGrid().waitUntilLoaded().columns().resize(header, by, null, null);
     }
 
     /**
@@ -214,31 +213,31 @@ public class AgGridSteps {
      */
     @When("I resize the grid columns by pixels")
     public void resizeColumns(List<List<String>> table) {
-        actions().resizeColumns(headersWithPixels(table));
+        agGrid().waitUntilLoaded().columns().resize(headersWithPixels(table));
     }
 
     /** Resizes a column with a maxWidth: the width must be before + by, never more than the maximum. */
     @When("I resize the grid column {string} by {int} pixels, up to {int} pixels wide")
     public void resizeColumnUpTo(String header, int by, int maxWidth) {
-        actions().resizeColumn(header, by, null, (double) maxWidth);
+        agGrid().waitUntilLoaded().columns().resize(header, by, null, (double) maxWidth);
     }
 
     /** Drags the column past its maximum and checks it stops there. */
     @Then("Verify grid column {string} cannot be wider than {int} pixels")
     public void cannotBeWider(String header, int maxWidth) {
-        actions().verifyMaxWidth(header, maxWidth);
+        agGrid().waitUntilLoaded().columns().verifyMaxWidth(header, maxWidth);
     }
 
     /** Drags the column past its minimum and checks it stops there. */
     @Then("Verify grid column {string} cannot be narrower than {int} pixels")
     public void cannotBeNarrower(String header, int minWidth) {
-        actions().verifyMinWidth(header, minWidth);
+        agGrid().waitUntilLoaded().columns().verifyMinWidth(header, minWidth);
     }
 
     /** Clicks a column's filter button. */
     @When("I click the filter button of grid column {string}")
     public void clickFilterButton(String header) {
-        actions().filterButton(header).click();
+        agGrid().waitUntilLoaded().filters().button(header).click();
     }
 
     /**
@@ -259,7 +258,7 @@ public class AgGridSteps {
             throw new IllegalArgumentException("Give a value to filter by under each header, in a second row; none under: "
                     + String.join(", ", missing));
         }
-        actions().verifyFilters(columns);
+        agGrid().waitUntilLoaded().filters().verify(columns);
     }
 
     /**
@@ -277,7 +276,7 @@ public class AgGridSteps {
             columns.put(headers.get(i), SortOrder.kind(parts[0]));
             if (parts.length > 1) order = parts[1].equalsIgnoreCase("MDY") ? DateOrder.MDY : DateOrder.DMY;
         }
-        actions().verifySorting(columns, order);
+        agGrid().waitUntilLoaded().sorting().verify(columns, order);
     }
 
     /**
@@ -310,8 +309,4 @@ public class AgGridSteps {
         return columns;
     }
 
-    /** The current window's grid, loaded, and what a test does to it. */
-    private AgGridActions actions() {
-        return agGrid().waitUntilLoaded().actions();
-    }
 }

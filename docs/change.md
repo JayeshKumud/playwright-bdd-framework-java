@@ -153,12 +153,12 @@ delegates.
 
 ### Phase 4: One grid library (weeks 5 and 6)
 
-Goal: every grid is handled by `AgGrid` and `AgGridActions`, reached through `agGrid()`.
+Goal: every grid is handled by `AgGrid` (with its `columns()`, `filters()` and `sorting()`), reached through `agGrid()`.
 
 1. Add `ag-grid.json` (or constants) with AG Grid's selectors: root, header cell, row, cell, loading overlay, filter and
    resize parts.
 2. Add `AgGrid(Page)`: `waitUntilLoaded`, `rows(match)`, `cells(match, header)`, `values`, `columnValues`,
-   `contains`, `elements`. Add `AgGridActions` for sort, filter, resize and visible columns. Unit-test both against one
+   `contains`, `elements`. Add `AgGridColumns`, `AgGridFilters` and `AgGridSorting` for visible columns, resize, filter and sort. Unit-test both against one
    real page first.
 3. Add default `agGrid()`, `agGrid(column)` and `agGridIn(container)` on `PageComponent`, and a per-window grid choice in the
    session for windows with two grids.
@@ -238,7 +238,7 @@ The migration is finished when every box below is ticked.
 - [ ] Every page object implements `PageComponent` and is created through the factory, once per scenario
 - [ ] Every window switch goes through `WindowNavigator`
 - [ ] Help, shortcuts, log out, text buttons, dropdown button and `ul > li` options exist only in `SharedElements`
-- [ ] Every grid read, sort and filter goes through `AgGrid` or `AgGridActions`; legacy grid classes are deleted
+- [ ] Every grid read, sort and filter goes through `AgGrid` and its columns, filters and sorting; legacy grid classes are deleted
 - [ ] The `grid.impl` switch and all deprecated delegates are removed
 - [ ] The suite passes in parallel, if it is run in parallel
 - [ ] The team guide is written and reviewed: shared elements, `agGrid()`, adding a window, when to share a locator
