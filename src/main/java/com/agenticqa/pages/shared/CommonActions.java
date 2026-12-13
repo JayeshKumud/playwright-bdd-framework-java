@@ -10,6 +10,8 @@ import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.options.WaitForSelectorState;
 import org.testng.Assert;
 
+import static com.agenticqa.healing.HealingAssertions.assertThat;
+
 /** Buttons that are the same on every page (help, shortcuts, log out) and clear TestNG checks for any window. */
 public final class CommonActions {
 
@@ -20,6 +22,20 @@ public final class CommonActions {
         Page help = HealingPage.plain(page).waitForPopup(() -> new SharedElements(page, healer).helpButton.click());
         help.waitForLoadState();
         return help;
+    }
+
+    /**
+     * Opens help from the given window, checks the help page's h1 (waiting up to the assertion timeout until it shows
+     * {@code expectedHeader}, for example "Price - Help Guide") and closes the help page, pass or fail. The given
+     * window is left as it was.
+     */
+    public static void verifyHelpPage(Page page, Healer healer, String expectedHeader) {
+        Page help = openHelp(page, healer);
+        try {
+            assertThat(help.locator("h1").first()).hasText(expectedHeader);
+        } finally {
+            help.close();
+        }
     }
 
     /** Clicks the keyboard shortcuts button in the given window. */

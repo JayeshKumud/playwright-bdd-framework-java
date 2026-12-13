@@ -177,7 +177,7 @@ Every page object reaches the shared elements through one method, `shared()`, bo
 | `SharedElements` | The single definition: `public final Locator` fields set in the constructor, plus methods for elements found by text (`dropdownOption`, `textButton`, `filterDropdownInput`) and `waitUntilReady()` |
 | `HealingPage.of(page, healer, this)` | Called in the `SharedElements` constructor; the owner is `SharedElements`, so each element's key (for example `SharedElements.helpButton`) is the same from every page |
 | `PageComponent` default methods | Shared actions: `selectDropdownOption`, `clickFilterDropdown`, `filterDropdownValue` |
-| [`CommonActions`](../src/main/java/com/agenticqa/pages/shared/CommonActions.java) | Static helpers for any window: `openHelp`, `openKeyboardShortcuts`, `logout`, `assertVisible` |
+| [`CommonActions`](../src/main/java/com/agenticqa/pages/shared/CommonActions.java) | Static helpers for any window: `openHelp`, `verifyHelpPage` (open, check the h1, close), `openKeyboardShortcuts`, `logout`, `assertVisible` |
 | `locators/common.json` | Same idea for JSON locators: `LocatorRepository.get` looks in the page's file, then falls back to `common.json` |
 
 A page object's own fields stay in the page object. Only elements whose properties match across pages move to

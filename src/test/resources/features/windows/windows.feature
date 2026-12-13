@@ -8,8 +8,9 @@ Feature: Moving between windows
   Scenario: Move from the home page to Price and Customer
     When I open the Price Booking window
     And I open the filter on the Price window
-    And I open help
+    And Verify help guide opens for "Price"
     And I open the Customer window
+    And Verify help guide opens for "Customer"
     And I open the keyboard shortcuts
     And I go back to the "Price Booking" window
     Then Verify Price window is displayed
