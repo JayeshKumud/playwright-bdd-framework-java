@@ -104,9 +104,9 @@ public class AgGridTwoGridsTest {
     }
 
     @Test
-    public void dashCellsAndAHeaderlessFirstColumn() {
+    public void emptyCellsInTheTableMatchEmptyGridCells() {
         Page items = browser.newPage();
-        try {   // no header text for Item; the grid shows "-" for no value, and the table passes "-" too
+        try {   // no header text for Item; Item B has two rows, each with an empty cell: "-" (how the grid shows it) or ''
             items.setContent("""
                     <div class="ag-root-wrapper">
                       <div class="ag-header">
@@ -120,33 +120,41 @@ public class AgGridTwoGridsTest {
                         <div class="ag-row" row-index="1"><div class="ag-cell" col-id="item">Item B</div>
                           <div class="ag-cell" col-id="h1">20</div><div class="ag-cell" col-id="h2">-</div></div>
                         <div class="ag-row" row-index="2"><div class="ag-cell" col-id="item">Item B</div>
-                          <div class="ag-cell" col-id="h1">-</div><div class="ag-cell" col-id="h2">200</div></div>
+                          <div class="ag-cell" col-id="h1"></div><div class="ag-cell" col-id="h2">200</div></div>
                       </div>
                     </div>""");
             AgGrid grid = new AgGrid(items, healer).waitUntilLoaded();
-            // |        | Header 1 | Header 2 |   the top-left cell is empty: Cucumber gives it as a null key
+            // |        | Header 1 | Header 2 |   as Cucumber gives it: the empty cells are null
             // | Item A | 100      | 20       |
-            // | Item B | 20       | -        |
-            // | Item B | -        | 200      |
-            grid.verifyRow(line(null, "Item A", "100", "20"));
-            grid.verifyRow(line(null, "Item B", "20", "-"));
-            grid.verifyRow(line(null, "Item B", "-", "200"));
-            grid.verifyRow(line("", "Item B", "20", "-"));   // a blank (not null) top-left cell is the same
+            // | Item B | 20       |          |
+            // | Item B |          | 200      |
+            grid.verifyRow(line("Item A", "100", "20"));
+            grid.verifyRow(line("Item B", "20", null));
+            grid.verifyRow(line("Item B", null, "200"));
 
-            AssertionError wrong = expectThrows(AssertionError.class,
-                    () -> grid.verifyRow(line(null, "Item A", "20", "-")));   // that row is Item B's
+            AssertionError wrong = expectThrows(AssertionError.class, () -> grid.verifyRow(line("Item A", "20", null)));
             assertTrue(wrong.getMessage().contains("'Item A' in the row of "), wrong.getMessage());
-            expectThrows(AssertionError.class, () -> grid.verifyRow(line(null, "Item A", "100", "-")));   // shows 20
-            expectThrows(AssertionError.class, () -> grid.verifyRow(line(null, "Item B", "20", "5")));    // shows -
+            // a blank table cell means the grid cell must be empty: Item A's Header 2 shows 20, so this fails
+            expectThrows(AssertionError.class, () -> grid.verifyRow(line("Item A", "100", null)));
+            // a value in the table means the grid cell cannot be empty: Item B's Header 2 shows "-"
+            expectThrows(AssertionError.class, () -> grid.verifyRow(line("Item B", "20", "5")));
+
+            // a named first column with an empty cell: the row whose Header 1 is empty ("") must show 200 in Header 2
+            Map<String, String> emptyKey = new LinkedHashMap<>();
+            emptyKey.put("Header 1", null);
+            emptyKey.put("Header 2", "200");
+            grid.verifyRow(emptyKey);
+            // no header and no name: the row showing Header 1 = 20 is enough
+            grid.verifyRow(line(null, "20", null));
         } finally {
             items.close();
         }
     }
 
-    /** A table line: the top-left header ({@code null} or "" for an empty cell), then Item, Header 1, Header 2. */
-    private static Map<String, String> line(String firstHeader, String item, String header1, String header2) {
+    /** A table line with an empty top-left cell: Item, Header 1, Header 2 (null for an empty cell). */
+    private static Map<String, String> line(String item, String header1, String header2) {
         Map<String, String> line = new LinkedHashMap<>();
-        line.put(firstHeader, item);
+        line.put(null, item);
         line.put("Header 1", header1);
         line.put("Header 2", header2);
         return line;

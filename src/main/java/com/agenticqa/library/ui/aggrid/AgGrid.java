@@ -254,7 +254,8 @@ public final class AgGrid {
     public AgGrid verifyRow(Map<String, String> row) {
         Map.Entry<String, String> key = row.entrySet().iterator().next();
         if (key.getKey() == null || key.getKey().isBlank()) return verifyRowWhoseKeyColumnHasNoHeader(row);
-        Map<String, String> match = Map.of(key.getKey(), key.getValue());
+        // an empty table cell (null) is "": the row whose key column is empty
+        Map<String, String> match = Map.of(key.getKey(), key.getValue() == null ? "" : key.getValue());
         row.forEach((header, expected) -> {
             if (!key.getKey().equals(header)) verifyValue(match, header, expected);
         });
@@ -290,8 +291,9 @@ public final class AgGrid {
         Iterator<Map.Entry<String, String>> entries = row.entrySet().iterator();
         String key = entries.next().getValue();
         Map<String, String> values = new LinkedHashMap<>();
-        entries.forEachRemaining(cell -> values.put(cell.getKey(), cell.getValue()));
+        entries.forEachRemaining(cell -> values.put(cell.getKey(), cell.getValue() == null ? "" : cell.getValue()));
         Locator found = rows(values);   // fails if no row shows all of them
+        if (key == null || key.isBlank()) return this;   // no name to look for: the row showing the values is enough
         UiAssertions.assertVisible(found.getByText(key, new Locator.GetByTextOptions().setExact(true)).first(),
                 "'" + key + "' in the row of " + name() + " where " + values);
         return this;
@@ -320,14 +322,30 @@ public final class AgGrid {
     /** A number as grids show it: optional sign, digits (thousands may be grouped with commas), optional decimals. */
     private static final Pattern NUMBER = Pattern.compile("[+-]?(\\d{1,3}(,\\d{3})+|\\d+)?(\\.\\d+)?");
 
-    /** True if a cell value equals the expected one, whitespace collapsed and numbers by value ("70" = "70.00"). */
+    /**
+     * True if a cell value equals the expected one, whitespace collapsed and numbers by value ("70" = "70.00"). An
+     * empty expected value (null or blank: an empty Cucumber table cell) matches only an empty cell: '', spaces, or
+     * {@link #EMPTY_CELL} ("-", how the grid shows no value); a cell showing anything else does not match.
+     */
     public static boolean sameValue(String actual, String expected) {
-        String a = actual == null ? "" : actual.replaceAll("\\s+", " ").trim();
-        String e = expected == null ? "" : expected.replaceAll("\\s+", " ").trim();
+        String a = normalized(actual);
+        String e = normalized(expected);
         if (a.equals(e)) return true;
         BigDecimal aNumber = number(a);
         BigDecimal eNumber = number(e);
         return aNumber != null && eNumber != null && aNumber.compareTo(eNumber) == 0;
+    }
+
+    /** What the grid shows in a cell with no value; compared as "" (empty). */
+    public static final String EMPTY_CELL = "-";
+
+    /**
+     * A value as compared: null as "", runs of spaces as one, trimmed, and {@link #EMPTY_CELL} as "". Keep in step with
+     * {@code norm} in {@link #MATCHING_CELLS}, which does the same in the browser.
+     */
+    private static String normalized(String value) {
+        String text = value == null ? "" : value.replaceAll("\\s+", " ").trim();
+        return text.equals(EMPTY_CELL) ? "" : text;
     }
 
     /** The number a text shows, or null if it is not a number. */
@@ -376,7 +394,7 @@ public final class AgGrid {
      * JavaScript (cells, want): [row-index, col-id] of each cell whose text or field value is {@code want}, as sameValue.
      */
     private static final String MATCHING_CELLS = "(cells, want) => {" + FIELDS + """
-              const norm = s => (s ?? '').replace(/\\s+/g, ' ').trim();
+              const norm = s => { const t = (s ?? '').replace(/\\s+/g, ' ').trim(); return t === '-' ? '' : t; };   // '-' = EMPTY_CELL
               const NUMBER = /^[+-]?(\\d{1,3}(,\\d{3})+|\\d+)?(\\.\\d+)?$/;
               const number = s => NUMBER.test(s) && /\\d/.test(s) ? Number(s.replace(/,/g, '')) : null;
               const target = norm(want);
