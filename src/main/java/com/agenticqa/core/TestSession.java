@@ -197,7 +197,7 @@ public class TestSession {
         int height = Config.getViewportHeight();
         Browser.NewContextOptions options = new Browser.NewContextOptions()
                 .setBaseURL(Config.getBaseUrl())
-                .setIgnoreHTTPSErrors(Config.isIgnoreHttpsErrors());
+                .setIgnoreHTTPSErrors(BrowserPool.ignoresHttpsErrors()); // also when Edge was replaced (CI)
         if (!Config.getPermissions().isEmpty()) {
             options.setPermissions(Config.getPermissions()); // no Allow/Block prompt, also in new windows
         }

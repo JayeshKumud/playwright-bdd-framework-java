@@ -28,8 +28,8 @@ public final class BrowserPool {
     /** Utility class, not instantiable. */
     private BrowserPool() {}
 
-    /** The Playwright instance and browser of one thread. */
-    private record Worker(Playwright playwright, Browser browser) {}
+    /** The Playwright instance and browser of one thread; edgeReplaced if Edge was missing and Chromium runs instead. */
+    private record Worker(Playwright playwright, Browser browser, boolean edgeReplaced) {}
 
     /** The calling thread's browser, launched on first use. */
     public static Browser browser() {
@@ -40,6 +40,21 @@ public final class BrowserPool {
         WORKER.set(worker);
         ALL.add(worker);
         return worker.browser();
+    }
+
+    /**
+     * True if ui.ignoreHttpsErrors is on, or if this thread asked for Edge but got bundled Chromium (a CI agent
+     * without Edge): that Chromium does not trust the company certificate authority that Edge on Windows trusts,
+     * so internal sites would fail with net::ERR_CERT_AUTHORITY_INVALID.
+     */
+    public static boolean ignoresHttpsErrors() {
+        Worker worker = WORKER.get();
+        return ignoresHttpsErrors(Config.isIgnoreHttpsErrors(), worker != null && worker.edgeReplaced());
+    }
+
+    /** True if ignoring is configured or Edge was replaced by bundled Chromium. */
+    public static boolean ignoresHttpsErrors(boolean configured, boolean edgeReplaced) {
+        return configured || edgeReplaced;
     }
 
     /** True if ui.maximize is on and the run is headed (a headless browser has no window to maximize). */
@@ -73,8 +88,10 @@ public final class BrowserPool {
             launch.setArgs(args);
         }
         Browser browser = name.equals("edge") ? launchEdge(type, launch) : type.launch(launch);
-        System.out.printf("[BROWSER] %s launched for thread %s%n", name, Thread.currentThread().getName());
-        return new Worker(playwright, browser);
+        boolean edgeReplaced = name.equals("edge") && launch.channel == null; // launchEdge cleared the channel
+        System.out.printf("[BROWSER] %s launched for thread %s%n",
+                edgeReplaced ? "chromium (in place of edge)" : name, Thread.currentThread().getName());
+        return new Worker(playwright, browser, edgeReplaced);
     }
 
     /**

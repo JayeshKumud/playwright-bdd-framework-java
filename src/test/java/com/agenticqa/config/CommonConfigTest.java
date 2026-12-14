@@ -89,6 +89,13 @@ public class CommonConfigTest {
     }
 
     @Test
+    public void httpsErrorsAreIgnoredWhenConfiguredOrEdgeWasReplaced() {
+        assertFalse(BrowserPool.ignoresHttpsErrors(false, false), "real Edge or plain chromium: certificates checked");
+        assertTrue(BrowserPool.ignoresHttpsErrors(false, true), "Edge missing (CI): bundled Chromium ignores them");
+        assertTrue(BrowserPool.ignoresHttpsErrors(true, false), "ui.ignoreHttpsErrors=true");
+    }
+
+    @Test
     public void missingEdgeIsRecognised() {
         assertTrue(BrowserPool.isNotInstalled(new PlaywrightException(
                 "Chromium distribution 'msedge' is not found at /opt/microsoft/msedge/msedge")));
