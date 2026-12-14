@@ -4,6 +4,8 @@ import com.agenticqa.config.Config;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Playwright;
+import com.microsoft.playwright.PlaywrightException;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,6 +15,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * One browser per worker thread, reused by its scenarios (Playwright objects are not thread-safe); each scenario
  * gets its own context. A crashed browser is replaced; all are closed when the JVM exits.
  */
+@Slf4j
 public final class BrowserPool {
 
     private static final ThreadLocal<Worker> WORKER = new ThreadLocal<>();
@@ -64,14 +67,35 @@ public final class BrowserPool {
         BrowserType.LaunchOptions launch = new BrowserType.LaunchOptions()
                 .setHeadless(Config.isHeadless())
                 .setSlowMo(Config.getSlowMoMs());
-        if (name.equals("edge")) launch.setChannel("msedge"); // the installed Microsoft Edge, not a download
         if (name.equals("chromium") || name.equals("edge")) {
             List<String> args = new ArrayList<>(List.of("--disable-dev-shm-usage")); // needed inside containers
             if (maximized()) args.add("--start-maximized");
             launch.setArgs(args);
         }
+        Browser browser = name.equals("edge") ? launchEdge(type, launch) : type.launch(launch);
         System.out.printf("[BROWSER] %s launched for thread %s%n", name, Thread.currentThread().getName());
-        return new Worker(playwright, type.launch(launch));
+        return new Worker(playwright, browser);
+    }
+
+    /**
+     * The installed Microsoft Edge. Where Edge is not installed (a Linux CI agent, for example) this falls back to
+     * Playwright's bundled Chromium, the same engine, so ui.browser=edge works on every machine.
+     */
+    private static Browser launchEdge(BrowserType chromium, BrowserType.LaunchOptions launch) {
+        try {
+            return chromium.launch(launch.setChannel("msedge"));
+        } catch (PlaywrightException e) {
+            if (!isNotInstalled(e)) throw e;
+            log.warn("Microsoft Edge is not installed here, using Playwright's bundled Chromium instead: {}",
+                    e.getMessage().lines().findFirst().orElse(""));
+            return chromium.launch(launch.setChannel((String) null));
+        }
+    }
+
+    /** True if Playwright failed because the browser of the requested channel is not installed. */
+    public static boolean isNotInstalled(PlaywrightException e) {
+        String message = String.valueOf(e.getMessage());
+        return message.contains("is not found at") || message.contains("Executable doesn't exist");
     }
 
     private static void close(Worker worker) {

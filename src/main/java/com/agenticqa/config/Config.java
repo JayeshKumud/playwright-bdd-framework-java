@@ -185,7 +185,8 @@ public final class Config {
     public static String getBaseUrl()           { return get("ui.baseUrl"); }
     public static int getGuiOpenTimeoutMs()     { return getInt("gui.openTimeoutMs", 30000); }
     public static String getBrowser()           { return get("ui.browser", "chromium"); }
-    public static boolean isHeadless()          { return getBoolean("ui.headless", true); }
+    /** ui.headless, forced on where there is no screen to open a window on (a Linux CI agent, for example). */
+    public static boolean isHeadless()          { return getBoolean("ui.headless", true) || !hasDisplay(); }
     public static int getSlowMoMs()             { return getInt("ui.slowMoMs", 0); }
     public static int getViewportWidth()        { return getInt("ui.viewport.width", 1366); }
     public static int getViewportHeight()       { return getInt("ui.viewport.height", 768); }
@@ -206,6 +207,17 @@ public final class Config {
     /** True if ui.video is always, so the video of a passed scenario is kept too. */
     public static boolean keepsAllVideos() {
         return "always".equalsIgnoreCase(getVideo());
+    }
+
+    /** False on Linux without DISPLAY or WAYLAND_DISPLAY, where a headed browser cannot start. */
+    public static boolean hasDisplay() {
+        return hasDisplay(System.getProperty("os.name", ""), System.getenv("DISPLAY"), System.getenv("WAYLAND_DISPLAY"));
+    }
+
+    /** False on Linux when neither display variable is set; Windows and macOS always have a screen. */
+    public static boolean hasDisplay(String osName, String display, String waylandDisplay) {
+        if (!osName.toLowerCase().contains("linux")) return true;
+        return (display != null && !display.isBlank()) || (waylandDisplay != null && !waylandDisplay.isBlank());
     }
 
     // ------------------------------------------------------------------ execution

@@ -2,6 +2,7 @@ package com.agenticqa.config;
 
 import com.agenticqa.config.Config.Mode;
 import com.agenticqa.core.BrowserPool;
+import com.microsoft.playwright.PlaywrightException;
 import org.testng.annotations.Test;
 
 import java.util.List;
@@ -17,7 +18,7 @@ public class CommonConfigTest {
     public void environmentFileWinsOverCommon() {
         assertEquals(Config.getEnvironment(), "dev", "environment in common.properties");
         assertEquals(Config.getBaseUrl(), "http://127.0.0.1:8000", "from dev.properties");
-        assertFalse(Config.isHeadless(), "dev.properties overrides common.properties");
+        assertEquals(Config.get("ui.headless"), "false", "dev.properties overrides common.properties");
         assertEquals(Config.getBrowser(), "chromium", "from common.properties");
         assertEquals(Config.getNavigationMs(), 30000);
         assertTrue(Config.getCleanupFolders().contains("target/reports"));
@@ -75,5 +76,24 @@ public class CommonConfigTest {
     public void maximizeOnlyAppliesToHeadedRuns() {
         assertTrue(BrowserPool.maximized(true, false));
         assertFalse(BrowserPool.maximized(true, true), "headless keeps the viewport");
+    }
+
+    @Test
+    public void linuxWithoutDisplayHasNoScreen() {
+        assertTrue(Config.hasDisplay("Windows 11", null, null));
+        assertTrue(Config.hasDisplay("Mac OS X", null, null));
+        assertTrue(Config.hasDisplay("Linux", ":0", null));
+        assertTrue(Config.hasDisplay("Linux", null, "wayland-0"));
+        assertFalse(Config.hasDisplay("Linux", null, null), "CI agent: forced headless");
+        assertFalse(Config.hasDisplay("Linux", " ", ""));
+    }
+
+    @Test
+    public void missingEdgeIsRecognised() {
+        assertTrue(BrowserPool.isNotInstalled(new PlaywrightException(
+                "Chromium distribution 'msedge' is not found at /opt/microsoft/msedge/msedge")));
+        assertTrue(BrowserPool.isNotInstalled(new PlaywrightException(
+                "Executable doesn't exist at /home/u/.cache/ms-playwright/chromium-1/chrome")));
+        assertFalse(BrowserPool.isNotInstalled(new PlaywrightException("Target page, context or browser has been closed")));
     }
 }
