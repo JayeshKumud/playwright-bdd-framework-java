@@ -23,8 +23,9 @@ public final class BrowserWindow {
 
     private BrowserWindow() {}
 
-    /** Maximizes the page's window, like its maximize button. */
+    /** Maximizes the page's window, like its maximize button; nothing to do without a real chromium/edge window. */
     public static void maximize(Page page) {
+        if (!hasRealWindow()) return;
         frame(page);
         setWindowState(page, "maximized");
     }
@@ -34,7 +35,7 @@ public final class BrowserWindow {
      * if it was maximized; a page without a fixed size already follows its window.
      */
     public static void resize(Page page) {
-        if (page.viewportSize() == null) return;
+        if (!hasRealWindow() || page.viewportSize() == null) return;
         int[] frame = frame(page);
         int width = intOf(page, "() => outerWidth") - frame[0];
         int height = intOf(page, "() => outerHeight") - frame[1];
@@ -45,23 +46,36 @@ public final class BrowserWindow {
 
     /**
      * Gives the page's window the size width x height, restoring it to normal first (Chrome refuses to resize a
-     * maximized, minimized or fullscreen window), and makes a fixed-size page fill it. Headless has no real window,
-     * so there the page itself gets width x height.
+     * maximized, minimized or fullscreen window), and makes a fixed-size page fill it. Headless, firefox and webkit
+     * have no window to resize this way, so there the page itself gets width x height.
      */
     public static void resize(Page page, int width, int height) {
-        if (Config.isHeadless()) {
+        if (!hasRealWindow()) {
             page.setViewportSize(width, height);
             return;
         }
         int[] frame = frame(page);
         JsonObject normal = new JsonObject();
         normal.addProperty("windowState", "normal");
-        setWindowBounds(page, normal, "normal");
         JsonObject size = new JsonObject();
         size.addProperty("width", width);
         size.addProperty("height", height);
-        setWindowBounds(page, size, width + "x" + height);
+        if (!setWindowBounds(page, normal, "normal") || !setWindowBounds(page, size, width + "x" + height)) {
+            page.setViewportSize(width, height); // the window cannot be moved here (virtual display, CI): size the page
+            return;
+        }
         if (page.viewportSize() != null) page.setViewportSize(width - frame[0], height - frame[1]);
+    }
+
+    /** True for a headed chromium or edge run: only then is there a window the DevTools Protocol can move. */
+    private static boolean hasRealWindow() {
+        return hasRealWindow(Config.getBrowser(), Config.isHeadless());
+    }
+
+    /** True if the browser is chromium or edge and the run is headed. */
+    public static boolean hasRealWindow(String browser, boolean headless) {
+        String name = browser.toLowerCase();
+        return !headless && (name.equals("chromium") || name.equals("edge"));
     }
 
     /** The page's window frame, measured on first use, while the window still has the size Playwright gave it. */
@@ -99,8 +113,12 @@ public final class BrowserWindow {
         setWindowBounds(page, bounds, state);
     }
 
-    /** Sends one Browser.setWindowBounds; Chrome takes either a window state or a size per call, not both. */
-    private static void setWindowBounds(Page page, JsonObject bounds, String what) {
+    /**
+     * Sends one Browser.setWindowBounds; Chrome takes either a window state or a size per call, not both.
+     *
+     * @return false if the browser refused (no real window, or not chromium/edge); the reason is logged
+     */
+    private static boolean setWindowBounds(Page page, JsonObject bounds, String what) {
         try {
             CDPSession session = page.context().newCDPSession(page);
             try {
@@ -108,12 +126,14 @@ public final class BrowserWindow {
                 params.addProperty("windowId", windowId(session));
                 params.add("bounds", bounds);
                 session.send("Browser.setWindowBounds", params);
+                return true;
             } finally {
                 session.detach();
             }
         } catch (PlaywrightException e) {
             System.out.println("[BROWSER] could not set the window " + what + " (chromium and edge only): "
                     + e.getMessage().lines().findFirst().orElse(""));
+            return false;
         }
     }
 

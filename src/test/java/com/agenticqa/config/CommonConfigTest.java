@@ -2,6 +2,7 @@ package com.agenticqa.config;
 
 import com.agenticqa.config.Config.Mode;
 import com.agenticqa.core.BrowserPool;
+import com.agenticqa.library.ui.browser.BrowserWindow;
 import com.microsoft.playwright.PlaywrightException;
 import org.testng.annotations.Test;
 
@@ -76,6 +77,16 @@ public class CommonConfigTest {
     public void maximizeOnlyAppliesToHeadedRuns() {
         assertTrue(BrowserPool.maximized(true, false));
         assertFalse(BrowserPool.maximized(true, true), "headless keeps the viewport");
+    }
+
+    @Test
+    public void onlyHeadedChromiumAndEdgeHaveAWindowToResize() {
+        assertTrue(BrowserWindow.hasRealWindow("chromium", false));
+        assertTrue(BrowserWindow.hasRealWindow("Edge", false));
+        assertFalse(BrowserWindow.hasRealWindow("chromium", true), "headless: no window");
+        assertFalse(BrowserWindow.hasRealWindow("edge", true), "headless: no window");
+        assertFalse(BrowserWindow.hasRealWindow("firefox", false), "no DevTools Protocol");
+        assertFalse(BrowserWindow.hasRealWindow("webkit", false), "no DevTools Protocol");
     }
 
     @Test
