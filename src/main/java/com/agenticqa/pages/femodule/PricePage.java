@@ -284,7 +284,7 @@ public class PricePage implements PageComponent {
     }
 
     private Locator priceDivRows(AgGrid grid, Map<String, String> match, String classPart) {
-        Locator priceCell = grid.cellIn(page.locator(":scope"), MARKER_HEADER);   // searched inside each row
+        Locator priceCell = grid.cellIn(plainPage.locator(":scope"), MARKER_HEADER);   // searched inside each row; plain, as setHas needs
         return grid.rows(match).filter(new Locator.FilterOptions()
                 .setHas(priceCell.locator("div[class*='" + classPart + "']")));
     }
