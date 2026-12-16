@@ -1,0 +1,84 @@
+package com.agenticqa.pages.components.shared;
+
+import com.agenticqa.library.healing.HealingPage;
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.ResolverStyle;
+import java.util.regex.Pattern;
+
+import static com.agenticqa.library.healing.HealingAssertions.assertThat;
+import static com.agenticqa.pages.components.shared.SharedComponents.quoted;
+
+/**
+ * Date and time fields made of separate parts (React Aria: {@code data-type="hour"}, {@code "minute"},
+ * {@code "day"} ...), found by the id of the {@code role=group} element around the parts:
+ * {@code shared().dateTimeFields().enterTime("start_time", "17:02")}, {@code enterDate("start_date", "16/12/2025")}.
+ */
+public final class DateTimeFields {
+
+    private static final DateTimeFormatter TIME = format("HH:mm");
+    private static final DateTimeFormatter DATE = format("dd/MM/uuuu");
+
+    /** The window; its locators never heal (a similar part, like the minutes, must not replace another). */
+    private final Page plainPage;
+
+    /** Binds the date and time fields to a window. */
+    public DateTimeFields(Page page) {
+        this.plainPage = HealingPage.plain(page);
+    }
+
+    /** The element around one field's parts, by its id. */
+    public Locator group(String groupId) {
+        return plainPage.locator("[id='" + quoted(groupId) + "']");
+    }
+
+    /** One part of a field by its data-type: hour, minute, day, month or year. */
+    public Locator part(String groupId, String type) {
+        return group(groupId).locator("[data-type='" + quoted(type) + "']");
+    }
+
+    /** Enters a 24-hour {@code HH:mm} time, for example "17:02", and checks the field shows it. */
+    public void enterTime(String groupId, String time) {
+        LocalTime value = LocalTime.parse(time, TIME);
+        typePart(part(groupId, "hour"), "%02d".formatted(value.getHour()));
+        typePart(part(groupId, "minute"), "%02d".formatted(value.getMinute()));
+        verifyShows(part(groupId, "hour"), value.getHour());   // still, after the minutes
+    }
+
+    /**
+     * Enters a {@code dd/MM/yyyy} date, for example "16/12/2025", and checks the field shows it, whatever order its
+     * parts are in. The day goes last: the month and year decide how many days there are.
+     */
+    public void enterDate(String groupId, String date) {
+        LocalDate value = LocalDate.parse(date, DATE);
+        typePart(part(groupId, "year"), "%04d".formatted(value.getYear()));
+        typePart(part(groupId, "month"), "%02d".formatted(value.getMonthValue()));
+        typePart(part(groupId, "day"), "%02d".formatted(value.getDayOfMonth()));
+        verifyShows(part(groupId, "month"), value.getMonthValue());   // still, after the day
+        verifyShows(part(groupId, "year"), value.getYear());
+    }
+
+    /**
+     * Clicks one part and types all its digits, which replace its value. No fill() (it is no input) and no delay
+     * between the digits (the field then lost the second one).
+     */
+    private static void typePart(Locator part, String digits) {
+        part.click();
+        part.pressSequentially(digits);
+        verifyShows(part, Integer.parseInt(digits));
+    }
+
+    /** Waits until a part shows the number, with or without leading zeros. */
+    private static void verifyShows(Locator part, int number) {
+        assertThat(part).hasText(Pattern.compile("^\\D*0*" + number + "\\D*$"));
+    }
+
+    /** A strict format: "31/02/2025" or "9:5" fails instead of being changed to another value. */
+    private static DateTimeFormatter format(String pattern) {
+        return DateTimeFormatter.ofPattern(pattern).withResolverStyle(ResolverStyle.STRICT);
+    }
+}

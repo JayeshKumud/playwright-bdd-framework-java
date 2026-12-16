@@ -30,6 +30,11 @@ public final class SharedComponents {
         return new Dropdowns(page, healer);
     }
 
+    /** The date and time fields, by their group's id: {@code dateTimeFields().enterTime("start_time", "17:02")}. */
+    public DateTimeFields dateTimeFields() {
+        return new DateTimeFields(page);
+    }
+
     /** Whether the window has finished loading, and clicks that wait for it: {@code pageLoad().waitUntilReady()}. */
     public PageLoad pageLoad() {
         return new PageLoad(page);
