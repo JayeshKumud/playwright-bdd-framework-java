@@ -1,218 +1,133 @@
-# Several grids on one page
+# Grids: one grid or several on a page
 
-Some windows show two AG Grids at once, both visible and side by side or one above the other. The grid steps and
-[`AgGrid`](../src/main/java/com/agenticqa/library/ui/aggrid/AgGrid.java) work on **one grid at a time**, and on such a
-window you say which one: by a column that only that grid has.
+Every page object can give you its grid with `agGrid()`. All grids use the same class,
+[AgGrid](../src/main/java/com/agenticqa/library/ui/aggrid/AgGrid.java), so no page needs grid code of its own.
 
-```gherkin
-When I open the Price Booking window
-And I use the grid with column "Header 1"       # the grid that has a Header 1 column
-Then Verify Price grid is loaded
-When I check the Price grid rows matching
-  | Header 1 | Value A |
-And I use the grid with column "Header 2"       # now the other grid
-Then Verify "Header 3" is "Value C" in grid rows matching
-  | Header 2 | Value B |
+## One grid
+
+`agGrid()` comes from [PageComponent](../src/main/java/com/agenticqa/pages/PageComponent.java), which every page object
+implements. It looks for the AG Grid element (`.ag-root-wrapper`) in that page's window, and searches only inside it.
+Columns are found by their header text, rows by the values they show.
+
+```java
+AgGrid grid = pages.price().agGrid().waitUntilLoaded();   // the Price window's grid
+AgGrid current = windows.current().agGrid();              // the grid of the window the scenario is on
 ```
 
-## Why a grid has to be picked
+```java
+Map<String, String> match = Map.of("Header 1", "Value A");          // rows where Header 1 shows Value A
 
-Every lookup of `AgGrid` (the header, column ids, rows, cells, values and the waits) searches inside one
-grid element, its **root** (`root` in [`locators/ag-grid.json`](../src/main/resources/locators/ag-grid.json), AG Grid's
-`.ag-root-wrapper`). AG Grid puts the header, the rows and the loading overlay inside that element, so `ag-grid.json`
-works for every grid.
+grid.values(match, "Header 2");                                     // what Header 2 shows in those rows
+grid.cells(match, "Header 2").first().click();                      // click a cell
+grid.elements(match, "checkbox").all().forEach(Locator::check);     // tick the checkbox of each row
+```
 
-With two grids, `.ag-root-wrapper` finds two elements. Before grids had a root, this failed in
-`UiAssertions.assertVisible` with a strict-mode error listing both elements. Worse, rows are found by their
-`row-index`, and both grids have a row 0, so a page-wide lookup could mix the rows of the two grids without any
-error. Now a lookup can only reach the picked grid.
+Call `waitUntilLoaded()` first: it waits for the header and the rows, and fails clearly if there is no grid.
+Every function is listed [below](#every-aggrid-function-in-one-line).
 
-| Window has | `agGrid()` is |
-|---|---|
-| one grid | that grid; nothing to pick, and nothing changes for these windows |
-| several grids, one picked | the picked grid |
-| several grids, none picked | an error at `waitUntilLoaded()` that says to pick one |
+## Several grids
+
+With two grids on a page, `agGrid()` cannot know which one you mean, and `waitUntilLoaded()` fails and says so. Name
+the grid by a column only it has, or, when both have the same columns, by the element around it.
+
+```java
+AgGrid first = pages.price().agGrid("Header 1").waitUntilLoaded();        // the grid with a Header 1 column
+AgGrid second = pages.price().agGridIn("secondGrid").waitUntilLoaded();   // the grid inside the secondGrid element
+```
+
+`secondGrid` is a locator field of the page object, here `PricePage`:
+
+```java
+public final Locator secondGrid;
+
+// in the constructor
+this.secondGrid = this.plainPage.locator("#second-grid");   // the element around one grid only
+```
+
+From there everything works as with one grid, and never touches the other grid's rows.
+
+## Every `AgGrid` function in one line
+
+```java
+// the grid
+grid.waitUntilLoaded();                          // waits for the header and rows; fails if no grid, or several
+grid.root();                                     // the grid element, for anything not in this list
+grid.name();                                     // the grid's name in error messages, like "the grid"
+grid.page();                                     // the browser window the grid is in
+
+// rows: match = Map.of("Header 1", "Value A"); give more columns to narrow it down
+grid.rows(match);                                // the rows showing all those values; waits, fails if none
+grid.cells(match, "Header 2");                   // the Header 2 cells of those rows
+grid.cellIn(row, "Header 2");                    // the Header 2 cell of a row you already have
+grid.values(match, "Header 2");                  // the texts of those cells, as a list
+grid.elements(match, "button");                  // checkbox, radio, button, link, input, dropdown, image or CSS
+grid.elements(match, "button", "Header 2");      // the same, only inside the Header 2 column
+
+// columns
+grid.contains("Header 1", "Value A");            // true if the column shows the value; waits for it
+grid.columnValues("Header 1");                   // every text the column shows, top to bottom
+grid.cell("Header 1", "Value A");                // the column's cells with this value; does not wait
+grid.cellWithValue("Value A");                   // cells with this value in any column; does not wait
+grid.headerCell("Header 1");                     // the column's header cell
+grid.columnId("Header 1");                       // AG Grid's own id of the column (col-id)
+
+// checks
+grid.verifyValue(match, "Header 2", "100");      // Header 2 shows 100 in every matching row (100 = 100.00)
+grid.verifyRow(row1);                            // the first entry finds the row, the others are checked
+grid.verifyRowWhoseKeyColumnHasNoHeader(row2);   // the same, when the first column has no header text
+AgGrid.sameValue("70", "70.00");                 // true: spaces ignored, numbers compared by value
+
+// header parts, see grid-checks.md
+grid.columns();                                  // columns shown, width, resize
+grid.filters();                                  // column filters
+grid.sorting();                                  // sorting
+
+// used by the library itself
+AgGrid.partSelector("filterPopup");              // a selector from ag-grid.json, or null if it is not there
+```
+
+`verifyRow` takes the columns in order, so use a `LinkedHashMap` or a Cucumber table row. Columns, filters and sorting
+are explained in [grid-checks.md](grid-checks.md).
 
 ## In feature files
 
-| Step | Does |
-|---|---|
-| `When I use the grid with column "Header 1"` | picks the grid of the current window that has a column with that header, and waits until it has loaded |
-| `When I use the grid in "firstGrid"` | picks the grid in an element of the page: `firstGrid` is a locator in the current page's locator file ([below](#grids-with-the-same-columns-pick-by-container)); waits until it has loaded |
-| `When I use the only grid` | goes back to the window's single grid (clears a column or a container choice) |
-
-After `I use the grid with column` or `I use the grid in`, **every grid step on that window** works on the picked grid:
-
-- the general grid steps ([`AgGridSteps`](../src/test/java/com/agenticqa/steps/aggrid/AgGridSteps.java)): `Verify grid is loaded`,
-  `Verify grid column ... contains ...`, `I check the grid rows matching`, ...
-- the Price grid steps ([`PriceSteps`](../src/test/java/com/agenticqa/steps/femodule/PriceSteps.java)): `Verify Price grid is
-  loaded`, `Verify Price grid rows matching have ... in column ...`, ...
-- the `PricePage` methods those steps call (`elementsInCell`, `verifySelectionShown`, `checkboxesWithPriceDiv`,
-  ...), because they use `agGrid()` too.
-
-No step text changes: the steps you already have keep working, on the grid you picked.
-
-### How long a choice lasts
-
-The choice belongs to **the window** it was made on:
-
-- It stays until you pick another grid (by column or by container: the newer choice replaces the other), or
-  `I use the only grid`, on that window.
-- Other windows keep their own choice, so after `I go back to the "Price Booking" window` the Price window's
-  grid is the one picked there earlier.
-- When a window's page is replaced in place (opening Unique Window from Price Booking loads it into the same
-  browser window), the choice is dropped: it was for the old page's grid.
-- It ends with the scenario. Parallel scenarios each have their own: the choice lives in the scenario's
-  `TestSession`.
-
-### Choosing the column
-
-Pick a column that **only that grid** has, and write its header exactly as shown (case and spaces count):
-
-| Grids | First grid's columns | Second grid's columns | Pick with |
-|---|---|---|---|
-| two grids | Header 1, Header 3, Header 4 | Header 2, Header 3 | `"Header 1"` or `"Header 4"` for the first, `"Header 2"` for the second; **not** `"Header 3"` |
-
-`I use the grid with column` waits for the grid at once, so a wrong choice fails at that step, not later:
-
-| Message | Means | Fix |
-|---|---|---|
-| `2 grids have a 'Header 3' column on <url>: pick the grid by a column only it has, or by its container ...` | both grids have that column | pick a column only one of them has, or [pick by container](#grids-with-the-same-columns-pick-by-container) |
-| `Expected the grid with the column 'Header 5' to be shown within 15000 ms, on <url>` | no grid has that column (yet) | check the header text; open the tab or panel that shows the grid first |
-| `2 grids on <url>: pick one by a column only it has, with the step 'I use the grid with column "<header>"' or page.agGrid("<header>"), or by its container ...` | a grid step ran on a window with two grids, and none was picked | add `I use the grid with column "..."` or `I use the grid in "..."` before it |
-
-## In Java
-
-```java
-AgGrid grid = pages.price().agGrid();               // the Price window's grid: the only one, or the one picked
-AgGrid grid1 = pages.price().agGrid("Header 1");  // the grid with a Header 1 column, whatever was picked
-AgGrid inPanel = pages.price().agGridIn("firstGrid"); // the grid in PricePage's firstGrid element
-AgGrid chosen = windows.current().agGrid();         // the current window's grid, as AgGridSteps uses it
-new AgGrid(page, healer, "Header 1");              // the same, without a page object
-new AgGrid(page, healer, page.locator("#first-grid"), "#first-grid"); // a container, without a page object
-```
-
-Every method of a `AgGrid` stays inside its grid:
-
-```java
-AgGrid grid1 = pages.price().agGrid("Header 1").waitUntilLoaded();
-grid1.contains("Header 1", "Value A");                          // waits for the value
-Locator rows = grid1.rows(Map.of("Header 1", "Value A"));       // rows of this grid only
-grid1.values(Map.of("Header 1", "Value A"), "Header 3");
-grid1.elements(Map.of("Header 1", "Value A"), "checkbox").all().forEach(Locator::check);
-grid1.cellIn(rows, "Header 4").locator("span.something");
-```
-
-`agGrid("Header 1")` always gives the grid with that column, `agGridIn("firstGrid")` the grid in that element;
-`agGrid()` follows the choice of the window. A step class of
-your own that uses `windows.current().agGrid()` or `pages.price().agGrid()` therefore follows `I use the grid with
-column` without any extra code:
-
-```java
-@When("I tick the {string} rows")
-public void tickRows(String value) {
-    AgGrid grid = windows.current().agGrid().waitUntilLoaded();   // the picked grid
-    grid.elements(Map.of("Header 1", value), "checkbox").all().forEach(Locator::check);
-}
-```
-
-### The grid element: `root()`
-
-For anything `AgGrid` has no method for, `root()` is the grid element itself, as a `Locator`. Searches from it
-stay inside that grid:
-
-```java
-Locator firstGrid = pages.price().agGrid("Header 1").waitUntilLoaded().root();
-firstGrid.locator("button:has-text('Export')").click();          // that grid's Export button only
-```
-
-Call `waitUntilLoaded()` first when the grid may still be loading: `root()` does not wait. On a window with two
-grids and nothing picked, `agGrid().root()` finds both, so pick one first.
-
-### Picking a grid from code
-
-The step stores the choice in the scenario's session; code can do the same:
-
-```java
-session.useGrid(windows.current().window(), "Header 1");   // like I use the grid with column "Header 1"
-session.useGridIn(windows.current().window(), "firstGrid"); // like I use the grid in "firstGrid"
-session.useGrid(windows.current().window(), null);        // like I use the only grid (clears both kinds)
-session.gridColumn(window);                                // the column picked for a window, or null
-session.gridContainer(window);                             // the container picked for a window, or null
-```
-
-Prefer `agGrid("Header 1")` or `agGridIn("firstGrid")` in code: it says which grid it uses where it is used.
-
-## Grids with the same columns: pick by container
-
-When both grids show exactly the same columns, no column tells them apart. Pick the grid by the element it is in
-instead. Add that element to the page object as a locator field (for the Price window, `PricePage`):
-
-```java
-/** The panel around the first grid. */
-public final Locator firstGrid;
-
-// in the constructor
-this.firstGrid = this.plainPage.locator("#first-grid");
-```
-
-Then pick it:
+The grid steps ([AgGridSteps](../src/test/java/com/agenticqa/steps/aggrid/AgGridSteps.java)) work on the grid of the
+window the scenario is on:
 
 ```gherkin
-When I use the grid in "firstGrid"
-Then Verify Price grid is loaded
+When I open the Price Booking window
+Then Verify grid is loaded
+And Verify grid column "Header 1" contains "Value A"
+And Verify "Header 2" is "Value B" in grid rows matching
+  | Header 1 | Value A |
+When I check the grid rows matching
+  | Header 1 | Value A |
 ```
 
-```java
-AgGrid grid1 = pages.price().agGridIn("firstGrid").waitUntilLoaded();
+With several grids, pick one first. The steps after it use that grid:
+
+```gherkin
+When I use the grid with column "Header 1"     # by a column only it has
+Then Verify grid is loaded
+When I use the grid in "secondGrid"            # by the element around it
+Then Verify grid is loaded
+When I use the only grid                       # forget the choice
 ```
 
-The locator can point at the element **around** the grid (a panel, a tab, a `div` with an id: `#first-grid`) or at the
-**grid element itself** (`#first-grid .ag-root-wrapper`); either way the grid is the one in it, and the container is
-never healed. The name is looked up in the page object the step works on (`windows.current()`, with
-`locatorNamed`), so the locator belongs in that page object, not in `ag-grid.json`.
+The choice belongs to that window and lasts until you pick another grid, the window closes or loads another
+app page in place (like Unique Window), or the scenario ends. Java code that calls `agGrid()` without a name follows it.
 
-| Message | Means | Fix |
-|---|---|---|
-| `PricePage has no locator 'firstGrd': add a field public final Locator firstGrd (set in the constructor), or use one of: ...` (IllegalArgumentException) | the current page object has no locator with that name | check the spelling, or add the locator field |
-| `Expected the grid in 'firstGrid' to be shown within 15000 ms, on <url>` | the element has no grid in it (yet), or the locator finds nothing | check the selector; open the tab or panel that shows the grid first |
-| `2 grids in 'firstGrid' on <url>: make its locator match the element around one grid only` | the element holds both grids, or the locator finds several elements | make the selector narrower |
+## When it fails
 
-`I use the grid in` checks the grid before keeping the choice, so a wrong name or container fails at that step and
-leaves the earlier choice as it was.
+| Message | Fix |
+|---|---|
+| `2 grids on <url>: pick one by a column only it has ...` | name the grid: `agGrid("Header 1")`, or `I use the grid with column "Header 1"` |
+| `2 grids have a 'Header 3' column on <url> ...` | use a column only one grid has, or `agGridIn(...)` |
+| `2 grids in 'secondGrid' on <url> ...` | make that locator match the element around one grid only |
+| `Expected the grid with the column 'Header 5' to be shown ...` | check the header text (case and spaces count), or open the tab that shows the grid first |
+| `PricePage has no locator 'secondGrd' ...` | check the spelling, or add the locator field to the page object |
 
-## Limits
+A grid in a hidden tab still counts as a grid. A grid nested inside another grid's row is not supported.
 
-- **Grids with the same columns and no element of their own.** Picking by container needs an element that holds
-  one grid only. If the app renders both grids in the same parent without ids or classes that tell them apart, a
-  positional selector (`#panel > div:nth-child(2)`) works but breaks when the layout changes.
-- **Nested grids.** AG Grid's master/detail rows put a grid inside a row of another. The outer grid's lookups
-  would also find the inner grid's rows. The windows this was built for have side-by-side grids, not nested ones.
-- **Hidden grids.** A grid in a closed tab or panel still counts: it has its columns and its root. If one of the
-  two is hidden, pick the visible one by its column as usual.
-
-## Tests
-
-[`AgGridTwoGridsTest`](../src/test/java/com/agenticqa/library/ui/aggrid/AgGridTwoGridsTest.java) builds a page with two
-visible AG-Grid-like grids that both have a row 0 (`page.setContent`, no application needed) and checks that:
-
-- `agGrid()` fails clearly when the page has two grids;
-- each grid is found by its own column and returns only its own values;
-- rows, cells and checkboxes never come from the other grid;
-- `root()` is that grid only;
-- a column both grids have fails clearly;
-- a page object's `agGrid()` follows the grid picked for its window, and "only grid" again fails clearly.
-
-[`AgGridContainerTest`](../src/test/java/com/agenticqa/library/ui/aggrid/AgGridContainerTest.java) builds two grids with
-the **same** columns in `#left` and `#right` (containers as locator methods of its test page object)
-and checks that:
-
-- each grid is found by its container, whether the locator is the panel around it or the grid element itself;
-- a column cannot pick them, and the message points to picking by container;
-- a container with both grids, a container without a grid and an unknown locator name fail clearly;
-- `agGrid()` follows a container picked for the window; a column choice replaces it and the other way round; "only
-  grid" clears it.
-
-```powershell
-mvn test -Dtest="AgGridTwoGridsTest,AgGridContainerTest"
-```
+Examples that run without the app: [AgGridTwoGridsTest](../src/test/java/com/agenticqa/library/ui/aggrid/AgGridTwoGridsTest.java)
+(by column) and [AgGridContainerTest](../src/test/java/com/agenticqa/library/ui/aggrid/AgGridContainerTest.java) (by element).

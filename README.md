@@ -303,7 +303,7 @@ To add a suite, add its tag to `matrix.suite`.
 | [docs/api.md](docs/api.md) | API classes, ApiFactory, models, sharing data with GUI steps, cleanup |
 | [docs/scenario-context.md](docs/scenario-context.md) | Sharing data between steps with `ScenarioContext`: its static `ThreadLocal` values, adding one, `clearAll()`, how it differs from `TestSession` |
 | [docs/mq.md](docs/mq.md) | ActiveMQ steps and `MqUtil`: settings, browse vs read, send/read/check steps, selectors, `ScenarioContext.mqMessage` |
-| [docs/multiple-grids.md](docs/multiple-grids.md) | Several grids on one page: `I use the grid with column "..."`, `I use the grid in "..."`, `agGrid("column")`, `agGridIn("container")`, `root()`, how long a choice lasts, errors, limits |
+| [docs/multiple-grids.md](docs/multiple-grids.md) | How to get a page's grid, one or several: `agGrid()`, `I use the grid with column "..."`, `I use the grid in "..."`, `agGrid("column")`, `agGridIn("container")`, `root()`, how long a choice lasts, errors, limits |
 | [docs/grid-checks.md](docs/grid-checks.md) | Grid header checks: columns shown and resized, header filters ((Select All), search, tree lists), sorting by number, date, time, text or natural order |
 | [docs/windows.md](docs/windows.md) | Windows: `current`, `switchToWindow`, `open`, `switchTo`, `window`, `makeCurrent`, `GenericPage` |
 | [docs/page-components.md](docs/page-components.md) | Page objects per scenario: `TestSession.pageComponent` line by line, why a `Supplier`, `type.cast`, `synchronized`, and where the pages end |
