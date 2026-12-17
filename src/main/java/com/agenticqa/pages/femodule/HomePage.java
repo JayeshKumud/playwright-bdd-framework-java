@@ -6,6 +6,9 @@ import com.agenticqa.library.healing.Healer;
 import com.agenticqa.library.healing.HealingPage;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
+
+import java.util.Map;
 
 /**
  * Page object of the home page, the first window after sign in. Locators are fields on a self-healing page;
@@ -15,6 +18,9 @@ public class HomePage implements PageComponent {
 
     /** The browser page title (the tab) of the home page. DUMMY: replace with the real title. */
     public static final String PAGE_TITLE = "Open Platform";
+
+    /** The role grid's column that shows the role; it also tells that grid from the page's other grids. */
+    public static final String ROLE_HEADER = "Role";
 
     /** The window; its locators heal. */
     private final Page page;
@@ -82,9 +88,13 @@ public class HomePage implements PageComponent {
         return plainPage.locator("[row-index='" + row + "'] div[col-id='" + column + "']");
     }
 
-    /** The Select button of a role in the change-role dialog (class {@code role_login_<ROLE>}). */
-    public Locator roleLogin(String role) {
-        return page.locator("button.button.button-large.button-ghost.role_login_" + role);
+    /**
+     * The Select button in the row of the role grid whose {@value #ROLE_HEADER} column shows {@code role}; fails if no
+     * row does. Never healed: another row's Select button would select another role.
+     */
+    public Locator selectRoleButton(String role) {
+        return agGrid(ROLE_HEADER).waitUntilLoaded().rows(Map.of(ROLE_HEADER, role))
+                .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Select").setExact(true));
     }
 
     /** The Select button of the row whose Name column is {@code name}. */
@@ -101,9 +111,9 @@ public class HomePage implements PageComponent {
         return this;
     }
 
-    /** Selects a role and checks the page now shows that role's button. */
+    /** Clicks Select in the role's row of the role grid and checks the page now shows that role's button. */
     public HomePage selectRole(String role) {
-        clickAndWait(roleLogin(role));
+        clickAndWait(selectRoleButton(role));
         UiAssertions.assertVisible(shared().buttons().role(role), "the '" + role + "' role button");
         return this;
     }

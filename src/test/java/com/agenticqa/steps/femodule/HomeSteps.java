@@ -13,7 +13,7 @@ public class HomeSteps {
         this.pages = pages;
     }
 
-    /** Selects a role in the change-role dialog: {@code When I select the "COE" role}. */
+    /** Selects a role in the role grid: {@code When I select the "COE" role}. */
     @When("I select the {string} role")
     public void selectRole(String role) {
         pages.home().selectRole(role);
