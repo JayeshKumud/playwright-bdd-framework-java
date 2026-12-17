@@ -1,21 +1,21 @@
 # Windows: which function to use
 
 A scenario often has several browser windows (tabs) open: Home, Price Booking, Customer Window, a report popup.
-[`WindowNavigator`](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java), injected into step classes by
+[WindowNavigator](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java), injected into step classes by
 PicoContainer, knows which one the scenario is **on**: the **current window**. Every grid step, the screenshots and
 `windows.current()` use that window.
 
 | Function | In one line | Opens a window? | Changes the current window? | Returns |
 |---|---|---|---|---|
-| `current()` | **Which window am I on** | no | no | the page object |
-| `switchToWindow(Window.X)` | **Go to an app window by name, opening it if needed** | if it is not open | yes | the page object |
-| `open(action, title)` | **Open a window with your own action and go to it** | your action does | yes | the browser page |
-| `switchTo(title)` | **Go to a window that is already open, by title** | never | yes | the browser page |
-| `window(title)` | **Find an open window by title, without going to it** | never | no | the browser page |
-| `makeCurrent(page)` | **Make this page object's window current**, no checks | never | yes | the page object |
-| `isOpen(Window.X)`, `isOpen(title)` | **Is this window open right now**: never waits or fails | never | no | true or false |
-| `isLoaded(Window.X)`, `isLoaded(title)` | **Is it open and finished loading right now**: never waits or fails | never | no | true or false |
-| `closeWindow(Window.X)`, `closeWindow(title)`, `closeWindow()` | **Close a window**: an app window, one by title, or the current one | never | only if it was the closed one: then Home | the page object that is current now |
+| [current()](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java) | **Which window am I on** | no | no | the page object |
+| [switchToWindow(Window.X)](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java) | **Go to an app window by name, opening it if needed** | if it is not open | yes | the page object |
+| [open(action, title)](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java) | **Open a window with your own action and go to it** | your action does | yes | the browser page |
+| [switchTo(title)](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java) | **Go to a window that is already open, by title** | never | yes | the browser page |
+| [window(title)](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java) | **Find an open window by title, without going to it** | never | no | the browser page |
+| [makeCurrent(page)](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java) | **Make this page object's window current**, no checks | never | yes | the page object |
+| [isOpen(Window.X)](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java), [isOpen(title)](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java) | **Is this window open right now**: never waits or fails | never | no | true or false |
+| [isLoaded(Window.X)](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java), [isLoaded(title)](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java) | **Is it open and finished loading right now**: never waits or fails | never | no | true or false |
+| [closeWindow(Window.X)](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java), [closeWindow(title)](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java), [closeWindow()](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java) | **Close a window**: an app window, one by title, or the current one | never | only if it was the closed one: then Home | the page object that is current now |
 
 ```
 Is the window one of the app's (in Window.java)?
@@ -41,6 +41,8 @@ never clicked on a closed page.
 if (windows.isOpen(Window.PRICE_BOOKING)) windows.closeWindow(Window.PRICE_BOOKING);
 ```
 
+Open the file of: [isOpen](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java), [closeWindow](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java), [Window.PRICE_BOOKING](../src/main/java/com/agenticqa/pages/window/Window.java).
+
 They answer for this moment only: right after a click that opens a window the answer can still be false.
 `switchToWindow` and `open` wait for the window and for its loading, and fail if it does not come. In a feature,
 `When I check whether the "Price Booking" window is open` writes both answers to the log and the Extent report and
@@ -53,6 +55,8 @@ PricePage price = windows.switchToWindow(Window.PRICE_BOOKING);
 // ... work in it ...
 windows.closeWindow(Window.PRICE_BOOKING);        // Home is current again
 ```
+
+Open the file of: [switchToWindow](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java), [closeWindow](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java), [the steps](../src/test/java/com/agenticqa/steps/common/WindowSteps.java).
 
 In a feature: `When I close the "Price Booking" window` or `When I close the current window`. Closing the window the
 scenario is on goes to Home, also when it was opened from another window: use `switchToWindow` to go back to that one.
@@ -68,6 +72,8 @@ Page report = windows.open(() -> pages.home().window().getByRole(AriaRole.LINK,
 windows.current().agGrid().waitUntilLoaded();     // the Report window's grid
 ```
 
+Open the file of: [windows.open](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java), [windows.current](../src/main/java/com/agenticqa/pages/window/WindowNavigator.java), [pages.home](../src/main/java/com/agenticqa/pages/Pages.java), [agGrid](../src/main/java/com/agenticqa/pages/PageComponent.java), [waitUntilLoaded](../src/main/java/com/agenticqa/library/ui/aggrid/AgGrid.java).
+
 Runs the action, then finds the window it opened: a new tab, else an open window with that title (reused), else the
 current tab once it shows that title (replaced in place). It checks the title, waits until the window is ready
 (`shared().pageLoad().waitUntilReady()`) and makes it current. With `title` null any new tab is accepted. An overload
@@ -75,13 +81,13 @@ takes a third argument that checks the current window first: `open(action, "Repo
 
 ## Which page object a window gets
 
-- a window of [`Window.java`](../src/main/java/com/agenticqa/pages/window/Window.java) (by title): its own page object, kept
+- a window of [Window.java](../src/main/java/com/agenticqa/pages/window/Window.java) (by title): its own page object, kept
   in the session, so `pages.price()` and `switchToWindow(Window.PRICE_BOOKING)` find it later;
 - the scenario's first window: the home page;
-- any other: a [`GenericPage`](../src/main/java/com/agenticqa/pages/GenericPage.java), which has what every page has
+- any other: a [GenericPage](../src/main/java/com/agenticqa/pages/GenericPage.java), which has what every page has
   (`agGrid()`, `shared()`, the dropdown, `verifyDisplayed()`).
 
 ## Tests
 
-[`WindowNavigatorTest`](../src/test/java/com/agenticqa/pages/window/WindowNavigatorTest.java): popups, a reused window (also one
+[WindowNavigatorTest](../src/test/java/com/agenticqa/pages/window/WindowNavigatorTest.java): popups, a reused window (also one
 opened by other code after the current window closed), a page replaced in the same tab, closing windows, and the failure messages, on pages made with `setContent`.

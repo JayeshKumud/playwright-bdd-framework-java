@@ -27,7 +27,17 @@ import java.util.Set;
 
 /**
  * Moves a scenario between windows; {@link #current()} is the window steps, grid steps and screenshots use.
- * Which method to use is in docs/windows.md. One per scenario (Pico), so no ThreadLocal.
+ * One per scenario (Pico), so no ThreadLocal. Which method to use (more in docs/windows.md):
+ * <ul>
+ * <li>{@link #current()}: which window am I on</li>
+ * <li>{@link #switchToWindow(Window)}: go to an app window by name, opening it if needed</li>
+ * <li>{@link #open(Runnable, String)}: open a window with your own action and go to it</li>
+ * <li>{@link #switchTo(String)}: go to a window that is already open, by title</li>
+ * <li>{@link #window(String)}: find an open window by title, without going to it</li>
+ * <li>{@link #makeCurrent(PageComponent)}: make this page object's window current, no checks</li>
+ * <li>{@link #isOpen(Window)}, {@link #isLoaded(Window)}: is a window open (and loaded) right now</li>
+ * <li>{@link #closeWindow(Window)}, {@link #closeWindow(String)}, {@link #closeWindow()}: close a window</li>
+ * </ul>
  */
 @Slf4j
 public class WindowNavigator {
