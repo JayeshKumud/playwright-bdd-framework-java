@@ -29,6 +29,8 @@ indent_size = 2
 
 [*.md]
 indent_size = 2
+# never reformat: IntelliJ would break the lines of the Java examples in the docs
+ij_formatter_enabled = false
 # two trailing spaces are a line break in Markdown
 trim_trailing_whitespace = false
 max_line_length = off
