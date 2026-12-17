@@ -127,7 +127,8 @@ public class WindowNavigator {
      * the scenario needs. Data not saved in the window is lost without a question.
      */
     public <T extends PageComponent> T closeWindow(String title) {
-        return close(window(title));
+        boolean home = Window.HOME.text().equals(title);   // its title may be another, see HomePage.PAGE_TITLE
+        return close(home ? session.page() : window(title));
     }
 
     /** Closes a window, forgets it and goes to the window that is current now. */

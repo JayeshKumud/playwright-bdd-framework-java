@@ -167,8 +167,9 @@ public class WindowNavigatorTest {
 
     @Test
     public void neverClosesTheFirstWindowOrOneThatIsNotOpen() {
+        first.evaluate("document.title = 'Open Platform'");   // the app's home page is not titled Home
         AssertionError home = expectThrows(AssertionError.class, () -> windows.closeWindow(Window.HOME));
-        assertEquals(home.getMessage(), "The window 'Home' is the scenario's first window and cannot be closed");
+        assertEquals(home.getMessage(), "The window 'Open Platform' is the scenario's first window and cannot be closed");
         expectThrows(AssertionError.class, () -> windows.closeWindow());
         assertTrue(!first.isClosed());
         AssertionError missing = expectThrows(AssertionError.class, () -> windows.closeWindow(Window.PRICE_BOOKING));
