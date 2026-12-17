@@ -31,20 +31,70 @@ With two grids on a page, `agGrid()` cannot know which one you mean, and `waitUn
 the grid by a column only it has, or, when both have the same columns, by the element around it.
 
 ```java
-AgGrid first = pages.price().agGrid("Header 1").waitUntilLoaded();        // the grid with a Header 1 column
-AgGrid second = pages.price().agGridIn("secondGrid").waitUntilLoaded();   // the grid inside the secondGrid element
+// by a column only it has
+AgGrid first = pages.price().agGrid("Header 1").waitUntilLoaded();
+
+// by its container, the parent element around it
+AgGrid second = pages.price().agGridIn("secondGridContainer").waitUntilLoaded();
 ```
 
-`secondGrid` is a locator field of the page object, here `PricePage`:
+`secondGridContainer` is the name of a locator field in the page object, here `PricePage`. It finds the parent element:
+
+```html
+<div id="second-grid">                      <!-- the container -->
+  <div class="ag-root-wrapper">...</div>    <!-- the grid -->
+</div>
+```
 
 ```java
-public final Locator secondGrid;
+public final Locator secondGridContainer;
 
 // in the constructor
-this.secondGrid = this.plainPage.locator("#second-grid");   // the element around one grid only
+this.secondGridContainer = this.plainPage.locator("#second-grid");   // must hold one grid only
 ```
 
 From there everything works as with one grid, and never touches the other grid's rows.
+
+## How `AgGrid` works
+
+AG Grid draws every grid with the same HTML, and `AgGrid` relies only on that (shortened):
+
+```html
+<div class="ag-root-wrapper">                                   <!-- the grid -->
+  <div class="ag-header-cell" col-id="h1">Header 1</div>        <!-- a column: its text and its id -->
+  <div class="ag-header-cell" col-id="h2">Header 2</div>
+  <div class="ag-row" row-index="0">                            <!-- a row -->
+    <div class="ag-cell" col-id="h1">Value A</div>              <!-- a cell: same col-id as its header -->
+    <div class="ag-cell" col-id="h2">100</div>
+  </div>
+</div>
+```
+
+This is what `grid.values(Map.of("Header 1", "Value A"), "Header 2")` does with it:
+
+| Step | What happens | Result |
+|---|---|---|
+| 1. Grid | looks only inside this grid's `.ag-root-wrapper` | other grids are never touched |
+| 2. Column | finds the header showing exactly "Header 1" and reads its `col-id` | `h1` |
+| 3. Row | waits until a cell with `col-id="h1"` shows "Value A", and reads the `row-index` of its row | `0` |
+| 4. Cell | in the row with that index, takes the cell with the `col-id` of "Header 2" | the cell `h2` |
+| 5. Value | reads the cell's text, or the value of an input or dropdown in it | `100` |
+
+`rows` does steps 1 to 3, `cells` adds step 4, `values` adds step 5, and `elements` looks for a checkbox, button or link
+in the rows or cells found.
+
+- **Moving a column breaks nothing:** columns are found by header text, never by position.
+- **Several columns in `match`:** a row must show all of them.
+- **Values are compared whole:** "COE" does not match "COE2". Extra spaces are ignored, `70` equals `70.00`, and `-` counts
+  as empty.
+- **Pinned columns:** AG Grid draws such a row in two or three parts with the same `row-index`. `rows` returns all the parts,
+  so `rows(match).count()` can be more than the number of rows. Count `cells(match, "Header 1")` instead.
+- **Only what is drawn is found:** AG Grid draws the rows and columns near the visible area. Scroll or filter first to reach
+  others.
+- **Rows are remembered by index:** after sorting or filtering, call `rows` or `cells` again.
+- **Waiting:** up to `ui.waits.assertionMs` for the header and the value, then it fails naming what was missing.
+- **The selectors** are in one file, [ag-grid.json](../src/main/resources/locators/ag-grid.json), and never heal: another
+  row or cell would be the wrong one.
 
 ## Every `AgGrid` function in one line
 
@@ -65,7 +115,7 @@ grid.elements(match, "button", "Header 2");      // the same, only inside the He
 
 // columns
 grid.contains("Header 1", "Value A");            // true if the column shows the value; waits for it
-grid.columnValues("Header 1");                   // every text the column shows, top to bottom
+grid.columnValues("Header 1");                   // what the column shows, top to bottom
 grid.cell("Header 1", "Value A");                // the column's cells with this value; does not wait
 grid.cellWithValue("Value A");                   // cells with this value in any column; does not wait
 grid.headerCell("Header 1");                     // the column's header cell
@@ -77,17 +127,12 @@ grid.verifyRow(row1);                            // the first entry finds the ro
 grid.verifyRowWhoseKeyColumnHasNoHeader(row2);   // the same, when the first column has no header text
 AgGrid.sameValue("70", "70.00");                 // true: spaces ignored, numbers compared by value
 
-// header parts, see grid-checks.md
-grid.columns();                                  // columns shown, width, resize
-grid.filters();                                  // column filters
-grid.sorting();                                  // sorting
-
 // used by the library itself
 AgGrid.partSelector("filterPopup");              // a selector from ag-grid.json, or null if it is not there
 ```
 
-`verifyRow` takes the columns in order, so use a `LinkedHashMap` or a Cucumber table row. Columns, filters and sorting
-are explained in [grid-checks.md](grid-checks.md).
+`verifyRow` takes the columns in order, so use a `LinkedHashMap` or a Cucumber table row. Resizing,
+filtering and sorting have their own doc: [grid-checks.md](grid-checks.md).
 
 ## In feature files
 
@@ -109,7 +154,7 @@ With several grids, pick one first. The steps after it use that grid:
 ```gherkin
 When I use the grid with column "Header 1"     # by a column only it has
 Then Verify grid is loaded
-When I use the grid in "secondGrid"            # by the element around it
+When I use the grid in "secondGridContainer"   # by its container
 Then Verify grid is loaded
 When I use the only grid                       # forget the choice
 ```
@@ -123,9 +168,9 @@ app page in place (like Unique Window), or the scenario ends. Java code that cal
 |---|---|
 | `2 grids on <url>: pick one by a column only it has ...` | name the grid: `agGrid("Header 1")`, or `I use the grid with column "Header 1"` |
 | `2 grids have a 'Header 3' column on <url> ...` | use a column only one grid has, or `agGridIn(...)` |
-| `2 grids in 'secondGrid' on <url> ...` | make that locator match the element around one grid only |
+| `2 grids in 'secondGridContainer' on <url> ...` | make that locator match an element that holds one grid only |
 | `Expected the grid with the column 'Header 5' to be shown ...` | check the header text (case and spaces count), or open the tab that shows the grid first |
-| `PricePage has no locator 'secondGrd' ...` | check the spelling, or add the locator field to the page object |
+| `PricePage has no locator 'secondGridContaner' ...` | check the spelling, or add the locator field to the page object |
 
 A grid in a hidden tab still counts as a grid. A grid nested inside another grid's row is not supported.
 
