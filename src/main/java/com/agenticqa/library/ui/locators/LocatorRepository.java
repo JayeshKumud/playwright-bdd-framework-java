@@ -21,9 +21,6 @@ public final class LocatorRepository {
     /** Classpath folder of the locator files. */
     public static final String FOLDER = "locators/";
 
-    /** locators/common.json, which {@link #get} searches when a page's own file has no such name. */
-    public static final String COMMON = "common";
-
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Map<String, Map<String, Definition>> PAGES = new ConcurrentHashMap<>();
 
@@ -40,22 +37,14 @@ public final class LocatorRepository {
         return PAGES.computeIfAbsent(page, LocatorRepository::load);
     }
 
-    /** One locator from the page's file, else from common.json (keeping the key common.NAME); fails listing names. */
+    /** One locator from the page's file; fails listing the file's names. */
     public static Definition get(String page, String name) {
         Definition definition = page(page).get(name);
-        if (definition == null && !COMMON.equals(page)) definition = common().get(name);
         if (definition == null) {
-            throw new IllegalArgumentException("No locator '" + name + "' in " + FOLDER + page + ".json or "
-                    + FOLDER + COMMON + ".json. Locators: " + page(page).keySet() + ", common: "
-                    + common().keySet());
+            throw new IllegalArgumentException("No locator '" + name + "' in " + FOLDER + page + ".json. Locators: "
+                    + page(page).keySet());
         }
         return definition;
-    }
-
-    /** The shared locators of {@value #COMMON}.json, or none if there is no such file (it is optional). */
-    private static Map<String, Definition> common() {
-        if (LocatorRepository.class.getClassLoader().getResource(FOLDER + COMMON + ".json") == null) return Map.of();
-        return page(COMMON);
     }
 
     private static Map<String, Definition> load(String page) {

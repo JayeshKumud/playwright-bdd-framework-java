@@ -28,7 +28,7 @@ import static org.testng.Assert.expectThrows;
 
 /**
  * {@link AgGridColumns}, {@link AgGridFilters} and {@link AgGridSorting} on small grids in AG Grid's markup (the same fixtures as the TypeScript framework's
- * AgGridActions.test.ts): columns shown and resized, filters, sorting. No application needed.
+ * AgGridChecks.test.ts): columns shown and resized, filters, sorting. No application needed.
  */
 public class AgGridChecksTest {
 
