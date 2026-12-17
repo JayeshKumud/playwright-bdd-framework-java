@@ -36,6 +36,18 @@ public class WindowSteps {
         windows.switchToWindow(Window.of(window));
     }
 
+    /** Closes an open window by its title; if the scenario was on it, the home page is current again. */
+    @When("I close the {string} window")
+    public void closeWindow(String title) {
+        windows.closeWindow(title);
+    }
+
+    /** Closes the window the scenario is on; the home page is current again. */
+    @When("I close the current window")
+    public void closeCurrentWindow() {
+        windows.closeWindow();
+    }
+
     /** Opens the Price Booking window from the current window's dropdown: {@code When I open the Price Booking window}. */
     @When("I open the Price Booking window")
     public void openPriceBooking() {

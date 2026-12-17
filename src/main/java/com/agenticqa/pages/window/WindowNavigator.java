@@ -111,6 +111,39 @@ public class WindowNavigator {
         return window;
     }
 
+    /** Closes an app window, see {@link #closeWindow(String)}: {@code windows.closeWindow(Window.PRICE_BOOKING)}. */
+    public <T extends PageComponent> T closeWindow(Window window) {
+        return closeWindow(window.text());
+    }
+
+    /** Closes the current window, see {@link #closeWindow(String)}. */
+    public <T extends PageComponent> T closeWindow() {
+        return close(current().window());
+    }
+
+    /**
+     * Closes an open window by title and returns the page object that is current now: the home page if the scenario
+     * was on the closed window, else the one it was on. Fails if no such window is open, and for the home page, which
+     * the scenario needs. Data not saved in the window is lost without a question.
+     */
+    public <T extends PageComponent> T closeWindow(String title) {
+        return close(window(title));
+    }
+
+    /** Closes a window, forgets it and goes to the window that is current now. */
+    private <T extends PageComponent> T close(Page window) {
+        String title = titleOf(window);
+        if (window == session.page()) {
+            throw new AssertionError("The window '" + title + "' is the scenario's first window and cannot be closed");
+        }
+        window.close();
+        log.info("Closed the window '{}'", title);
+        opened.values().removeIf(page -> page.window() == window);
+        windows.values().removeIf(page -> page == window);
+        session.useGrid(window, null);   // a grid picked in it is gone
+        return makeCurrent(current());
+    }
+
     /** Finds an open window by title without going to it; fails if none has that title. */
     public Page window(String title) {
         Page known = windows.get(title);

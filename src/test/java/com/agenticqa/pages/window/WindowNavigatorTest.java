@@ -140,6 +140,42 @@ public class WindowNavigatorTest {
     }
 
     @Test
+    public void closingTheCurrentWindowGoesHomeAndItCanBeOpenedAgain() {
+        Page price = windows.open(() -> first.click("#price"), "Price Booking");
+        HomePage home = windows.closeWindow(Window.PRICE_BOOKING);
+        assertTrue(price.isClosed());
+        assertSame(home.window(), first);
+        assertSame(windows.current(), home);
+
+        Page again = windows.open(() -> first.click("#price"), "Price Booking");
+        assertTrue(again != price, "a new window");
+        assertSame(new Pages(session).price().window(), again);
+        windows.closeWindow();
+        assertTrue(again.isClosed());
+        assertSame(windows.current().window(), first);
+    }
+
+    @Test
+    public void closingAnotherWindowStaysOnTheCurrentOne() {
+        Page report = windows.open(() -> first.click("#report"), "Report");
+        Page price = windows.open(() -> first.click("#price"), "Price Booking");
+        PricePage current = windows.closeWindow("Report");
+        assertTrue(report.isClosed());
+        assertSame(current.window(), price);
+        assertSame(windows.current(), current);
+    }
+
+    @Test
+    public void neverClosesTheFirstWindowOrOneThatIsNotOpen() {
+        AssertionError home = expectThrows(AssertionError.class, () -> windows.closeWindow(Window.HOME));
+        assertEquals(home.getMessage(), "The window 'Home' is the scenario's first window and cannot be closed");
+        expectThrows(AssertionError.class, () -> windows.closeWindow());
+        assertTrue(!first.isClosed());
+        AssertionError missing = expectThrows(AssertionError.class, () -> windows.closeWindow(Window.PRICE_BOOKING));
+        assertTrue(missing.getMessage().startsWith("No open window has the title 'Price Booking'"), missing.getMessage());
+    }
+
+    @Test
     public void failsClearlyWhenNoWindowHasTheTitle() {
         AssertionError missing = expectThrows(AssertionError.class, () -> windows.switchTo("Invoice"));
         assertTrue(missing.getMessage().startsWith("No open window has the title 'Invoice'. Open windows: [Home]"),

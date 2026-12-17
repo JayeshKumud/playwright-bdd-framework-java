@@ -13,6 +13,7 @@ PicoContainer, knows which one the scenario is **on**: the **current window**. E
 | `switchTo(title)` | **Go to a window that is already open, by title** | never | yes | the browser page |
 | `window(title)` | **Find an open window by title, without going to it** | never | no | the browser page |
 | `makeCurrent(page)` | **Make this page object's window current**, no checks | never | yes | the page object |
+| `closeWindow(Window.X)`, `closeWindow(title)`, `closeWindow()` | **Close a window**: an app window, one by title, or the current one | never | only if it was the closed one: then Home | the page object that is current now |
 
 ```
 Is the window one of the app's (in Window.java)?
@@ -31,6 +32,20 @@ Booking" window` call `switchToWindow`. They are for your own steps and page obj
 own code, the app), and goes to it without clicking anything. Only when none is open does it open it from the current
 window's dropdown. If the current window has been closed, `current()` is the home page again, so the dropdown is
 never clicked on a closed page.
+
+## `closeWindow`
+
+```java
+PricePage price = windows.switchToWindow(Window.PRICE_BOOKING);
+// ... work in it ...
+windows.closeWindow(Window.PRICE_BOOKING);        // Home is current again
+```
+
+In a feature: `When I close the "Price Booking" window` or `When I close the current window`. Closing the window the
+scenario is on goes to Home, also when it was opened from another window: use `switchToWindow` to go back to that one.
+Closing another window changes nothing else. The scenario's first window cannot be closed, and a window that is not open
+fails with the list of open ones. Data not saved in the window is lost without a question. A window left open needs no
+closing: all of them close when the scenario ends.
 
 ## `open(action, title)`
 
@@ -56,4 +71,4 @@ takes a third argument that checks the current window first: `open(action, "Repo
 ## Tests
 
 [`WindowNavigatorTest`](../src/test/java/com/agenticqa/pages/window/WindowNavigatorTest.java): popups, a reused window (also one
-opened by other code after the current window closed), a page replaced in the same tab, and the failure messages, on pages made with `setContent`.
+opened by other code after the current window closed), a page replaced in the same tab, closing windows, and the failure messages, on pages made with `setContent`.
