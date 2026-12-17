@@ -1,0 +1,34 @@
+# Editor settings for everyone: IntelliJ IDEA reads this file itself, and it overrides Settings > Editor > Code Style.
+# 4 spaces in Java, 2 in XML, JSON, YAML, Gherkin and Markdown.
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+max_line_length = 120
+# the formatter leaves code between these two comments as it is
+ij_formatter_tags_enabled = true
+ij_formatter_off_tag = @formatter:off
+ij_formatter_on_tag = @formatter:on
+
+[*.java]
+# locator methods stay on one line: public Locator save() { return page.getByTestId("save"); }
+ij_java_keep_simple_methods_in_one_line = true
+# one blank line around every method; to keep one-line locator methods together, put them between
+# "// @formatter:off" and "// @formatter:on" (IntelliJ has no separate rule for one-line methods)
+ij_java_blank_lines_around_method = 1
+# import each class by its name, never com.example.*
+ij_java_class_count_to_use_import_on_demand = 999
+ij_java_names_count_to_use_import_on_demand = 999
+
+[*.{xml,json,yml,yaml,feature}]
+indent_size = 2
+
+[*.md]
+indent_size = 2
+# two trailing spaces are a line break in Markdown
+trim_trailing_whitespace = false
+max_line_length = off
