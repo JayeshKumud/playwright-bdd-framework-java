@@ -34,6 +34,12 @@ public class CommonSteps {
         home.shared().buttons().logout().verifyDisplayed();
     }
 
+    /** Clicks the app's Back button on the current window and waits until it has loaded: {@code When I click the back button}. */
+    @When("I click the back button")
+    public void clickBack() {
+        windows.current().shared().buttons().goBack();
+    }
+
     /** Clicks the keyboard shortcuts button of the current window: {@code When I open the keyboard shortcuts}. */
     @When("I open the keyboard shortcuts")
     public void openKeyboardShortcuts() {

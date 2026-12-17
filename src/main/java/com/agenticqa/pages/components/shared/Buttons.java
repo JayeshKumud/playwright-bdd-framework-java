@@ -5,6 +5,7 @@ import com.agenticqa.library.healing.HealingPage;
 import com.agenticqa.pages.femodule.LoginPage;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
 
 import static com.agenticqa.library.healing.HealingAssertions.assertThat;
 import static com.agenticqa.pages.components.shared.SharedComponents.quoted;
@@ -23,6 +24,9 @@ public final class Buttons {
 
     /** The keyboard shortcuts button, on every page. */
     public final Locator keyboardShortcutsButton;
+
+    /** The app's Back button, by its name: its text, or the aria-label of an icon. Not the browser's back button. */
+    public final Locator back;
 
     /** The log out button of the home page: {@code text(LOG_OUT)}. */
     public final Locator logoutButton;
@@ -43,6 +47,8 @@ public final class Buttons {
         this.healer = healer;
         this.help = this.page.locator("button[aria-label='Help']");
         this.keyboardShortcutsButton = this.page.locator("button[aria-label='Keyboard shortcuts']");
+        this.back = this.page.getByRole(AriaRole.BUTTON,
+                new Page.GetByRoleOptions().setName("Back").setExact(true));
         this.logoutButton = text(LOG_OUT);
     }
 
@@ -80,6 +86,11 @@ public final class Buttons {
         } finally {
             helpPage.close();
         }
+    }
+
+    /** Clicks the app's Back button, then waits until the window has finished loading ({@link PageLoad}). */
+    public void goBack() {
+        new PageLoad(plainPage).clickAndWait(back);
     }
 
     /** Clicks the keyboard shortcuts button. */

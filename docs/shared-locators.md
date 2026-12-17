@@ -175,7 +175,7 @@ Every page object reaches the shared elements through one method, `shared()`, bo
 |---|---|
 | `PageComponent.shared()` | Default method on every page object: `new SharedComponents(window(), healer())`, so the shared components run in that page's window |
 | [`SharedComponents`](../src/main/java/com/agenticqa/pages/components/shared/SharedComponents.java) | The entry point: `buttons()`, `dropdowns()`, `dateTimeFields()`, `pageLoad()`; each returns a new component bound to the same window |
-| `Buttons` | `help`, `keyboardShortcutsButton`, `logoutButton`, `text(text)`, `role(role)`, `openHelp()` (returns the help page), `verifyHelp(header)` (open, check the h1, close), `openKeyboardShortcuts()`, `logout()` (returns the `LoginPage`), `clickAndWait(text)` |
+| `Buttons` | `help`, `keyboardShortcutsButton`, `back`, `logoutButton`, `goBack()` (click, then wait until loaded), `text(text)`, `role(role)`, `openHelp()` (returns the help page), `verifyHelp(header)` (open, check the h1, close), `openKeyboardShortcuts()`, `logout()` (returns the `LoginPage`), `clickAndWait(text)` |
 | `Dropdowns` | the menu: `menuButton`, `option(text)`, `select(text)` (with the reopen-once retry), `selectAndWait(text)`; the filter dropdowns: `filterInput(label)`, `openFilter(label)`, `filterValue(label)` |
 | `DateTimeFields` | fields made of separate parts, by the id of the `role=group` around them: `enterTime(groupId, "17:02")`, `enterDate(groupId, "16/12/2025")`, `group(groupId)`, `part(groupId, "hour")` |
 | `PageLoad` | `indicators`, `waitUntilReady()`, which every `verifyDisplayed` ends with, and `clickAndWait(locator)`: a click that loads a page, then `waitUntilReady()` |
