@@ -3,8 +3,10 @@ package com.agenticqa.steps.common;
 import com.agenticqa.pages.Pages;
 import com.agenticqa.pages.window.Window;
 import com.agenticqa.pages.window.WindowNavigator;
+import com.aventstack.extentreports.cucumber.adapter.ExtentCucumberAdapter;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 import java.util.Map;
@@ -13,6 +15,7 @@ import java.util.Map;
  * Steps that move between the app's windows ({@link WindowNavigator}); after a switch, that window's steps act on
  * it. "I switch to the ... window" looks the window up with {@link Window#of}.
  */
+@Slf4j
 public class WindowSteps {
 
     private final WindowNavigator windows;
@@ -77,6 +80,18 @@ public class WindowSteps {
         return table.getOrDefault(field, List.of()).stream()
                 .filter(value -> value != null && !value.isBlank())
                 .toList();
+    }
+
+    /**
+     * Only reports, in the log and the Extent report, whether a window is open and loaded right now; never waits or
+     * fails. To fail when it is not there, use a Verify step.
+     */
+    @When("I check whether the {string} window is open")
+    public void checkWindowOpen(String title) {
+        String result = "Window '%s': open = %s, loaded = %s"
+                .formatted(title, windows.isOpen(title), windows.isLoaded(title));
+        log.info(result);
+        if (ExtentCucumberAdapter.getCurrentStep() != null) ExtentCucumberAdapter.addTestStepLog(result);
     }
 
     /** Checks the Price window is shown and ready, for example after going back to it. */

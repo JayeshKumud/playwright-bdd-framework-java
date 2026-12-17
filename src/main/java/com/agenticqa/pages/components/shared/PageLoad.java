@@ -50,6 +50,17 @@ public final class PageLoad {
         waitUntilReady();
     }
 
+    /** Whether the window has finished loading right now: the checks of {@link #waitUntilReady()}, never waits or fails. */
+    public boolean isReady() {
+        try {
+            return Boolean.TRUE.equals(plainPage.evaluate("() => document.readyState === 'complete'"))
+                    && Boolean.TRUE.equals(plainPage.evaluate(SOMETHING_SHOWN_JS))
+                    && Boolean.TRUE.equals(plainPage.evaluate(NONE_VISIBLE_JS, INDICATORS));
+        } catch (PlaywrightException navigatingOrClosed) {
+            return false;
+        }
+    }
+
     /**
      * Waits until the window has loaded, shows something and no loading indicator is visible (each up to
      * gui.openTimeoutMs). Call it last in verifyDisplayed, after the checks that prove the new page is there.

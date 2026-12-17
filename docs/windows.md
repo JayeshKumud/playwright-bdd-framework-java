@@ -13,6 +13,8 @@ PicoContainer, knows which one the scenario is **on**: the **current window**. E
 | `switchTo(title)` | **Go to a window that is already open, by title** | never | yes | the browser page |
 | `window(title)` | **Find an open window by title, without going to it** | never | no | the browser page |
 | `makeCurrent(page)` | **Make this page object's window current**, no checks | never | yes | the page object |
+| `isOpen(Window.X)`, `isOpen(title)` | **Is this window open right now**: never waits or fails | never | no | true or false |
+| `isLoaded(Window.X)`, `isLoaded(title)` | **Is it open and finished loading right now**: never waits or fails | never | no | true or false |
 | `closeWindow(Window.X)`, `closeWindow(title)`, `closeWindow()` | **Close a window**: an app window, one by title, or the current one | never | only if it was the closed one: then Home | the page object that is current now |
 
 ```
@@ -32,6 +34,17 @@ Booking" window` call `switchToWindow`. They are for your own steps and page obj
 own code, the app), and goes to it without clicking anything. Only when none is open does it open it from the current
 window's dropdown. If the current window has been closed, `current()` is the home page again, so the dropdown is
 never clicked on a closed page.
+
+## `isOpen` and `isLoaded`
+
+```java
+if (windows.isOpen(Window.PRICE_BOOKING)) windows.closeWindow(Window.PRICE_BOOKING);
+```
+
+They answer for this moment only: right after a click that opens a window the answer can still be false.
+`switchToWindow` and `open` wait for the window and for its loading, and fail if it does not come. In a feature,
+`When I check whether the "Price Booking" window is open` writes both answers to the log and the Extent report and
+never fails.
 
 ## `closeWindow`
 

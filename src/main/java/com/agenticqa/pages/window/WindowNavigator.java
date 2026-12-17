@@ -156,6 +156,39 @@ public class WindowNavigator {
                 + session.page().context().pages().stream().map(WindowNavigator::titleOf).toList());
     }
 
+    /**
+     * Whether a window with this title is open right now ("Home": the first window). Only looks: never waits, fails,
+     * opens or switches.
+     */
+    public boolean isOpen(String title) {
+        return openOrNull(title) != null;
+    }
+
+    /** {@link #isOpen(String)} for an app window: {@code windows.isOpen(Window.PRICE_BOOKING)}. */
+    public boolean isOpen(Window window) {
+        return isOpen(window.text());
+    }
+
+    /**
+     * Whether a window with this title is open and has finished loading right now ({@link PageLoad#isReady()}). Only
+     * looks, like {@link #isOpen(String)}.
+     */
+    public boolean isLoaded(String title) {
+        Page window = openOrNull(title);
+        return window != null && new PageLoad(window).isReady();
+    }
+
+    /** {@link #isLoaded(String)} for an app window: {@code windows.isLoaded(Window.PRICE_BOOKING)}. */
+    public boolean isLoaded(Window window) {
+        return isLoaded(window.text());
+    }
+
+    /** The open window with this title, the first window for "Home" (its title may be another), or null. */
+    private Page openOrNull(String title) {
+        if (!Window.HOME.text().equals(title)) return openWindowTitled(title);
+        return session.page().isClosed() ? null : session.page();
+    }
+
     /** An open window showing this title, or null. */
     private Page openWindowTitled(String title) {
         Page known = windows.get(title);

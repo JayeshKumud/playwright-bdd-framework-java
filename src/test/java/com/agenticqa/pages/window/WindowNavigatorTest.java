@@ -166,6 +166,23 @@ public class WindowNavigatorTest {
     }
 
     @Test
+    public void tellsWhetherAWindowIsOpenAndLoadedWithoutMovingOrFailing() {
+        assertTrue(windows.isOpen(Window.HOME) && windows.isLoaded(Window.HOME));
+        assertTrue(!windows.isOpen(Window.PRICE_BOOKING) && !windows.isLoaded(Window.PRICE_BOOKING), "not open yet");
+
+        Page price = first.waitForPopup(() -> first.click("#price"));
+        price.setContent("<title>Price Booking</title><p>Price</p><div class='spinner'>Loading</div>");
+        assertTrue(windows.isOpen(Window.PRICE_BOOKING));
+        assertTrue(!windows.isLoaded(Window.PRICE_BOOKING), "its loading indicator is visible");
+        price.evaluate("document.querySelector('.spinner').remove()");
+        assertTrue(windows.isLoaded("Price Booking"));
+        assertSame(windows.current().window(), first, "the scenario did not move");
+
+        price.close();
+        assertTrue(!windows.isOpen("Price Booking") && !windows.isLoaded("Price Booking"), "closed");
+    }
+
+    @Test
     public void neverClosesTheFirstWindowOrOneThatIsNotOpen() {
         first.evaluate("document.title = 'Open Platform'");   // the app's home page is not titled Home
         AssertionError home = expectThrows(AssertionError.class, () -> windows.closeWindow(Window.HOME));
