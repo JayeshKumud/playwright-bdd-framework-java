@@ -59,8 +59,8 @@ Config.getInt("ui.slowMoMs", 0)     // also getBoolean, getDouble, getList (comm
 ui.browser=chromium
 ui.headless=true
 ui.slowMoMs=0
-ui.viewport.width=1366
-ui.viewport.height=768
+ui.viewport.width=1280
+ui.viewport.height=720
 # click, fill, locator waits      -> context.setDefaultTimeout
 ui.waits.actionMs=15000
 # page.navigate, load             -> context.setDefaultNavigationTimeout
