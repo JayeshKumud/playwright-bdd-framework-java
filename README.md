@@ -306,6 +306,7 @@ To add a suite, add its tag to `matrix.suite`.
 | [docs/multiple-grids.md](docs/multiple-grids.md) | How to get a page's grid, one or several: `agGrid()`, `I use the grid with column "..."`, `I use the grid in "..."`, `agGrid("column")`, `agGridIn("container")`, `root()`, how long a choice lasts, errors, limits |
 | [docs/grid-checks.md](docs/grid-checks.md) | Grid header checks: columns shown and resized, header filters ((Select All), search, tree lists), sorting by number, date, time, text or natural order |
 | [docs/windows.md](docs/windows.md) | Windows: `current`, `switchToWindow`, `open`, `switchTo`, `window`, `makeCurrent`, `GenericPage` |
+| [docs/pages-holder.md](docs/pages-holder.md) | Why steps get page objects from `Pages`: one object per page, the right window, no `new` in steps, safe in parallel, with examples |
 | [docs/page-components.md](docs/page-components.md) | Page objects per scenario: `TestSession.pageComponent` line by line, why a `Supplier`, `type.cast`, `synchronized`, and where the pages end |
 | [docs/waits.md](docs/waits.md) | Which wait when: `page.waitForLoadState()`, the default and each page's own `verifyDisplayed()`, `agGrid().waitUntilLoaded()`, with examples |
 | [docs/shared-locators.md](docs/shared-locators.md) | Shared components (`shared()`: help, dropdown, buttons ...) and one AG Grid library (`AgGrid`, `agGrid()`) for every page and window, compared with the legacy framework's per-page copies |

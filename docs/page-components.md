@@ -17,7 +17,7 @@ pages.get(ItemsPage.class);              // a page that has no named method yet
 `Pages` holds only the scenario's session and calls `PageComponentFactory.get(type, session)`, so it needs no
 `TestSession.current()` lookup. Code that is not injected (a helper, a listener) can still call
 `PageComponentFactory.get(HomePage.class)`, which finds the session through `TestSession.current()`. Both go
-through the same session cache, so they return the same object.
+through the same session cache, so they return the same object. Why this helps, in easy words: [pages-holder.md](pages-holder.md).
 
 Every call in one scenario returns the **same** `HomePage`. A new scenario gets a new one. The page objects are
 kept by this method in
