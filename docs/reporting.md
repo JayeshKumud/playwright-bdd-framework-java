@@ -97,11 +97,11 @@ hooks highest order first:
 | `bindSession` | `@Before` 1 | starts the scenario clock, binds the `TestSession` to the thread |
 | `checkTags` | `@Before` 2 | logs the tags; a tag containing `@MUTED` skips the scenario (`SkipException`); otherwise the first tag starting with `@PRGBATR-` must be `@PRGBATR-` plus 4 to 6 digits, or the scenario fails |
 | `setUpBaseData` | `@Before` 3 | creates `TestDataSetup` (placeholder) |
-| `afterStep` | `@AfterStep` | a screenshot after every step of a scenario that opened a page, named after the scenario |
+| `afterStep` | `@AfterStep` | one screenshot of the visible part after every step of a scenario that opened a page, named after the scenario |
 | `attachHealsAndFailureScreenshot` | `@After` 7 | the attachments below, while the page is still open |
 | `collectDebugInformation` | `@After` 6 | on failure, `DebugInformationCollector`: page URL and title, last API response, attached to Allure as `debug-info` |
 | `saveVideo` | `@After` 5 | on failure with a page, closes the browser context first, so the video is complete |
-| `closeBrowser` | `@After` 4 | `session.close(failed)`; a kept trace zip and video are attached as paths, and as files to Allure. `close` also deletes this scenario's raw recording in `target/artifacts/videos/recording` (never the whole folder: parallel scenarios share it) |
+| `closeBrowser` | `@After` 4 | `session.close(failed)`; a kept trace zip and video are attached as paths only (the files stay in `target/artifacts`, too big for Allure). `close` also deletes this scenario's raw recording in `target/artifacts/videos/recording` (never the whole folder: parallel scenarios share it) |
 | `ServiceCleanup.cleanUp` | `@After` 2 | deletes the test data registered by the steps, newest first |
 | `teardownData` | `@After` 1 | deletes the zone in `ScenarioContext.zoneId` (not for `@TelephoneInstructions`) with `UnitManagerApi` / `EnergyProfileCalculatorApi` (placeholders), then records the result in `testExecutionMap` |
 

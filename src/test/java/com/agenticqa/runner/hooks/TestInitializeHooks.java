@@ -9,7 +9,6 @@ import com.agenticqa.core.TestSession;
 import com.agenticqa.reporting.HealingReportPlugin;
 import com.agenticqa.reporting.TestExecutionResult;
 import com.agenticqa.pages.PageComponentFactory;
-import com.agenticqa.pages.Screenshot;
 import com.agenticqa.pages.window.WindowNavigator;
 import com.agenticqa.library.healing.ElementLookup;
 import com.agenticqa.library.healing.HealEvent;
@@ -20,12 +19,8 @@ import io.cucumber.java.After;
 import io.cucumber.java.AfterStep;
 import io.cucumber.java.Before;
 import io.cucumber.java.Scenario;
-import io.qameta.allure.Allure;
 import org.testng.SkipException;
 
-import java.io.ByteArrayInputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -122,7 +117,6 @@ public class TestInitializeHooks {
                 byte[] screenshot = PageComponentFactory.takeScreenshot(false);   // the visible part, after every step
 
                 scenario.attach(screenshot, "image/png", screenshotName);
-                Screenshot.takeScreenshot();   // full page, to Allure
             } catch (Exception e) {
                 log.error("Failed to take screenshot: {}", e.getMessage());
             }
@@ -199,14 +193,12 @@ public class TestInitializeHooks {
     @After(order = 4)
     public void closeBrowser(Scenario scenario) {
         TestSession.SavedFiles saved = session.close(scenario.isFailed());
-        String name = scenario.getName().replaceAll(" ", "");
+        // only the paths: the files stay in target/artifacts (a trace zip is often 50-150 MB, too big for Allure)
         if (saved.trace() != null) {
             scenario.attach(saved.trace().toAbsolutePath().toString(), "text/plain", "trace");
-            attachToAllure(name, "application/zip", saved.trace(), "zip");
         }
         if (saved.video() != null) {
             scenario.attach(saved.video().toAbsolutePath().toString(), "text/plain", "video");
-            attachToAllure(name, "video/webm", saved.video(), "webm");
         }
     }
 
@@ -264,13 +256,5 @@ public class TestInitializeHooks {
         }
         testExecutionMap.put(testId, testExecutionResult);
         log.info("Test Result is {}", testResult);
-    }
-
-    private static void attachToAllure(String name, String type, Path file, String extension) {
-        try {
-            Allure.addAttachment(name, type, new ByteArrayInputStream(Files.readAllBytes(file)), extension);
-        } catch (Exception ex) {
-            log.error("Exception encountered when attaching {}: {}", file, ex.getMessage());
-        }
     }
 }
