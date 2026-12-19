@@ -35,6 +35,11 @@ public final class SharedComponents {
         return new DateTimeFields(page);
     }
 
+    /** The on/off switches, by their data-testid: {@code switches().turnOff("start-time-toggle-btn")}. */
+    public Switches switches() {
+        return new Switches(page);
+    }
+
     /** Whether the window has finished loading, and clicks that wait for it: {@code pageLoad().waitUntilReady()}. */
     public PageLoad pageLoad() {
         return new PageLoad(page);

@@ -3,10 +3,7 @@ package com.agenticqa.pages.instlogger;
 import com.agenticqa.library.healing.Healer;
 import com.agenticqa.library.healing.HealingPage;
 import com.agenticqa.pages.PageComponent;
-import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-
-import static com.agenticqa.library.healing.HealingAssertions.assertThat;
 
 /** The panel on the right of the editor, a component: {@code pages.instLogger().editor().rightPanel()}. */
 public class TestRightPanel implements PageComponent {
@@ -16,9 +13,9 @@ public class TestRightPanel implements PageComponent {
 
     /**
      * The "Dynamic start time" switch (on by default): while it is on, the app sets the start time to the current time
-     * every minute, over whatever was typed. React Aria marks it on with data-selected="true".
+     * every minute, over whatever was typed. Its data-testid.
      */
-    static final String DYNAMIC_START_TIME = "[data-testid='start-time-toggle-btn']";
+    static final String DYNAMIC_START_TIME = "start-time-toggle-btn";
 
     /** The same window as the editor; its locators never heal. */
     private final Page plainPage;
@@ -51,16 +48,9 @@ public class TestRightPanel implements PageComponent {
         return this;
     }
 
-    /**
-     * Turns "Dynamic start time" off, so the start time keeps what is entered; nothing to do if it is off already.
-     * The visible label is clicked (the switch's own input is hidden), then the switch must no longer be on.
-     */
+    /** Turns "Dynamic start time" off, so the start time keeps what is entered; nothing to do if it is off already. */
     public TestRightPanel stopClock() {
-        Locator toggle = plainPage.locator(DYNAMIC_START_TIME);
-        if ("true".equals(toggle.getAttribute("data-selected"))) {
-            toggle.locator("label").click();
-        }
-        assertThat(toggle).not().hasAttribute("data-selected", "true");
+        shared().switches().turnOff(DYNAMIC_START_TIME);
         return this;
     }
 }
