@@ -40,11 +40,12 @@ public class TestRightPanel implements PageComponent {
 
     /**
      * Enters the start time, 24-hour {@code HH:mm}, and checks the field shows it. The clock is stopped first, or the
-     * app would put the current time back at the next minute.
+     * app would put the current time back at the next minute; then the field must settle, because the app sets it
+     * once more just after the switch goes off, which would mix with the digits typed.
      */
     public TestRightPanel enterStartTime(String time) {
         stopClock();
-        shared().dateTimeFields().enterTime(START_TIME, time);
+        shared().dateTimeFields().waitUntilSettled(START_TIME).enterTime(START_TIME, time);
         return this;
     }
 

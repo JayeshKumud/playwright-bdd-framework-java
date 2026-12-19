@@ -1,5 +1,6 @@
 package com.agenticqa.pages.components.shared;
 
+import com.agenticqa.config.Config;
 import com.agenticqa.library.healing.HealingPage;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -32,6 +33,12 @@ public final class DateTimeFields {
     /** How long a part may take to show what was typed before it is typed again. */
     private static final int SETTLE_MS = 1000;
 
+    /** How long a field must show the same value to count as settled (see {@link #waitUntilSettled}). */
+    private static final int STEADY_MS = 1000;
+
+    /** How often a settling field is read. */
+    private static final int POLL_MS = 100;
+
     /** The window; its locators never heal (a similar part, like the minutes, must not replace another). */
     private final Page plainPage;
 
@@ -48,6 +55,38 @@ public final class DateTimeFields {
     /** One part of a field by its data-type: hour, minute, day, month or year. */
     public Locator part(String groupId, String type) {
         return group(groupId).locator("[data-type='" + quoted(type) + "']");
+    }
+
+    /**
+     * Waits until the field shows the same value for a second, at most the assertion wait (ui.waits.assertionMs):
+     * for a field the app is still setting, for example just after a switch changed how it is filled. Typing before
+     * that would mix the typed digits with the app's value. Fails with the values it saw if the field keeps changing.
+     */
+    public DateTimeFields waitUntilSettled(String groupId) {
+        return waitUntilSettled(groupId, Config.getAssertionMs());
+    }
+
+    /** {@link #waitUntilSettled(String)} with its own limit, in milliseconds. */
+    public DateTimeFields waitUntilSettled(String groupId, int timeoutMs) {
+        Locator group = group(groupId);
+        group.waitFor();
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        String shown = group.innerText().strip();
+        long steadySince = System.currentTimeMillis();
+        while (System.currentTimeMillis() - steadySince < STEADY_MS) {
+            if (System.currentTimeMillis() > deadline) {
+                throw new AssertionError("The field '" + groupId + "' kept changing for " + timeoutMs
+                        + " ms (last showed '" + shown + "'): the app is still setting it");
+            }
+            plainPage.waitForTimeout(POLL_MS);
+            String now = group.innerText().strip();
+            if (!now.equals(shown)) {
+                log.info("Field '{}' changed from '{}' to '{}' while settling", groupId, shown, now);
+                shown = now;
+                steadySince = System.currentTimeMillis();
+            }
+        }
+        return this;
     }
 
     /**

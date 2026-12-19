@@ -14,6 +14,7 @@ import org.testng.annotations.Test;
 import java.time.format.DateTimeParseException;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.expectThrows;
 
 /** {@link DateTimeFields} on fields that take typed digits like the app's: "1" shows 01, then "7" shows 17. */
@@ -27,6 +28,7 @@ public class DateTimeFieldsTest {
             <div id="midnight_reset" role="group"></div>
             <div id="focus_back" role="group"></div>
             <div id="digits_ignored" role="group"></div>
+            <div id="late_set" role="group"></div>
             <div id="start_date" role="group"></div>
             <script>
               // parts: [type, highest value, value shown at first]
@@ -76,6 +78,7 @@ public class DateTimeFieldsTest {
               // after the hour's first one goes to the minutes
               field('focus_back', [['hour', 23, '--'], ['minute', 59, '--']]);
               field('digits_ignored', [['hour', 23, '--'], ['minute', 59, '48']], false);
+              field('late_set', [['hour', 23, '09'], ['minute', 59, '17']]);
               const back = document.getElementById('focus_back');
               let committed = back.innerText;
               back.addEventListener('keydown', () => {
@@ -157,6 +160,31 @@ public class DateTimeFieldsTest {
     public void usesTheArrowKeysWhenThePartsIgnoreTypedDigits() {
         fields.enterTime("digits_ignored", "17:02");   // the hour starts empty, the minutes at 48
         assertEquals(shown("digits_ignored"), "17 02");
+    }
+
+    @Test
+    public void waitsUntilTheAppHasSetTheFieldBeforeTyping() {
+        window.evaluate("""
+                () => {   // like an app that sets the field twice, a little after a switch changed
+                  const [hour, minute] = document.querySelectorAll('#late_set [data-type]');
+                  setTimeout(() => { hour.textContent = '01'; minute.textContent = '17'; }, 300);
+                  setTimeout(() => minute.textContent = '18', 700);
+                }""");
+        fields.waitUntilSettled("late_set").enterTime("late_set", "12:48");
+        window.waitForTimeout(500);
+        assertEquals(shown("late_set"), "12 48");
+    }
+
+    @Test
+    public void failsWhenTheFieldKeepsChanging() {
+        window.evaluate("""
+                () => {
+                  const minute = document.querySelector('#late_set [data-type=minute]');
+                  let n = 0;
+                  setInterval(() => minute.textContent = String(n++ % 60).padStart(2, '0'), 200);
+                }""");
+        AssertionError error = expectThrows(AssertionError.class, () -> fields.waitUntilSettled("late_set", 1500));
+        assertTrue(error.getMessage().contains("kept changing"), error.getMessage());
     }
 
     @Test

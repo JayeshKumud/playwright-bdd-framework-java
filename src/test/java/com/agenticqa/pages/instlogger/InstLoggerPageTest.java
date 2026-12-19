@@ -51,7 +51,8 @@ public class InstLoggerPageTest {
     /**
      * The Inst Logger window: the same time field, a "Dynamic start time" switch built like React Aria's (on by
      * default, its input hidden) that, while on, puts a clock time (08:41) back into the field every 300 ms (the app
-     * does it every minute), and chart data that arrives after half a second.
+     * does it every minute); 400 ms after it is turned off, the app sets the field once more (01:18). Chart data
+     * arrives after half a second.
      */
     private static final String INST_LOGGER = "<title>Inst Logger</title>" + TIME_FIELD + """
             <div data-testid="start-time-toggle-btn" data-rac data-selected="true">
@@ -68,6 +69,11 @@ public class InstLoggerPageTest {
                   if (e.target.checked) el.setAttribute('data-selected', 'true');
                   else el.removeAttribute('data-selected');
                 }
+                if (!e.target.checked) setTimeout(() => {
+                  const [hour, minute] = document.querySelectorAll('#start_time span');
+                  hour.textContent = '01';
+                  minute.textContent = '18';
+                }, 400);
               });
               setInterval(() => {
                 if (toggle.getAttribute('data-selected') !== 'true') return;
