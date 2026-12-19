@@ -195,6 +195,8 @@ public final class Config {
     public static List<String> getPermissions() { return getList("ui.permissions"); }
     public static boolean isIgnoreHttpsErrors() { return getBoolean("ui.ignoreHttpsErrors", false); }
     public static String getVideo()             { return get("ui.video", "failed"); }
+    /** off (no trace recorded), failed (kept for failed scenarios, the default) or always. */
+    public static String getTrace()             { return get("ui.trace", "failed"); }
     public static int getActionMs()             { return getInt("ui.waits.actionMs", 15000); }
     public static int getNavigationMs()         { return getInt("ui.waits.navigationMs", 30000); }
     public static int getAssertionMs()          { return getInt("ui.waits.assertionMs", 15000); }
@@ -204,6 +206,16 @@ public final class Config {
     /** True unless ui.video is off. */
     public static boolean recordsVideo() {
         return !"off".equalsIgnoreCase(getVideo());
+    }
+
+    /** True unless ui.trace is off: off records no trace at all, which saves memory, time and disk. */
+    public static boolean recordsTrace() {
+        return !"off".equalsIgnoreCase(getTrace());
+    }
+
+    /** True if ui.trace is always, so the trace of a passed scenario is kept too. */
+    public static boolean keepsAllTraces() {
+        return "always".equalsIgnoreCase(getTrace());
     }
 
     /** True if ui.video is always, so the video of a passed scenario is kept too. */

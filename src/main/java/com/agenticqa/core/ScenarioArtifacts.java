@@ -13,8 +13,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Trace and video files of one scenario under target/artifacts: the trace if it failed, the video if it failed
- * (or ui.video=always). Names carry time, scenario and thread, so parallel runs never collide.
+ * Trace and video files of one scenario under target/artifacts: the trace if it failed (or ui.trace=always; none
+ * with ui.trace=off), the video if it failed (or ui.video=always). Names carry time, scenario and thread, so parallel runs never collide.
  */
 final class ScenarioArtifacts {
 
@@ -32,8 +32,9 @@ final class ScenarioArtifacts {
 
     /** Stops tracing; the zip is kept only when the scenario failed (null otherwise). */
     Path stopTrace(BrowserContext context, boolean failed) {
+        if (!Config.recordsTrace()) return null;   // ui.trace=off: none was started
         try {
-            if (!failed) {
+            if (!failed && !Config.keepsAllTraces()) {
                 context.tracing().stop();
                 return null;
             }

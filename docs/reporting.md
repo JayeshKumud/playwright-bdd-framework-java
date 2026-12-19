@@ -21,7 +21,7 @@ Everything is local files under `target/`. No reporting server is involved.
 | `target/reports/extent/index.html` | Extent Cucumber adapter | **Extent Spark** report: dashboard, features and scenarios with steps, tags as categories, screenshots embedded. One file. |
 | `target/allure-results/` | Allure Cucumber plugin | Raw **Allure** results, plus `environment.properties`. Turn them into HTML with `mvn allure:report`. |
 | `target/reports/allure/index.html` | `mvn allure:report` | **Allure** report: overview, suites, timeline, retries, categories, environment. |
-| `target/artifacts/traces/<time>_<scenario>_<thread>.zip` | `TestSession.close` | Playwright trace, **failed scenarios only**. |
+| `target/artifacts/traces/<time>_<scenario>_<thread>.zip` | `TestSession.close` | Playwright trace, by `ui.trace`: **failed scenarios only** (default), `always` or `off` (none recorded). |
 | `target/artifacts/videos/<time>_<scenario>_<thread>.webm` | `TestSession.close` | Video of the page, by `ui.video`: **failed scenarios only** (default), `always` or `off`. Its path is attached to the report as `video`. |
 | `target/healing/heals.jsonl` | `Healer` | One JSON line per healed locator (see [healing.md](healing.md)). |
 | `target/healing/healing-report.html` / `.json` | `HealingReportPlugin` | **Self-healing report**: locators to update with the Playwright code to put in the page object, expected heals (`@healing`), every heal with its score, and the fingerprints the run added or changed (see [healing.md](healing.md)). |
@@ -122,7 +122,7 @@ Attachments of `attachHealsAndFailureScreenshot` and `closeBrowser`, made with `
 |---|---|---|---|
 | `self-healing` | `text/plain` | at least one locator healed | `Locators healed - update the locator file (src/main/resources/locators):` followed by one `HealEvent.summary()` per line |
 | `failure-screenshot` | `image/png` | scenario failed **and** a page was opened (`session.hasPage()`) | full-page screenshot. If it fails, the error is ignored so the real failure stays visible. |
-| `trace` | `text/plain` | a trace zip was saved (failure with a browser context) | absolute path of the zip |
+| `trace` | `text/plain` | a trace zip was saved (`ui.trace`: a failure, or `always`) | absolute path of the zip |
 | `video` | `text/plain` | a video was kept (`ui.video`) | absolute path of the webm |
 
 The `hasPage()` check makes sure the hooks never open a browser only to take a screenshot of an API-only scenario.

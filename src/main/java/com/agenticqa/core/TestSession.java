@@ -216,8 +216,10 @@ public class TestSession {
         context.setDefaultTimeout(Config.getActionMs());
         context.setDefaultNavigationTimeout(Config.getNavigationMs());
         PlaywrightAssertions.setDefaultAssertionTimeout(Config.getAssertionMs()); // assertThat would otherwise use 5 s
-        context.tracing().start(new Tracing.StartOptions()
-                .setScreenshots(true).setSnapshots(true).setSources(false));
+        if (Config.recordsTrace()) { // ui.trace=off records none: a screenshot per action costs memory and time
+            context.tracing().start(new Tracing.StartOptions()
+                    .setScreenshots(true).setSnapshots(true).setSources(false));
+        }
     }
 
     /**
