@@ -48,9 +48,33 @@ public class InstLoggerPageTest {
             + " w.document.write('<title>Inst Logger</title><p>Inst Logger</p>'); w.document.close();\">Inst Logger</button>"
             + TIME_FIELD;
 
-    /** The Inst Logger window: the same time field, and chart data that arrives after half a second. */
+    /**
+     * The Inst Logger window: the same time field, a "Dynamic start time" switch built like React Aria's (on by
+     * default, its input hidden) that, while on, puts a clock time (08:41) back into the field every 300 ms (the app
+     * does it every minute), and chart data that arrives after half a second.
+     */
     private static final String INST_LOGGER = "<title>Inst Logger</title>" + TIME_FIELD + """
+            <div data-testid="start-time-toggle-btn" data-rac data-selected="true">
+              <label class="react-aria-SwitchButton" data-selected="true">
+                <span style="clip: rect(0 0 0 0); position: absolute; width: 1px; height: 1px; overflow: hidden">
+                  <input type="checkbox" role="switch" checked></span>
+                <span data-slot="label">Dynamic start time</span>
+              </label>
+            </div>
             <script>
+              const toggle = document.querySelector('[data-testid=start-time-toggle-btn]');
+              toggle.querySelector('input').addEventListener('change', e => {   // React Aria drops it when off
+                for (const el of [toggle, toggle.querySelector('label')]) {
+                  if (e.target.checked) el.setAttribute('data-selected', 'true');
+                  else el.removeAttribute('data-selected');
+                }
+              });
+              setInterval(() => {
+                if (toggle.getAttribute('data-selected') !== 'true') return;
+                const [hour, minute] = document.querySelectorAll('#start_time span');
+                hour.textContent = '08';
+                minute.textContent = '41';
+              }, 300);
               setTimeout(() => window.chartData = [{x: '2026-12-18T10:30:00', y: 1.5}, {x: '2026-12-18T11:00:00', y: 2.25}], 500);
             </script>""";
 
@@ -88,8 +112,23 @@ public class InstLoggerPageTest {
     @Test
     public void theRightPanelEntersTheTimeInTheInstLoggerWindowOnly() {
         pages.testEditor().rightPanel().enterStartTime("00:25");
+        logger.waitForTimeout(1000);   // the clock would have put its time back by now
         assertEquals(logger.locator("#start_time").innerText().strip(), "00 25");
+        assertEquals(dynamicStartTime(), null);   // switched off
         assertEquals(first.locator("#start_time").innerText().strip(), "09 17");   // the first window is untouched
+    }
+
+    @Test
+    public void stoppingTheClockTwiceLeavesItOff() {
+        TestRightPanel panel = pages.testEditor().rightPanel();
+        panel.stopClock();
+        panel.stopClock();   // already off: not clicked again
+        assertEquals(dynamicStartTime(), null);
+    }
+
+    /** The switch's data-selected: "true" while on, none when off. */
+    private String dynamicStartTime() {
+        return logger.locator("[data-testid=start-time-toggle-btn]").getAttribute("data-selected");
     }
 
     @Test
