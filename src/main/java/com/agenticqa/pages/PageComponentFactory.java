@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.Arrays;
+import java.util.Set;
 
 /**
  * Creates each window page once per scenario, on first use: {@code PageComponentFactory.get(HomePage.class)}.
@@ -19,6 +20,13 @@ import java.util.Arrays;
  */
 @Slf4j
 public final class PageComponentFactory {
+
+    /**
+     * The pages shown in the scenario's first window, reached without switchToWindow (login, home). Add a page here
+     * when the first window shows it; a page of another window goes in the {@link Window} enum instead.
+     */
+    public static final Set<Class<? extends PageComponent>> FIRST_WINDOW_PAGES =
+            Set.of(LoginPage.class, HomePage.class);
 
     private PageComponentFactory() {}
 
@@ -33,18 +41,19 @@ public final class PageComponentFactory {
             String name = pageToCreate.getSimpleName();
             throw new IllegalArgumentException(name + " is a component, not the page of a window, so it has no window"
                     + " of its own: create it from the page that shows it with component(" + name + ".class), or in"
-                    + " a step with pages.onCurrentWindow(" + name + ".class). Only HomePage, LoginPage and the pages"
-                    + " of the Window enum come from Pages.");
+                    + " a step with pages.onCurrentWindow(" + name + ".class). Only the pages of"
+                    + " PageComponentFactory.FIRST_WINDOW_PAGES and of the Window enum come from Pages: add " + name
+                    + " to one of them if it is the page of a window.");
         }
         return session.pageComponent(pageToCreate, () -> create(pageToCreate, session.page(), session.healer()));
     }
 
     /**
-     * True for the page of a window: HomePage and LoginPage (the first window) and each {@link Window}'s page.
-     * Everything else is a component.
+     * True for the page of a window: a page of the first window ({@link #FIRST_WINDOW_PAGES}) or a {@link Window}'s
+     * page. Everything else is a component.
      */
     public static boolean isWindowPage(Class<? extends PageComponent> type) {
-        return type == HomePage.class || type == LoginPage.class
+        return FIRST_WINDOW_PAGES.contains(type)
                 || Arrays.stream(Window.values()).anyMatch(window -> window.page() == type);
     }
 

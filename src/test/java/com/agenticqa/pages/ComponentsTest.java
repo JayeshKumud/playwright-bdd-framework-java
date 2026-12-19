@@ -4,6 +4,7 @@ import com.agenticqa.core.TestSession;
 import com.agenticqa.library.healing.Healer;
 import com.agenticqa.library.healing.HealingPage;
 import com.agenticqa.pages.femodule.HomePage;
+import com.agenticqa.pages.femodule.LoginPage;
 import com.agenticqa.pages.femodule.PricePage;
 import com.agenticqa.pages.window.WindowNavigator;
 import com.microsoft.playwright.Page;
@@ -119,12 +120,16 @@ public class ComponentsTest {
     @Test
     public void pagesKeepWindowPagesButRefuseComponents() {
         assertSame(pages.home(), pages.get(HomePage.class));
-        assertTrue(PageComponentFactory.isWindowPage(PricePage.class));
+        assertSame(pages.login(), pages.get(LoginPage.class));
+        assertTrue(PageComponentFactory.isWindowPage(HomePage.class));    // first window
+        assertTrue(PageComponentFactory.isWindowPage(LoginPage.class));   // first window
+        assertTrue(PageComponentFactory.isWindowPage(PricePage.class));   // the Window enum
         assertFalse(PageComponentFactory.isWindowPage(Graph.class));
 
         IllegalArgumentException refused = expectThrows(IllegalArgumentException.class, () -> pages.get(Graph.class));
         assertTrue(refused.getMessage().contains("component(Graph.class)"), refused.getMessage());
         assertTrue(refused.getMessage().contains("pages.onCurrentWindow(Graph.class)"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("FIRST_WINDOW_PAGES"), refused.getMessage());
         expectThrows(IllegalArgumentException.class, () -> PageComponentFactory.get(Graph.class, session));
     }
 }

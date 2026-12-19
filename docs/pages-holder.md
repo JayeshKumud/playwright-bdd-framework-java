@@ -136,7 +136,7 @@ created by the page that shows it, so it always searches that page's window.
 
 | Kind | Example | Created by | Its window |
 |---|---|---|---|
-| **Window page** | `HomePage`, `LoginPage`, each page of the `Window` enum (`PricePage`) | `Pages` (`WindowNavigator` for a window it opened) | the window it was opened in |
+| **Window page** | a page of the first window, listed in `PageComponentFactory.FIRST_WINDOW_PAGES` (`LoginPage`, `HomePage`), or of the `Window` enum (`PricePage`) | `Pages` (`WindowNavigator` for a window it opened) | the window it was opened in |
 | **Component** | `ChartComponent`, a panel or dialog of a page | its page: `component(ChartComponent.class)` | its page's window |
 | **Component of a component** | `DateRangePanel` inside `ChartComponent` | its component: `component(DateRangePanel.class)` | the same window, passed all the way down |
 
@@ -162,6 +162,8 @@ pages.onCurrentWindow(DateRangePanel.class).enterStart("00:25");
   copies, each on its own page's window.
 - **A component keeps no state.** `component(...)` makes a new, light object each time (it holds only locators);
   a value a later step needs goes in `ScenarioContext`.
+- **A new page of the first window** (reached by clicking or navigating, without `switchToWindow`, like a role
+  choice page) goes in `FIRST_WINDOW_PAGES`; a page of another window goes in the `Window` enum.
 - **`Pages` refuses a component.** `pages.get(ChartComponent.class)` fails with "ChartComponent is a component, not
   the page of a window ...", naming `component(...)` and `onCurrentWindow(...)`. Kept in `Pages`, it would be
   built on the scenario's first window and find nothing on any other.
