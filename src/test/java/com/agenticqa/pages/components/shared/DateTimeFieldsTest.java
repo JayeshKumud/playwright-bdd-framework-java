@@ -29,6 +29,7 @@ public class DateTimeFieldsTest {
             <div id="focus_back" role="group"></div>
             <div id="digits_ignored" role="group"></div>
             <div id="late_set" role="group"></div>
+            <div id="slow_app" role="group"></div>
             <div id="start_date" role="group"></div>
             <script>
               // parts: [type, highest value, value shown at first]
@@ -79,6 +80,17 @@ public class DateTimeFieldsTest {
               field('focus_back', [['hour', 23, '--'], ['minute', 59, '--']]);
               field('digits_ignored', [['hour', 23, '--'], ['minute', 59, '48']], false);
               field('late_set', [['hour', 23, '09'], ['minute', 59, '17']]);
+              // like an app that redraws the field after every key: a key less than 100 ms after the last one is lost
+              field('slow_app', [['hour', 23, '09'], ['minute', 59, '17']]);
+              let lastKey = 0;
+              document.getElementById('slow_app').addEventListener('keydown', e => {
+                if (performance.now() - lastKey < 100) {
+                  e.stopImmediatePropagation();
+                  e.preventDefault();
+                  return;
+                }
+                lastKey = performance.now();
+              }, true);
               const back = document.getElementById('focus_back');
               let committed = back.innerText;
               back.addEventListener('keydown', () => {
@@ -185,6 +197,24 @@ public class DateTimeFieldsTest {
                 }""");
         AssertionError error = expectThrows(AssertionError.class, () -> fields.waitUntilSettled("late_set", 1500));
         assertTrue(error.getMessage().contains("kept changing"), error.getMessage());
+    }
+
+    @Test
+    public void pausesBetweenKeysForAFieldThatLosesFastKeys() {
+        fields.enterTime("slow_app", "13:06");
+        assertEquals(shown("slow_app"), "13 06");
+    }
+
+    @Test
+    public void losesKeysWithoutThePause() {
+        System.setProperty("ui.waits.keyDelayMs", "0");
+        PlaywrightAssertions.setDefaultAssertionTimeout(500);
+        try {
+            expectThrows(AssertionError.class, () -> fields.enterTime("slow_app", "13:06"));
+        } finally {
+            System.clearProperty("ui.waits.keyDelayMs");
+            PlaywrightAssertions.setDefaultAssertionTimeout(5000);   // Playwright's default
+        }
     }
 
     @Test

@@ -198,6 +198,8 @@ public final class Config {
     public static int getActionMs()             { return getInt("ui.waits.actionMs", 15000); }
     public static int getNavigationMs()         { return getInt("ui.waits.navigationMs", 30000); }
     public static int getAssertionMs()          { return getInt("ui.waits.assertionMs", 15000); }
+    /** The pause between keys typed into a date or time field, for apps that redraw the field after every key. */
+    public static int getKeyDelayMs()           { return getInt("ui.waits.keyDelayMs", 200); }
 
     /** True unless ui.video is off. */
     public static boolean recordsVideo() {

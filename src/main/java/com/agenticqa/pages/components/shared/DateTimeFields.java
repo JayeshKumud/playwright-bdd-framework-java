@@ -136,14 +136,14 @@ public final class DateTimeFields {
      */
     private static void typePart(Locator part, String digits) {
         part.click();
-        part.pressSequentially(digits);
+        part.pressSequentially(digits, slowly());
         verifyShows(part, Integer.parseInt(digits));
     }
 
     /** Clicks one part and types all its digits, which replace its value; no check. */
     private static void type(Locator part, String digits) {
         part.click();
-        part.pressSequentially(digits);
+        part.pressSequentially(digits, slowly());
     }
 
     /**
@@ -155,6 +155,7 @@ public final class DateTimeFields {
         log.info("Time part '{}' shows {} after typing {}: using the arrow keys", part, shown, number);
         if (shown == null) {
             part.press("ArrowUp");
+            pause(part);
             shown = valueOf(part);
             if (shown == null) return;   // the check after reports what it shows
         }
@@ -163,6 +164,7 @@ public final class DateTimeFields {
         String key = up <= down ? "ArrowUp" : "ArrowDown";
         for (int step = 0; step < Math.min(up, down); step++) {
             part.press(key);   // press() focuses the part first, so a moved focus does not matter
+            pause(part);
         }
     }
 
@@ -171,6 +173,19 @@ public final class DateTimeFields {
         String now = part.getAttribute("aria-valuenow");
         String digits = (now != null && !now.isBlank() ? now : part.innerText()).replaceAll("\\D", "");
         return digits.isEmpty() ? null : Integer.parseInt(digits);
+    }
+
+    /**
+     * Typing with a pause between keys (ui.waits.keyDelayMs): the app redraws the field after every key, and a key
+     * typed before it has finished is lost (13 became 01).
+     */
+    private static Locator.PressSequentiallyOptions slowly() {
+        return new Locator.PressSequentiallyOptions().setDelay(Config.getKeyDelayMs());
+    }
+
+    /** The same pause after a single key. */
+    private static void pause(Locator part) {
+        part.page().waitForTimeout(Config.getKeyDelayMs());
     }
 
     /** Whether a part shows the number within a second, without failing. */

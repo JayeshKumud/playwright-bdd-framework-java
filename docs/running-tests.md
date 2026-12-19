@@ -67,6 +67,9 @@ ui.waits.actionMs=15000
 ui.waits.navigationMs=30000
 # assertThat(...) web assertions  -> PlaywrightAssertions.setDefaultAssertionTimeout
 ui.waits.assertionMs=15000
+# pause between keys in a date or time field (shared().dateTimeFields()): the app redraws the field after
+# every key, and a key typed before it has finished is lost
+ui.waits.keyDelayMs=200
 ```
 
 An environment file overrides only what it needs; for example `uat.properties` sets longer waits.
@@ -116,6 +119,7 @@ Any setting can be overridden for one run with a system property of the same key
 | `ui.ignoreHttpsErrors` | `-Dui.ignoreHttpsErrors=true` (an environment with a self-signed certificate) |
 | `ui.maximize` | `-Dui.headless=false -Dui.maximize=true` (real, maximized window instead of the viewport; headed only) |
 | `ui.waits.actionMs` | `-Dui.waits.actionMs=30000` |
+| `ui.waits.keyDelayMs` | `-Dui.waits.keyDelayMs=300` (a slower app loses digits typed into time fields) |
 | `execution.defaultMode` | `-Dexecution.defaultMode=sequential` |
 | `cleanup.beforeRun` | `-Dcleanup.beforeRun=false` |
 | `retry.count`, `retry.tags` | see [Retries](#retries-of-failed-scenarios) |
