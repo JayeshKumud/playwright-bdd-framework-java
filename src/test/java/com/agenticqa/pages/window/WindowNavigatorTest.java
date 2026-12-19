@@ -6,6 +6,7 @@ import com.agenticqa.pages.Pages;
 import com.agenticqa.pages.femodule.HomePage;
 import com.agenticqa.pages.femodule.PricePage;
 import com.agenticqa.pages.femodule.UniquePage;
+import com.agenticqa.config.Config;
 import com.agenticqa.core.TestSession;
 import com.microsoft.playwright.Page;
 import org.testng.annotations.AfterMethod;
@@ -68,6 +69,20 @@ public class WindowNavigatorTest {
         assertTrue(windows.current() instanceof HomePage);
         windows.switchTo("Report");
         assertSame(windows.current().window(), report);
+    }
+
+    @Test
+    public void aNewWindowGetsTheViewportSizeFromTheConfig() {
+        Page report = windows.open(() -> first.click("#report"), "Report");
+        report.setViewportSize(800, 600);   // as if something else had changed it
+        System.setProperty("ui.maximize", "false");   // dev.properties maximizes
+        try {
+            WindowNavigator.fitToConfig(report);
+        } finally {
+            System.clearProperty("ui.maximize");
+        }
+        assertEquals(report.viewportSize().width, Config.getViewportWidth());
+        assertEquals(report.viewportSize().height, Config.getViewportHeight());
     }
 
     @Test

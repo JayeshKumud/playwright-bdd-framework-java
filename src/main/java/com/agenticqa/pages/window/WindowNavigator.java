@@ -10,6 +10,7 @@ import com.agenticqa.pages.Pages;
 import com.agenticqa.pages.femodule.PricePage;
 import com.agenticqa.library.ui.browser.BrowserWindow;
 import com.agenticqa.config.Config;
+import com.agenticqa.core.BrowserPool;
 import com.agenticqa.core.TestSession;
 import com.agenticqa.library.healing.Healer;
 import com.microsoft.playwright.BrowserContext;
@@ -90,8 +91,7 @@ public class WindowNavigator {
             }
             PageComponent from = current();
             Page shown = openWindow(() -> from.shared().dropdowns().select(window.text()), window.text(), from::verifyDisplayed);
-            BrowserWindow.maximize(shown);
-            BrowserWindow.resize(shown);
+            fitToConfig(shown);
             target = keep(window.page(), create(window.page(), shown, from.healer()));
             target.verifyDisplayed();   // the window's own check, for example PricePage: Search Data button
             opened.put(window, target);
@@ -207,6 +207,20 @@ public class WindowNavigator {
             if (!page.isClosed() && title.equals(titleOf(page))) return page;
         }
         return null;
+    }
+
+    /**
+     * Gives a newly opened window the size from the config, like the first window: the page is
+     * ui.viewport.width x ui.viewport.height, or, with ui.maximize on a headed run, the window is maximized and the
+     * page fills it.
+     */
+    static void fitToConfig(Page window) {
+        if (BrowserPool.maximized()) {
+            BrowserWindow.maximize(window);
+            BrowserWindow.resize(window);
+        } else {
+            window.setViewportSize(Config.getViewportWidth(), Config.getViewportHeight());
+        }
     }
 
     /**
