@@ -41,12 +41,16 @@ public final class DateTimeFields {
         return group(groupId).locator("[data-type='" + quoted(type) + "']");
     }
 
-    /** Enters a 24-hour {@code HH:mm} time, for example "17:02", and checks the field shows it. */
+    /**
+     * Enters a 24-hour {@code HH:mm} time, for example "17:02", and checks the field shows it. The minutes go first:
+     * typing hour 00 next to minutes 00 would make 00:00 for a moment, which some apps take as no time and reset.
+     */
     public void enterTime(String groupId, String time) {
         LocalTime value = LocalTime.parse(time, TIME);
-        typePart(part(groupId, "hour"), "%02d".formatted(value.getHour()));
         typePart(part(groupId, "minute"), "%02d".formatted(value.getMinute()));
-        verifyShows(part(groupId, "hour"), value.getHour());   // still, after the minutes
+        typePart(part(groupId, "hour"), "%02d".formatted(value.getHour()));
+        verifyShows(part(groupId, "minute"), value.getMinute());   // still, after the hour
+        verifyShows(part(groupId, "hour"), value.getHour());
     }
 
     /**

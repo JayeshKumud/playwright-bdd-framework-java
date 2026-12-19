@@ -24,6 +24,7 @@ public class DateTimeFieldsTest {
             <div id="start_time" role="group"></div>
             <div id="end_time" role="group"></div>
             <div id="twelve_hour" role="group"></div>
+            <div id="midnight_reset" role="group"></div>
             <div id="start_date" role="group"></div>
             <script>
               // parts: [type, highest value, value shown at first]
@@ -55,6 +56,16 @@ public class DateTimeFieldsTest {
               field('end_time', [['hour', 23, '--'], ['minute', 59, '--']]);
               field('twelve_hour', [['hour', 12, '09'], ['minute', 59, '00']]);
               field('start_date', [['month', 12, '01'], ['day', 31, '31'], ['year', 9999, '2023']]);
+              // like an app that takes 00:00 as no time: a moment after the field shows 00:00, it draws it again
+              // as 00:00, so minutes typed in between are lost
+              field('midnight_reset', [['hour', 23, '09'], ['minute', 59, '00']]);
+              const reset = document.getElementById('midnight_reset');
+              reset.addEventListener('keydown', () => {
+                const parts = [...reset.querySelectorAll('[data-type]')];
+                if (parts.every(p => p.textContent === '00')) {
+                  setTimeout(() => parts.forEach(p => p.textContent = '00'), 1000);
+                }
+              });
             </script>""";
 
     private Playwright playwright;
@@ -101,6 +112,13 @@ public class DateTimeFieldsTest {
     public void entersATimeInAnEmptyField() {
         fields.enterTime("end_time", "00:59");
         assertEquals(shown("end_time"), "00 59");
+    }
+
+    @Test
+    public void entersAnHourOfZeroInAFieldThatResetsAtMidnight() {
+        fields.enterTime("midnight_reset", "00:25");   // hour first would show 00:00 for a moment
+        window.waitForTimeout(1500);   // longer than the app takes to draw the field again
+        assertEquals(shown("midnight_reset"), "00 25");
     }
 
     @Test
