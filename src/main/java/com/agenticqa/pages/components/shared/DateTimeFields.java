@@ -3,6 +3,7 @@ package com.agenticqa.pages.components.shared;
 import com.agenticqa.library.healing.HealingPage;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -22,6 +23,12 @@ public final class DateTimeFields {
 
     private static final DateTimeFormatter TIME = format("HH:mm");
     private static final DateTimeFormatter DATE = format("dd/MM/uuuu");
+
+    /** How often a time's parts are typed at most, when the app moves the focus or redraws while they are typed. */
+    private static final int TIME_ROUNDS = 3;
+
+    /** How long a part may take to show what was typed before it is typed again. */
+    private static final int SETTLE_MS = 1000;
 
     /** The window; its locators never heal (a similar part, like the minutes, must not replace another). */
     private final Page plainPage;
@@ -44,13 +51,26 @@ public final class DateTimeFields {
     /**
      * Enters a 24-hour {@code HH:mm} time, for example "17:02", and checks the field shows it. The minutes go first:
      * typing hour 00 next to minutes 00 would make 00:00 for a moment, which some apps take as no time and reset.
+     * A part that does not show its digits afterwards is typed again (up to 3 rounds): some apps move the focus back
+     * to the minutes as soon as the time is complete, after the hour's first digit, so its second one was lost.
      */
     public void enterTime(String groupId, String time) {
         LocalTime value = LocalTime.parse(time, TIME);
-        typePart(part(groupId, "minute"), "%02d".formatted(value.getMinute()));
-        typePart(part(groupId, "hour"), "%02d".formatted(value.getHour()));
-        verifyShows(part(groupId, "minute"), value.getMinute());   // still, after the hour
-        verifyShows(part(groupId, "hour"), value.getHour());
+        Locator minute = part(groupId, "minute");
+        Locator hour = part(groupId, "hour");
+        String minuteDigits = "%02d".formatted(value.getMinute());
+        String hourDigits = "%02d".formatted(value.getHour());
+        type(minute, minuteDigits);
+        type(hour, hourDigits);
+        for (int round = 2; round <= TIME_ROUNDS; round++) {
+            boolean minuteShown = shows(minute, value.getMinute());
+            boolean hourShown = shows(hour, value.getHour());
+            if (minuteShown && hourShown) break;
+            if (!minuteShown) type(minute, minuteDigits);
+            if (!hourShown) type(hour, hourDigits);
+        }
+        verifyShows(minute, value.getMinute());
+        verifyShows(hour, value.getHour());
     }
 
     /**
@@ -76,9 +96,30 @@ public final class DateTimeFields {
         verifyShows(part, Integer.parseInt(digits));
     }
 
+    /** Clicks one part and types all its digits, which replace its value; no check. */
+    private static void type(Locator part, String digits) {
+        part.click();
+        part.pressSequentially(digits);
+    }
+
+    /** Whether a part shows the number within a second, without failing. */
+    private static boolean shows(Locator part, int number) {
+        try {
+            assertThat(part).hasText(showing(number), new LocatorAssertions.HasTextOptions().setTimeout(SETTLE_MS));
+            return true;
+        } catch (AssertionError notYet) {
+            return false;
+        }
+    }
+
     /** Waits until a part shows the number, with or without leading zeros. */
     private static void verifyShows(Locator part, int number) {
-        assertThat(part).hasText(Pattern.compile("^\\D*0*" + number + "\\D*$"));
+        assertThat(part).hasText(showing(number));
+    }
+
+    /** The number, with or without leading zeros and text around it. */
+    private static Pattern showing(int number) {
+        return Pattern.compile("^\\D*0*" + number + "\\D*$");
     }
 
     /** A strict format: "31/02/2025" or "9:5" fails instead of being changed to another value. */
