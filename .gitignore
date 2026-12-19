@@ -10,3 +10,7 @@ cp.txt
 
 # Allure command line, downloaded by allure-maven (mvn allure:report)
 .allure/
+/.claude/
+
+# TestNG default report folder (created when tests run outside Maven, e.g. from IntelliJ)
+/test-output/
