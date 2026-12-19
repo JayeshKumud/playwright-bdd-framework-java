@@ -4,6 +4,7 @@ import com.agenticqa.library.healing.HealingPage;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.assertions.LocatorAssertions;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -19,6 +20,7 @@ import static com.agenticqa.pages.components.shared.SharedComponents.quoted;
  * {@code "day"} ...), found by the id of the {@code role=group} element around the parts:
  * {@code shared().dateTimeFields().enterTime("start_time", "17:02")}, {@code enterDate("start_date", "16/12/2025")}.
  */
+@Slf4j
 public final class DateTimeFields {
 
     private static final DateTimeFormatter TIME = format("HH:mm");
@@ -52,7 +54,8 @@ public final class DateTimeFields {
      * Enters a 24-hour {@code HH:mm} time, for example "17:02", and checks the field shows it. The minutes go first:
      * typing hour 00 next to minutes 00 would make 00:00 for a moment, which some apps take as no time and reset.
      * A part that does not show its digits afterwards is typed again (up to 3 rounds): some apps move the focus back
-     * to the minutes as soon as the time is complete, after the hour's first digit, so its second one was lost.
+     * to the minutes as soon as the time is complete, after the hour's first digit, so its second one was lost. A part
+     * that still ignores typed digits is then stepped to its number with the arrow keys.
      */
     public void enterTime(String groupId, String time) {
         LocalTime value = LocalTime.parse(time, TIME);
@@ -69,6 +72,8 @@ public final class DateTimeFields {
             if (!minuteShown) type(minute, minuteDigits);
             if (!hourShown) type(hour, hourDigits);
         }
+        if (!shows(minute, value.getMinute())) arrowTo(minute, value.getMinute(), 60);
+        if (!shows(hour, value.getHour())) arrowTo(hour, value.getHour(), 24);
         verifyShows(minute, value.getMinute());
         verifyShows(hour, value.getHour());
     }
@@ -100,6 +105,33 @@ public final class DateTimeFields {
     private static void type(Locator part, String digits) {
         part.click();
         part.pressSequentially(digits);
+    }
+
+    /**
+     * Steps a part to the number with ArrowUp or ArrowDown, the shorter way, wrapping around like React Aria (59, 00,
+     * 01): for a part that ignores typed digits. An empty part gets its first value from one ArrowUp.
+     */
+    private static void arrowTo(Locator part, int number, int range) {
+        Integer shown = valueOf(part);
+        log.info("Time part '{}' shows {} after typing {}: using the arrow keys", part, shown, number);
+        if (shown == null) {
+            part.press("ArrowUp");
+            shown = valueOf(part);
+            if (shown == null) return;   // the check after reports what it shows
+        }
+        int up = Math.floorMod(number - shown, range);
+        int down = range - up;
+        String key = up <= down ? "ArrowUp" : "ArrowDown";
+        for (int step = 0; step < Math.min(up, down); step++) {
+            part.press(key);   // press() focuses the part first, so a moved focus does not matter
+        }
+    }
+
+    /** The number a part shows: its aria-valuenow, else the digits of its text; null while it is empty. */
+    private static Integer valueOf(Locator part) {
+        String now = part.getAttribute("aria-valuenow");
+        String digits = (now != null && !now.isBlank() ? now : part.innerText()).replaceAll("\\D", "");
+        return digits.isEmpty() ? null : Integer.parseInt(digits);
     }
 
     /** Whether a part shows the number within a second, without failing. */

@@ -26,10 +26,12 @@ public class DateTimeFieldsTest {
             <div id="twelve_hour" role="group"></div>
             <div id="midnight_reset" role="group"></div>
             <div id="focus_back" role="group"></div>
+            <div id="digits_ignored" role="group"></div>
             <div id="start_date" role="group"></div>
             <script>
               // parts: [type, highest value, value shown at first]
-              function field(id, parts) {
+              // digits false: the parts ignore typed digits and change only with the arrow keys
+              function field(id, parts, digits = true) {
                 const group = document.getElementById(id);
                 for (const [type, max, value] of parts) {
                   const part = document.createElement('span');
@@ -45,7 +47,14 @@ public class DateTimeFieldsTest {
                   let typed = '';
                   part.addEventListener('focus', () => typed = '');
                   part.addEventListener('keydown', e => {
-                    if (!/^[0-9]$/.test(e.key)) return;
+                    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {   // wraps around, like React Aria
+                      const shown = Number(part.textContent);
+                      const next = Number.isNaN(shown) ? 0 : (shown + (e.key === 'ArrowUp' ? 1 : max)) % (max + 1);
+                      part.textContent = String(next).padStart(length, '0');
+                      typed = '';
+                      return;
+                    }
+                    if (!digits || !/^[0-9]$/.test(e.key)) return;
                     typed = Number(typed + e.key) > highest() ? e.key : typed + e.key;
                     part.textContent = typed.padStart(length, '0');
                     if (typed.length === length) {
@@ -66,6 +75,7 @@ public class DateTimeFieldsTest {
               // like an app that moves the focus back to the minutes whenever the time changes, so a digit typed
               // after the hour's first one goes to the minutes
               field('focus_back', [['hour', 23, '--'], ['minute', 59, '--']]);
+              field('digits_ignored', [['hour', 23, '--'], ['minute', 59, '48']], false);
               const back = document.getElementById('focus_back');
               let committed = back.innerText;
               back.addEventListener('keydown', () => {
@@ -141,6 +151,12 @@ public class DateTimeFieldsTest {
     public void typesAgainWhatWasLostWhenTheAppMovesTheFocusBackToTheMinutes() {
         fields.enterTime("focus_back", "10:35");   // the hour's 0 first went to the minutes
         assertEquals(shown("focus_back"), "10 35");
+    }
+
+    @Test
+    public void usesTheArrowKeysWhenThePartsIgnoreTypedDigits() {
+        fields.enterTime("digits_ignored", "17:02");   // the hour starts empty, the minutes at 48
+        assertEquals(shown("digits_ignored"), "17 02");
     }
 
     @Test
