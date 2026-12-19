@@ -11,7 +11,7 @@ public CustomerUiSteps(TestSession session, ServiceCleanup cleanup, Pages pages)
 
 pages.customers().open().search(name);
 pages.home().selectRole(role);
-pages.get(ItemsPage.class);              // a page that has no named method yet
+pages.get(ItemsPage.class);              // a window page that has no named method yet
 ```
 
 `Pages` holds only the scenario's session and calls `PageComponentFactory.get(type, session)`, so it needs no
@@ -84,8 +84,7 @@ and open the browser, on every call, and then throw it away.
 Classic "create on first use": look up, create if missing, store, return.
 
 Why not the shorter `pageComponents.computeIfAbsent(type, t -> create.get())`? A page constructor may itself ask
-for another page, for example a `HomePage` that builds its `HeaderComponent` with
-`PageComponentFactory.get(HeaderComponent.class)`. That would change the map while `computeIfAbsent` is still
+for another window page, for example a `LoginPage` that asks for `PageComponentFactory.get(HomePage.class)`. That would change the map while `computeIfAbsent` is still
 computing, and `HashMap.computeIfAbsent` throws `ConcurrentModificationException` in that case. With a plain
 `get` and `put`, the supplier runs before the map is touched, so nested pages work.
 
@@ -176,7 +175,9 @@ public ItemsPage items() {
 }
 ```
 
-Until the named method is added, `pages.get(ItemsPage.class)` works too.
+Until the named method is added, `pages.get(ItemsPage.class)` works too, once `ItemsPage` is in the `Window` enum.
+A part of a page in its own class is a component: its page creates it with `component(...)`
+([pages-holder.md](pages-holder.md#window-pages-and-components)).
 
 If the constructor is missing, `PageComponentFactory` fails with
 `ItemsPage needs a public constructor (Page page, Healer healer)`. How to write the locators:

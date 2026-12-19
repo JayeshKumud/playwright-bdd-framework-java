@@ -88,6 +88,15 @@ public interface PageComponent {
         return new Pages(TestSession.current());
     }
 
+    /**
+     * A part of this page in its own class, on this page's window with its healer: {@code component(GMComponent.class)}.
+     * A component creates its own parts the same way, so all of them use the window of the page that opened it. A
+     * new, light object each time (it holds only locators), so a component keeps no state between calls.
+     */
+    default <T extends PageComponent> T component(Class<T> type) {
+        return PageComponentFactory.create(type, window(), healer());
+    }
+
     /** The shared components (help, dropdown, filter dropdowns, buttons, loading) of this page's window. */
     default SharedComponents shared() {
         return new SharedComponents(window(), healer());

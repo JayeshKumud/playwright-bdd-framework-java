@@ -12,12 +12,10 @@ import com.agenticqa.library.ui.browser.BrowserWindow;
 import com.agenticqa.config.Config;
 import com.agenticqa.core.BrowserPool;
 import com.agenticqa.core.TestSession;
-import com.agenticqa.library.healing.Healer;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
 
-import java.lang.reflect.InvocationTargetException;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.IdentityHashMap;
@@ -92,7 +90,7 @@ public class WindowNavigator {
             PageComponent from = current();
             Page shown = openWindow(() -> from.shared().dropdowns().select(window.text()), window.text(), from::verifyDisplayed);
             fitToConfig(shown);
-            target = keep(window.page(), create(window.page(), shown, from.healer()));
+            target = keep(window.page(), PageComponentFactory.create(window.page(), shown, from.healer()));
             target.verifyDisplayed();   // the window's own check, for example PricePage: Search Data button
             opened.put(window, target);
         }
@@ -315,13 +313,13 @@ public class WindowNavigator {
             PageComponent known = session.knownPageComponent(app.page());
             PageComponent page = known != null && known.window() == window
                     ? known   // already kept for this window
-                    : keep(app.page(), create(app.page(), window, session.healer()));
+                    : keep(app.page(), PageComponentFactory.create(app.page(), window, session.healer()));
             opened.put(app, page);
             log.info("Found the window '{}', opened without the navigator", app);
             return page;
         }
         if (window == session.page()) return pages.home();
-        return create(GenericPage.class, window, session.healer());
+        return PageComponentFactory.create(GenericPage.class, window, session.healer());
     }
 
     /** The page's title, or "" while it is loading or closing. */
@@ -330,21 +328,6 @@ public class WindowNavigator {
             return page.isClosed() ? "" : page.title();
         } catch (PlaywrightException loadingOrClosed) {
             return "";
-        }
-    }
-
-    /** Creates a page object on the given window with its (Page, Healer) constructor. */
-    private static <T extends PageComponent> T create(Class<T> type, Page window, Healer healer) {
-        try {
-            return PageComponentFactory.checked(type.getConstructor(Page.class, Healer.class).newInstance(window, healer));
-        } catch (NoSuchMethodException e) {
-            throw new IllegalStateException(type.getSimpleName()
-                    + " needs a public constructor (Page page, Healer healer)", e);
-        } catch (InvocationTargetException e) {
-            throw new IllegalStateException("The constructor of " + type.getSimpleName() + " failed: "
-                    + e.getCause(), e.getCause());
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Cannot create " + type.getSimpleName() + ": " + e, e);
         }
     }
 }

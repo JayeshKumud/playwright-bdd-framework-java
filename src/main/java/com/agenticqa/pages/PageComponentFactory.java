@@ -1,6 +1,8 @@
 package com.agenticqa.pages;
 
 import com.agenticqa.pages.femodule.HomePage;
+import com.agenticqa.pages.femodule.LoginPage;
+import com.agenticqa.pages.window.Window;
 import com.agenticqa.core.TestSession;
 import com.agenticqa.library.healing.Healer;
 import com.agenticqa.pages.window.WindowNavigator;
@@ -8,39 +10,59 @@ import com.microsoft.playwright.Page;
 import lombok.extern.slf4j.Slf4j;
 
 import java.lang.reflect.InvocationTargetException;
+import java.util.Arrays;
 
 /**
- * Creates each page object once per scenario, on first use: {@code PageComponentFactory.get(HomePage.class)}.
- * Pages live in the scenario's session, so parallel scenarios never share them.
+ * Creates each window page once per scenario, on first use: {@code PageComponentFactory.get(HomePage.class)}.
+ * Pages live in the scenario's session, so parallel scenarios never share them. A component (a part of a page in its
+ * own class) is never kept here: its page creates it on its own window with {@link PageComponent#component(Class)}.
  */
 @Slf4j
 public final class PageComponentFactory {
 
     private PageComponentFactory() {}
 
-    /** The scenario's page object of this type, created on first use. */
+    /** The scenario's page object of a window page, created on first use; fails for a component. */
     public static <T extends PageComponent> T get(Class<T> pageToCreate) {
         return get(pageToCreate, TestSession.current());
     }
 
     /** Like {@link #get(Class)}, for a given session ({@link Pages} has it injected). */
     public static <T extends PageComponent> T get(Class<T> pageToCreate, TestSession session) {
-        return session.pageComponent(pageToCreate, () -> create(pageToCreate, session));
+        if (!isWindowPage(pageToCreate)) {
+            String name = pageToCreate.getSimpleName();
+            throw new IllegalArgumentException(name + " is a component, not the page of a window, so it has no window"
+                    + " of its own: create it from the page that shows it with component(" + name + ".class), or in"
+                    + " a step with pages.onCurrentWindow(" + name + ".class). Only HomePage, LoginPage and the pages"
+                    + " of the Window enum come from Pages.");
+        }
+        return session.pageComponent(pageToCreate, () -> create(pageToCreate, session.page(), session.healer()));
     }
 
-    /** Calls the page's {@code (Page, Healer)} constructor with the session's page and healer. */
-    private static <T extends PageComponent> T create(Class<T> pageToCreate, TestSession session) {
+    /**
+     * True for the page of a window: HomePage and LoginPage (the first window) and each {@link Window}'s page.
+     * Everything else is a component.
+     */
+    public static boolean isWindowPage(Class<? extends PageComponent> type) {
+        return type == HomePage.class || type == LoginPage.class
+                || Arrays.stream(Window.values()).anyMatch(window -> window.page() == type);
+    }
+
+    /**
+     * A new page object on the given window with the healer, through its {@code (Page, Healer)} constructor: a
+     * component of a page ({@link PageComponent#component(Class)}), or the page of a window WindowNavigator opened.
+     */
+    public static <T extends PageComponent> T create(Class<T> type, Page window, Healer healer) {
         try {
-            return checked(pageToCreate.getConstructor(Page.class, Healer.class)
-                    .newInstance(session.page(), session.healer()));
+            return checked(type.getConstructor(Page.class, Healer.class).newInstance(window, healer));
         } catch (NoSuchMethodException e) {
-            throw new IllegalStateException(pageToCreate.getSimpleName()
+            throw new IllegalStateException(type.getSimpleName()
                     + " needs a public constructor (Page page, Healer healer)", e);
         } catch (InvocationTargetException e) {
-            throw new IllegalStateException("The constructor of " + pageToCreate.getSimpleName() + " failed: "
+            throw new IllegalStateException("The constructor of " + type.getSimpleName() + " failed: "
                     + e.getCause(), e.getCause());
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Cannot create " + pageToCreate.getSimpleName() + ": " + e, e);
+            throw new IllegalStateException("Cannot create " + type.getSimpleName() + ": " + e, e);
         }
     }
 

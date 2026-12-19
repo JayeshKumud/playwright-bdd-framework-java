@@ -125,8 +125,55 @@ pages.login()
 pages.price()
 pages.customers()
 pages.unique()
-pages.get(SomePage.class)    // any page object that has no method here yet
+pages.instLogger()
+pages.get(SomePage.class)    // any window page that has no method here yet
 ```
+
+## Window pages and components
+
+**In short:** only the page of a window comes from `Pages`. A part of a page in its own class (a component) is
+created by the page that shows it, so it always searches that page's window.
+
+| Kind | Example | Created by | Its window |
+|---|---|---|---|
+| **Window page** | `HomePage`, `LoginPage`, each page of the `Window` enum (`PricePage`) | `Pages` (`WindowNavigator` for a window it opened) | the window it was opened in |
+| **Component** | `ChartComponent`, a panel or dialog of a page | its page: `component(ChartComponent.class)` | its page's window |
+| **Component of a component** | `DateRangePanel` inside `ChartComponent` | its component: `component(DateRangePanel.class)` | the same window, passed all the way down |
+
+```java
+// ItemsPage, a window page: its parts are methods
+public ChartComponent chart() {
+    return component(ChartComponent.class);       // ItemsPage's window and healer
+}
+
+// ChartComponent, a component: its own parts the same way
+public DateRangePanel dateRange() {
+    return component(DateRangePanel.class);       // still ItemsPage's window
+}
+
+// a step, through the window page
+pages.items().chart().dateRange().enterStart("00:25");
+
+// a step used on several windows: the window the scenario is on now
+pages.onCurrentWindow(DateRangePanel.class).enterStart("00:25");
+```
+
+- **The same component class works on any page.** `pages.items().chart()` and `pages.price().chart()` are two
+  copies, each on its own page's window.
+- **A component keeps no state.** `component(...)` makes a new, light object each time (it holds only locators);
+  a value a later step needs goes in `ScenarioContext`.
+- **`Pages` refuses a component.** `pages.get(ChartComponent.class)` fails with "ChartComponent is a component, not
+  the page of a window ...", naming `component(...)` and `onCurrentWindow(...)`. Kept in `Pages`, it would be
+  built on the scenario's first window and find nothing on any other.
+- **A shortcut for steps** is a `Pages` method that goes through the window page:
+  `public ChartComponent chart() { return items().chart(); }`.
+
+A worked example is in [pages/instlogger](../src/main/java/com/agenticqa/pages/instlogger): the window page
+`TestInstLoggerPage` (`Window.INST_LOGGER`, `pages.instLogger()`) has the component `TestEditor`, which has the
+components `TestGMComponent` (reads chart data) and `TestRightPanel` (enters a time). Steps reach them with
+`pages.instLogger().editor().rightPanel()` or the shortcut `pages.testEditor().rightPanel()`;
+[InstLoggerPageTest](../src/test/java/com/agenticqa/pages/instlogger/InstLoggerPageTest.java) shows that all of
+them use the Inst Logger window.
 
 ## Two things to remember
 
@@ -147,7 +194,8 @@ public ItemsPage items() {
 }
 ```
 
-Until it has one, `pages.get(ItemsPage.class)` works too. How to write the page object itself is in
+Until it has one, `pages.get(ItemsPage.class)` works too, once `ItemsPage` is in the `Window` enum (a page with no
+window of its own is a component: see above). How to write the page object itself is in
 [page-components.md](page-components.md#adding-a-page-object).
 
 ## Summary
@@ -161,3 +209,4 @@ Until it has one, `pages.get(ItemsPage.class)` works too. How to write the page 
 | Safe in parallel | each scenario has its own page objects |
 | Nothing to clean up | page objects end with their scenario |
 | Easy to find | `pages.` lists every page |
+| Components | a part of a page comes from its page (`component(...)`), never from `Pages` |

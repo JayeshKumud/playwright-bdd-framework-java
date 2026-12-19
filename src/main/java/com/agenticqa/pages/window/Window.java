@@ -4,6 +4,7 @@ import com.agenticqa.pages.PageComponent;
 import com.agenticqa.pages.femodule.HomePage;
 import com.agenticqa.pages.femodule.PricePage;
 import com.agenticqa.pages.femodule.UniquePage;
+import com.agenticqa.pages.instlogger.TestInstLoggerPage;
 import com.agenticqa.pages.sample.CustomersPage;
 import java.util.Arrays;
 
@@ -20,7 +21,9 @@ public enum Window {
     /** The Customer window: option "Customer Window" of the Price Booking window's dropdown. */
     CUSTOMER_WINDOW("Customer Window", CustomersPage.class),
     /** The Unique window: option "Unique Window" of Price Booking, loaded into the Price Booking window itself. */
-    UNIQUE_WINDOW("Unique Window", UniquePage.class);
+    UNIQUE_WINDOW("Unique Window", UniquePage.class),
+    /** The Inst Logger window: option "Inst Logger" of the home page's dropdown. */
+    INST_LOGGER("Inst Logger", TestInstLoggerPage.class);
 
     private final String text;
     private final Class<? extends PageComponent> page;
