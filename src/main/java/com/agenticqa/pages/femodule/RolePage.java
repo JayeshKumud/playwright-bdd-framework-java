@@ -1,11 +1,13 @@
 package com.agenticqa.pages.femodule;
 
 import com.agenticqa.library.healing.Healer;
+import com.agenticqa.library.healing.HealingLocator;
 import com.agenticqa.library.healing.HealingPage;
 import com.agenticqa.pages.PageComponent;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
+import org.testng.Assert;
 
 import java.util.Map;
 
@@ -52,10 +54,20 @@ public class RolePage implements PageComponent {
                 .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Select").setExact(true));
     }
 
-    /** Checks the role page is shown: the role grid has loaded (header, a row, no overlay), then the window is ready. */
+    /**
+     * Checks the role page is shown: the role grid has loaded (header, a row, no overlay), then the window is ready.
+     * If the grid never loads because the login page is shown instead, the failure says so.
+     */
     @Override
     public RolePage verifyDisplayed() {
-        agGrid(ROLE_HEADER).waitUntilLoaded();
+        try {
+            agGrid(ROLE_HEADER).waitUntilLoaded();
+        } catch (AssertionError notShown) {
+            if (HealingLocator.plain(new LoginPage(window(), healer).signInButton()).isVisible()) {
+                Assert.fail("The login page is shown, not the role page: sign in first, with pages.login().signIn(...)");
+            }
+            throw notShown;
+        }
         shared().pageLoad().waitUntilReady();
         return this;
     }

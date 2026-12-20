@@ -3,11 +3,14 @@ package com.agenticqa.pages.femodule;
 import com.agenticqa.pages.PageComponent;
 import com.agenticqa.library.ui.UiAssertions;
 import com.agenticqa.library.healing.Healer;
+import com.agenticqa.library.healing.HealingLocator;
 import com.agenticqa.library.healing.HealingPage;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import lombok.extern.slf4j.Slf4j;
 
 /** Page object of the login page, shown after log out and before sign in. */
+@Slf4j
 public class LoginPage implements PageComponent {
 
     /** The browser page title (the tab) of the login page. DUMMY: replace with the real title. */
@@ -96,10 +99,26 @@ public class LoginPage implements PageComponent {
     }
 
     /**
-     * Waits for the login page and signs in; the caller checks the next page: {@code pages.home().verifyDisplayed()}.
+     * Waits until the login page or the {@link RolePage} is shown, up to ui.waits.actionMs, and tells which: true for
+     * the login page. The app skips the login page while the login server still has a session. Never heals, since one
+     * of the two is always missing; fails if neither appears.
+     */
+    public boolean waitForLoginOrRolePage() {
+        Locator signIn = HealingLocator.plain(signInButton());
+        signIn.or(new RolePage(window(), healer).roleGrid()).first().waitFor();
+        return signIn.isVisible();
+    }
+
+    /**
+     * Signs in if the login page is shown; skips signing in when the app shows the {@link RolePage} instead. The caller
+     * checks the next page: {@code pages.role().verifyDisplayed()}.
      */
     public void signIn(String username, String password) {
-        verifyDisplayed(); // waits for the login page (title, sign in button), so no lookup runs mid-redirect
+        if (!waitForLoginOrRolePage()) {
+            log.info("The role page is shown, not the login page: already signed in, so signing in is skipped");
+            return;
+        }
+        verifyDisplayed();
         usernameInput().fill(username);
         passwordInput().fill(password);
         signInButton().click();

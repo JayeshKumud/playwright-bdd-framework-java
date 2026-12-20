@@ -3,17 +3,14 @@ package com.agenticqa.pages.femodule;
 import com.agenticqa.pages.PageComponent;
 import com.agenticqa.library.ui.UiAssertions;
 import com.agenticqa.library.healing.Healer;
-import com.agenticqa.library.healing.HealingLocator;
 import com.agenticqa.library.healing.HealingPage;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Page object of the home page, the first window after sign in. Locators are fields on a self-healing page;
  * may-be-missing elements are on {@code plainPage}.
  */
-@Slf4j
 public class HomePage implements PageComponent {
 
     /** The browser page title (the tab) of the home page. DUMMY: replace with the real title. */
@@ -118,20 +115,13 @@ public class HomePage implements PageComponent {
     public PageComponent open() {
         page.navigate("/");
         LoginPage login = new LoginPage(window(), healer);
-        RolePage role = rolePage();
-        Locator signIn = HealingLocator.plain(login.signInButton());
-        signIn.or(HealingLocator.plain(role.roleGrid())).first().waitFor();
-        return signIn.isVisible() ? login : role;
+        return login.waitForLoginOrRolePage() ? login : rolePage();
     }
 
     /** Opens the app, signs in only if the login page appears, and returns the role page once it is shown. */
     public RolePage open(String username, String password) {
-        if (open() instanceof LoginPage login) {
-            log.info("Login page shown: signing in");
-            login.signIn(username, password);
-        } else {
-            log.info("Already signed in: the role page is shown");
-        }
+        page.navigate("/");
+        new LoginPage(window(), healer).signIn(username, password);
         return rolePage().verifyDisplayed();
     }
 
