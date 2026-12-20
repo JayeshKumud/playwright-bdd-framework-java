@@ -2,6 +2,7 @@ package com.agenticqa.pages;
 
 import com.agenticqa.pages.femodule.HomePage;
 import com.agenticqa.pages.femodule.LoginPage;
+import com.agenticqa.pages.femodule.RolePage;
 import com.agenticqa.pages.window.Window;
 import com.agenticqa.core.TestSession;
 import com.agenticqa.library.healing.Healer;
@@ -26,7 +27,7 @@ public final class PageComponentFactory {
      * when the first window shows it; a page of another window goes in the {@link Window} enum instead.
      */
     public static final Set<Class<? extends PageComponent>> FIRST_WINDOW_PAGES =
-            Set.of(LoginPage.class, HomePage.class);
+            Set.of(LoginPage.class, RolePage.class, HomePage.class);
 
     private PageComponentFactory() {}
 

@@ -136,7 +136,7 @@ created by the page that shows it, so it always searches that page's window.
 
 | Kind | Example | Created by | Its window |
 |---|---|---|---|
-| **Window page** | a page of the first window, listed in `PageComponentFactory.FIRST_WINDOW_PAGES` (`LoginPage`, `HomePage`), or of the `Window` enum (`PricePage`) | `Pages` (`WindowNavigator` for a window it opened) | the window it was opened in |
+| **Window page** | a page of the first window, listed in `PageComponentFactory.FIRST_WINDOW_PAGES` (`LoginPage`, `RolePage`, `HomePage`), or of the `Window` enum (`PricePage`) | `Pages` (`WindowNavigator` for a window it opened) | the window it was opened in |
 | **Component** | `ChartComponent`, a panel or dialog of a page | its page: `component(ChartComponent.class)` | its page's window |
 | **Component of a component** | `DateRangePanel` inside `ChartComponent` | its component: `component(DateRangePanel.class)` | the same window, passed all the way down |
 

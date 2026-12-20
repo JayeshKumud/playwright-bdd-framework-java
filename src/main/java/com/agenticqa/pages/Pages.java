@@ -3,6 +3,7 @@ package com.agenticqa.pages;
 import com.agenticqa.pages.femodule.HomePage;
 import com.agenticqa.pages.femodule.LoginPage;
 import com.agenticqa.pages.femodule.PricePage;
+import com.agenticqa.pages.femodule.RolePage;
 import com.agenticqa.pages.femodule.UniquePage;
 import com.agenticqa.pages.instlogger.TestEditor;
 import com.agenticqa.pages.instlogger.TestInstLoggerPage;
@@ -32,6 +33,11 @@ public class Pages {
     /** @return the login page of this scenario (the first window) */
     public LoginPage login() {
         return get(LoginPage.class);
+    }
+
+    /** @return the role page of this scenario (the first window), where a role is picked after sign in */
+    public RolePage role() {
+        return get(RolePage.class);
     }
 
     /** @return the customers page of this scenario (the Customer window once WindowNavigator opened it) */

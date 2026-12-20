@@ -3,24 +3,24 @@ package com.agenticqa.pages.femodule;
 import com.agenticqa.pages.PageComponent;
 import com.agenticqa.library.ui.UiAssertions;
 import com.agenticqa.library.healing.Healer;
+import com.agenticqa.library.healing.HealingLocator;
 import com.agenticqa.library.healing.HealingPage;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.AriaRole;
-
-import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Page object of the home page, the first window after sign in. Locators are fields on a self-healing page;
  * may-be-missing elements are on {@code plainPage}.
  */
+@Slf4j
 public class HomePage implements PageComponent {
 
     /** The browser page title (the tab) of the home page. DUMMY: replace with the real title. */
     public static final String PAGE_TITLE = "Open Platform";
 
     /** The role grid's column that shows the role; it also tells that grid from the page's other grids. */
-    public static final String ROLE_HEADER = "Role";
+    public static final String ROLE_HEADER = RolePage.ROLE_HEADER;
 
     /** The window; its locators heal. */
     private final Page page;
@@ -93,8 +93,7 @@ public class HomePage implements PageComponent {
      * row does. Never healed: another row's Select button would select another role.
      */
     public Locator selectRoleButton(String role) {
-        return agGrid(ROLE_HEADER).waitUntilLoaded().rows(Map.of(ROLE_HEADER, role))
-                .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Select").setExact(true));
+        return rolePage().selectRoleButton(role);
     }
 
     /** The Select button of the row whose Name column is {@code name}. */
@@ -109,6 +108,35 @@ public class HomePage implements PageComponent {
         UiAssertions.assertVisible(shared().dropdowns().menuButton, "the home page's dropdown button");
         shared().pageLoad().waitUntilReady();
         return this;
+    }
+
+    /**
+     * Opens the app and returns the page it shows: the {@link LoginPage}, or the {@link RolePage} when the app goes
+     * straight to it (the login server still has a session). Waits for whichever comes first, up to ui.waits.actionMs.
+     * Use {@link #open(String, String)} when the test just needs the role page.
+     */
+    public PageComponent open() {
+        page.navigate("/");
+        LoginPage login = new LoginPage(window(), healer);
+        RolePage role = rolePage();
+        Locator signIn = HealingLocator.plain(login.signInButton());
+        signIn.or(HealingLocator.plain(role.roleGrid())).first().waitFor();
+        return signIn.isVisible() ? login : role;
+    }
+
+    /** Opens the app, signs in only if the login page appears, and returns the role page once it is shown. */
+    public RolePage open(String username, String password) {
+        if (open() instanceof LoginPage login) {
+            log.info("Login page shown: signing in");
+            login.signIn(username, password);
+        } else {
+            log.info("Already signed in: the role page is shown");
+        }
+        return rolePage().verifyDisplayed();
+    }
+
+    private RolePage rolePage() {
+        return new RolePage(window(), healer);
     }
 
     /** Clicks Select in the role's row of the role grid and checks the page now shows that role's button. */
