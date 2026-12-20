@@ -5,6 +5,7 @@ import com.agenticqa.pages.femodule.LoginPage;
 import com.agenticqa.pages.components.shared.SharedComponents;
 import com.agenticqa.pages.window.WindowNavigator;
 import com.agenticqa.library.ui.aggrid.AgGrid;
+import com.agenticqa.library.ui.browser.BrowserWindow;
 import com.agenticqa.core.TestSession;
 import com.agenticqa.library.healing.Healer;
 import com.agenticqa.library.healing.HealingLocator;
@@ -32,6 +33,27 @@ public interface PageComponent {
     /** @return the title of the browser page */
     default String getTitle() {
         return window().title();
+    }
+
+    /**
+     * Maximizes this page's window, like its maximize button; follow with {@link #resize()} so the page fills it.
+     * Headless runs have no real window, so nothing changes there. Chromium and Edge only.
+     */
+    default PageComponent maximize() {
+        BrowserWindow.maximize(window());
+        return this;
+    }
+
+    /** Makes this page fill its window, for example after {@link #maximize()}: {@code maximize().resize()}. */
+    default PageComponent resize() {
+        BrowserWindow.resize(window());
+        return this;
+    }
+
+    /** Gives this page's window the size width x height and makes the page fill it; headless, the page gets that size. */
+    default PageComponent resize(int width, int height) {
+        BrowserWindow.resize(window(), width, height);
+        return this;
     }
 
     /**

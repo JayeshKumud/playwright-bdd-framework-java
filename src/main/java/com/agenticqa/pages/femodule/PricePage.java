@@ -4,7 +4,6 @@ import com.agenticqa.pages.PageComponent;
 import com.agenticqa.pages.window.Window;
 import com.agenticqa.library.ui.UiAssertions;
 import com.agenticqa.pages.window.WindowNavigator;
-import com.agenticqa.library.ui.browser.BrowserWindow;
 import com.agenticqa.library.ui.aggrid.AgGrid;
 import com.agenticqa.library.healing.Healer;
 import com.agenticqa.library.healing.HealingPage;
@@ -308,18 +307,6 @@ public class PricePage implements PageComponent {
         UiAssertions.assertTitle(page, PAGE_TITLE);
         UiAssertions.assertVisible(searchDataButton, "the Price window's Search Data button");
         shared().pageLoad().waitUntilReady();
-        return this;
-    }
-
-    /** Maximizes the window, like its maximize button. */
-    public PricePage maximize() {
-        BrowserWindow.maximize(plainPage);
-        return this;
-    }
-
-    /** Makes the page fill its window. */
-    public PricePage resize() {
-        BrowserWindow.resize(plainPage);
         return this;
     }
 }

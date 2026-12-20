@@ -79,6 +79,25 @@ current tab once it shows that title (replaced in place). It checks the title, w
 (`shared().pageLoad().waitUntilReady()`) and makes it current. With `title` null any new tab is accepted. An overload
 takes a third argument that checks the current window first: `open(action, "Report", () -> price.verifyDisplayed())`.
 
+## Maximize and resize
+
+Every page object has these, from `PageComponent`. Each works on that page's own window:
+
+```java
+pages.price().maximize().resize();      // maximize the window, then make the page fill it
+pages.price().resize(1600, 900);        // a fixed window size; the page fills it
+```
+
+Inside a page, call them directly: `maximize(); resize();`.
+
+- **Call `resize()` after `maximize()`.** The page has a fixed size (`ui.viewport.width` x `height`) and keeps it
+  when only the window grows.
+- **Headless runs have no real window.** `maximize()` changes nothing there; `resize(width, height)` gives the page
+  that size.
+- **Chromium and Edge only.** Other browsers log a note and go on.
+- **New windows are already sized.** `switchToWindow` gives each new window the config size, maximized when
+  `ui.maximize` is on in a headed run.
+
 ## Which page object a window gets
 
 - a window of [Window.java](../src/main/java/com/agenticqa/pages/window/Window.java) (by title): its own page object, kept
