@@ -162,6 +162,40 @@ public final class AgGrid {
         return waitForMatch(columnCells(header), value);
     }
 
+    /**
+     * Scrolls the grid down, from its top, until a row whose column shows the value is drawn: a long grid only has the
+     * rows near the visible part in the page, so {@link #rows} cannot find one further down. Does not scroll if the row
+     * is there already. If no row shows the value, the grid is left at its end, and {@link #rows} then fails naming it.
+     *
+     * <pre>{@code
+     * grid.scrollToRow("Header 1", "Value A").rows(Map.of("Header 1", "Value A"));
+     * }</pre>
+     */
+    public AgGrid scrollToRow(String header, String value) {
+        String cells = columnCells(header);
+        if (!matchingCells(cells, value).isEmpty()) return this;
+        Locator viewport = root.locator(selector("rowsViewport")).first();
+        if (viewport.count() == 0) return this;
+        viewport.evaluate("v => { v.scrollTop = 0; }");
+        page.waitForTimeout(ROWS_DRAWN_MS);
+        while (matchingCells(cells, value).isEmpty()) {
+            if (!(Boolean) viewport.evaluate(SCROLL_DOWN)) return this;
+            page.waitForTimeout(ROWS_DRAWN_MS);
+        }
+        return this;
+    }
+
+    /** How long the grid gets to draw its rows after each scroll. */
+    private static final int ROWS_DRAWN_MS = 150;
+
+    /** JavaScript (viewport): scrolls down by most of its height; false if it was at the end already. */
+    private static final String SCROLL_DOWN = """
+            v => {
+              const before = v.scrollTop;
+              v.scrollTop = before + Math.max(v.clientHeight * 0.8, 1);
+              return v.scrollTop > before;
+            }""";
+
     /** Every row (all its parts, pinned or not) whose columns show all the given values; fails if none. */
     public Locator rows(Map<String, String> match) {
         if (match.isEmpty()) {

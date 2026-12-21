@@ -84,6 +84,56 @@ public class HomePageRoleTest {
         assertEquals(window.locator("#selected").innerText().strip(), "COE");
     }
 
+    /** 200 roles, of which only those near the visible part are in the page, redrawn on scroll as AG Grid does. */
+    private static final String LONG_GRID = """
+            <div id="selected"></div>
+            <div class="ag-root-wrapper">
+              <div class="ag-header"><div class="ag-header-cell" col-id="c1">
+                <span class="ag-header-cell-text">Role</span></div></div>
+              <div class="ag-body-viewport" style="height:200px; overflow-y:auto">
+                <div class="ag-center-cols-container" style="height:8000px; position:relative"></div>
+              </div>
+            </div>
+            <script>
+              const viewport = document.querySelector('.ag-body-viewport');
+              const container = document.querySelector('.ag-center-cols-container');
+              function select(role) {
+                document.getElementById('selected').innerHTML =
+                  `<button type="button" data-testid="button"><div>${role}</div></button>`;
+              }
+              function draw() {
+                const first = Math.max(0, Math.floor(viewport.scrollTop / 40) - 2);
+                let html = '';
+                for (let i = first; i < Math.min(200, first + 9); i++) {
+                  html += `<div class="ag-row" row-index="${i}" style="position:absolute; height:40px; top:${i * 40}px">
+                    <div class="ag-cell" col-id="c1">ROLE${i}</div>
+                    <div class="ag-cell" col-id="c2"><button onclick="select('ROLE${i}')">Select</button></div></div>`;
+                }
+                container.innerHTML = html;
+              }
+              viewport.addEventListener('scroll', () => requestAnimationFrame(draw));
+              draw();
+            </script>""";
+
+    @Test
+    public void scrollsDownToARoleThatIsNotDrawnYet() {
+        window.setContent(LONG_GRID);
+        assertEquals(window.getByText("ROLE150").count(), 0);
+        home.selectRole("ROLE150");
+        assertEquals(window.locator("#selected").innerText().strip(), "ROLE150");
+        home.selectRole("ROLE199");
+        assertEquals(window.locator("#selected").innerText().strip(), "ROLE199");
+        home.selectRole("ROLE3");
+        assertEquals(window.locator("#selected").innerText().strip(), "ROLE3");
+    }
+
+    @Test
+    public void failsClearlyWhenALongGridHasNoSuchRole() {
+        window.setContent(LONG_GRID);
+        AssertionError error = expectThrows(AssertionError.class, () -> home.selectRole("ABC"));
+        assertTrue(error.getMessage().startsWith("'ABC' was not shown in the grid column 'Role'"), error.getMessage());
+    }
+
     @Test
     public void failsClearlyWhenTheGridHasNoSuchRole() {
         AssertionError error = expectThrows(AssertionError.class, () -> home.selectRole("ABC"));

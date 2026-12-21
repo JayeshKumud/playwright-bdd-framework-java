@@ -46,11 +46,11 @@ public class RolePage implements PageComponent {
     }
 
     /**
-     * The Select button in the row of the role grid whose {@value #ROLE_HEADER} column shows {@code role}; fails if no
-     * row does. Never healed: another row's Select button would select another role.
+     * The Select button in the row of the role grid whose {@value #ROLE_HEADER} column shows {@code role}, scrolling
+     * the grid down to it if needed; fails if no row does. Never healed: another row's Select button would select another role.
      */
     public Locator selectRoleButton(String role) {
-        return agGrid(ROLE_HEADER).waitUntilLoaded().rows(Map.of(ROLE_HEADER, role))
+        return agGrid(ROLE_HEADER).waitUntilLoaded().scrollToRow(ROLE_HEADER, role).rows(Map.of(ROLE_HEADER, role))
                 .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Select").setExact(true));
     }
 

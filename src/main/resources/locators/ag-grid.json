@@ -50,6 +50,11 @@
     "description": "a data row, or the 'no rows' message: one of them is there once the grid has loaded",
     "heal": false
   },
+  "rowsViewport": {
+    "selector": ".ag-body-viewport",
+    "description": "the part of the grid that scrolls up and down, holding the rows (AgGrid.scrollToRow)",
+    "heal": false
+  },
   "row": {
     "selector": ".ag-row",
     "description": "a grid row; its row-index is the same in the pinned and the scrolling part",

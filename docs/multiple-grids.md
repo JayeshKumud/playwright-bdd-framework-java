@@ -107,6 +107,7 @@ grid.page();                                     // the browser window the grid 
 
 // rows: match = Map.of("Header 1", "Value A"); give more columns to narrow it down
 grid.rows(match);                                // the rows showing all those values; waits, fails if none
+grid.scrollToRow("Header 1", "Value A");         // scrolls a long grid down until that row is drawn, then use rows
 grid.cells(match, "Header 2");                   // the Header 2 cells of those rows
 grid.cellIn(row, "Header 2");                    // the Header 2 cell of a row you already have
 grid.values(match, "Header 2");                  // the texts of those cells, as a list
