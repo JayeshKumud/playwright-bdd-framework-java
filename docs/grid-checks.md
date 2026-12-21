@@ -87,8 +87,14 @@ Then Verify grid header filter feature
 
 For each column: opens its filter, ticks only that value, checks the column shows only it, then clears the filter
 again. It works with a plain checkbox list, AG Grid's set filter with **(Select All)** and a search box (the value
-is searched for when the list does not show it), and tree lists (`treeitem`s). Java (`grid.filters()`): `verify("Time", "21:01")`,
-`verify(Map.of(...))`, `button("Name")`.
+is searched for when the list does not show it), and tree lists (`treeitem`s).
+
+| Java (`grid.filters()`) | What it does |
+|---|---|
+| `verify("Time", "21:01")` | filters the column, checks it shows only that value, and leaves the filter on |
+| `reset("Time")` | takes the column's filter off |
+| `verify(Map.of("Time", "21:01", "Count", "251"))` | checks each column on its own, resetting its filter after it (the step above) |
+| `button("Name")` | the column's filter button |
 
 ## Sorting
 

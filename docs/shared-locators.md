@@ -258,7 +258,7 @@ class HomeGrid     { ... }   // and again
 |---|---|
 | `AgGrid` | Finds things in one grid: `waitUntilLoaded()`, `rows(match)`, `cells(match, header)`, `cellIn(row, header)`, `values(match, header)`, `columnValues(header)`, `contains(header, value)`, `elements(match, "checkbox")`, `root()`. Checks them too: `verifyValue(match, header, expected)`, `verifyRow(row)` |
 | `AgGridColumns` (`grid.columns()`) | `verifyVisible`, `width`, `resize`, `verifyMaxWidth` / `verifyMinWidth` |
-| `AgGridFilters` (`grid.filters()`) | `button`, `verify` (one column or a map) |
+| `AgGridFilters` (`grid.filters()`) | `button`, `verify` (one column, filter left on, or a map), `reset` |
 | `AgGridSorting` (`grid.sorting()`) | `sort`, `verifySorted`, `verify` (both directions, each column) |
 | [`locators/ag-grid.json`](../src/main/resources/locators/ag-grid.json) | AG Grid's standard selectors, once: `root` (`.ag-root-wrapper`), `headerCell`, `row`, `cell`, `loadingOverlay`, filter and resize parts |
 | [`AgGridSteps`](../src/test/java/com/agenticqa/steps/aggrid/AgGridSteps.java) | One set of grid steps for every window: `Verify grid is loaded`, `Verify grid column ... contains ...`, `Verify grid displays row details`, `I use the grid with column ...` |

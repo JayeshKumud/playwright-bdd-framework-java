@@ -484,6 +484,8 @@ public class AgGridChecksTest {
         page.keyboard().press("Escape");
         assertEquals(grid.columnValues("Name"), List.of("Alan"));
         grid.filters().verify("Time", "09:15");
+        assertEquals(grid.columnValues("Name"), List.of("Alan"));
+        grid.filters().reset("Time");
         // the search box emptied, every value ticked again
         grid.filters().button("Time").click();
         assertThat(page.locator(".ag-mini-filter input")).hasValue("");
@@ -494,6 +496,7 @@ public class AgGridChecksTest {
         AssertionError missing = expectThrows(AssertionError.class, () -> grid.filters().verify("Time", "23:59"));
         assertTrue(missing.getMessage().contains("the filter of the column 'Time' of the grid has no value '23:59'"
                 + " after searching for it; it shows: \"(Select All)\""), missing.getMessage());
+        grid.filters().reset("Time");
         AssertionError notFiltered = expectThrows(AssertionError.class, () -> grid.filters().verify("Count", "300"));
         assertTrue(notFiltered.getMessage().contains("the column 'Count' of the grid shows other values after filtering"
                 + " by \"300\": \"251\" (2 of 3 rows)"), notFiltered.getMessage());
@@ -510,7 +513,28 @@ public class AgGridChecksTest {
         // the popup without the .ag-filter class: looked for on the whole window
         page.evaluate("() => document.querySelectorAll('.ag-filter').forEach(e => e.classList.replace('ag-filter', 'ag-menu'))");
         grid.filters().verify("Time", "09:15");
+        assertEquals(grid.columnValues("Name"), List.of("Alan"));
+        grid.filters().reset("Time");
         assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
+    }
+
+    @Test
+    public void aVerifiedFilterStaysOnUntilReset() {
+        for (String html : List.of(FILTER_GRID, SELECT_ALL_GRID, TREE_GRID, TREE_CHECKBOX_GRID)) {
+            page.navigate("about:blank");
+            AgGrid grid = agGrid(html);
+            grid.filters().verify("Time", "21:01");
+            assertThat(page.locator(".ag-filter")).isHidden();
+            assertEquals(grid.columnValues("Name"), List.of("Ada", "Grace"));
+            // another column's filter comes on top; another value of the same column replaces the first
+            grid.filters().verify("Count", "300");
+            assertEquals(grid.columnValues("Name"), List.of("Grace"));
+            grid.filters().reset("Count").verify("Time", "09:15");
+            assertEquals(grid.columnValues("Name"), List.of("Alan"));
+            grid.filters().reset("Time");
+            assertThat(page.locator(".ag-filter")).isHidden();
+            assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
+        }
     }
 
     @Test
@@ -546,7 +570,10 @@ public class AgGridChecksTest {
         AgGrid grid = agGrid(DATE_TREE_GRID);
         // searched, 2024 is the only year listed: "(Select All)" shows ticked with it, and the cells are 22/03/2024
         grid.filters().verify("Created", "2024");
+        assertEquals(grid.columnValues("Name"), List.of("Ada", "Grace"));
         grid.filters().verify("Created", "2023");
+        assertEquals(grid.columnValues("Name"), List.of("Alan"));
+        grid.filters().reset("Created");
         assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
         // a value is still a whole word: 202 is in no cell as one
         AssertionError partOfAWord = expectThrows(AssertionError.class,

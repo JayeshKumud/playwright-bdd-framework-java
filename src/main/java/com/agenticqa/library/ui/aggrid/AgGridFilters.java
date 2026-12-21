@@ -52,40 +52,66 @@ public final class AgGridFilters {
     }
 
     /**
-     * Filters a column by one value and checks the column then shows only that value, then resets the filter.
-     * Values are never healed: a missing one must fail.
+     * Filters a column by one value and checks the column then shows only that value. The filter stays on, also when
+     * the check fails: take it off with {@link #reset}. A filter already on this column is replaced; those of other
+     * columns stay. Values are never healed: a missing one must fail.
      */
     public AgGridFilters verify(String header, String value) {
         String what = "the column '" + header + "' of " + grid.name();
         Locator popup = openFilter(header, what);
-        Locator item = filterItem(popup, value);
-        Locator selectAll = filterItem(popup, SELECT_ALL).count() > 0 ? filterItem(popup, SELECT_ALL) : null;
-        Locator search = filterSearch(popup);
         try {
+            Locator search = emptiedSearch(popup);
+            Locator selectAll = selectAll(popup);
             if (selectAll != null) {
                 // from all or part ticked: tick them all, then untick them all
                 setTicked(selectAll, true, SELECT_ALL_TEXT);
                 setTicked(selectAll, false, SELECT_ALL_TEXT);
+            } else if (!isWholeWindow(popup)) {
+                untickAll(popup);
             }
             // a long list shows only the values that fit: the search box shows the wanted one
             if (search != null) search.fill(value);
+            Locator item = filterItem(popup, value);
             waitForItem(popup, item, "the filter of " + what, value, search != null);
             setTicked(item, true, value);
             // a tree list groups the column's values (the year 2024 holds 22/03/2024): a cell need only hold the value
             boolean tree = (Boolean) item.evaluate("element => element.getAttribute('role') === 'treeitem'");
             verifyOnly(header, value, tree ? AgGridFilters::holdsWord : AgGrid::sameValue);
         } finally {
-            try {
-                undoFilter(header, item, selectAll, search);
-            } catch (RuntimeException | AssertionError e) {
-                // a failure here must not hide the check's own
-                log.warn("Could not clear the filter of {}: {}", what, firstLine(e));
-            }
+            closeFilter(header, popup);
         }
         return this;
     }
 
-    /** Checks each column's filter as {@link #verify(String, String)}; fails once at the end, naming every failure. */
+    /**
+     * Takes a column's filter off, so it hides no rows: empties its search box and ticks "(Select All)", or unticks
+     * every value if the filter has no "(Select All)". The filters of other columns stay.
+     */
+    public AgGridFilters reset(String header) {
+        String what = "the column '" + header + "' of " + grid.name();
+        Locator popup = openFilter(header, what);
+        try {
+            emptiedSearch(popup);
+            Locator selectAll = selectAll(popup);
+            if (selectAll != null) {
+                setTicked(selectAll, true, SELECT_ALL_TEXT);
+            } else if (!isWholeWindow(popup)) {
+                untickAll(popup);
+            } else {
+                throw new AssertionError("Cannot reset the filter of " + what + ": it has no " + SELECT_ALL_TEXT
+                        + " and is not inside 'filterPopup' of ag-grid.json, so its values cannot be told from the"
+                        + " window's other checkboxes");
+            }
+        } finally {
+            closeFilter(header, popup);
+        }
+        return this;
+    }
+
+    /**
+     * Checks each column's filter on its own: {@link #verify(String, String)}, then {@link #reset}, so no filter is
+     * left on. Fails once at the end, naming every failure.
+     */
     public AgGridFilters verify(Map<String, String> columns) {
         if (columns.isEmpty()) throw new IllegalArgumentException("Filtering needs at least one column and value");
         List<String> failures = new ArrayList<>();
@@ -94,6 +120,12 @@ public final class AgGridFilters {
                 verify(header, value);
             } catch (RuntimeException | AssertionError e) {
                 failures.add("- " + header + " = " + SortOrder.quoted(value) + ": " + firstLine(e));
+            }
+            try {
+                reset(header);
+            } catch (RuntimeException | AssertionError e) {
+                // a failure here must not hide the check's own
+                log.warn("Could not reset the filter of the column '{}': {}", header, firstLine(e));
             }
         });
         if (!failures.isEmpty()) {
@@ -144,16 +176,35 @@ public final class AgGridFilters {
         }
     }
 
-    /** Puts a column's filter back and closes it, opening it again if it closed. */
-    private void undoFilter(String header, Locator checkbox, Locator selectAll, Locator search) {
-        Locator opened = selectAll != null ? selectAll : search != null ? search : checkbox;
-        if (!opened.isVisible()) button(header).click();
+    /** The "(Select All)" of an open filter, or null if it has none. */
+    private static Locator selectAll(Locator popup) {
+        Locator selectAll = filterItem(popup, SELECT_ALL);
+        return selectAll.count() > 0 ? selectAll : null;
+    }
+
+    /** An open filter's search box, emptied so that the filter lists every value, or null if it has none. */
+    private Locator emptiedSearch(Locator popup) {
+        Locator search = filterSearch(popup);
         if (search != null && !search.inputValue().isEmpty()) search.fill("");
-        if (selectAll != null) setTicked(selectAll, true, SELECT_ALL_TEXT);
-        else if (checkbox.isVisible()) setTicked(checkbox, false, "the value");
+        return search;
+    }
+
+    /** Unticks every ticked value of an open filter. */
+    private void untickAll(Locator popup) {
+        Locator items = filterItems(popup);
+        for (int i = 0; i < items.count(); i++) setTicked(items.nth(i), false, "a value");
+    }
+
+    /** Whether the filter's values are looked for on the whole window ({@link #openFilter}), with other checkboxes. */
+    private static boolean isWholeWindow(Locator popup) {
+        return (Boolean) popup.evaluate("element => element === document.documentElement");
+    }
+
+    /** Closes an open filter, so the next one opened is the only one; what it filters by stays. */
+    private void closeFilter(String header, Locator popup) {
+        if (!filterItems(popup).first().isVisible() && filterSearch(popup) == null) return;
         Page page = grid.page();
         page.keyboard().press("Escape");
-        // closed, so the next column's filter is the only one open
         String selector = AgGrid.partSelector("filterPopup");
         if (selector != null && !poll(() -> page.locator(selector).locator("visible=true").count() == 0, 2_000)) {
             log.warn("The filter of the column '{}' is still open after Escape", header);
