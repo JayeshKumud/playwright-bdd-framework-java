@@ -9,12 +9,16 @@ import com.microsoft.playwright.options.AriaRole;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
+import static com.agenticqa.library.healing.HealingAssertions.assertThat;
 import static com.agenticqa.pages.components.shared.SharedComponents.quoted;
 
 /**
  * The app's dropdowns: the window's dropdown menu ({@code shared().dropdowns().select("Item A")}) and the filter
- * dropdowns, by the label above them ({@code dropdowns().openFilter("TEST1")}, {@code filterValue("TEST1")}).
+ * dropdowns, by the label above them ({@code dropdowns().openFilter("TEST1")}, {@code filterValue("TEST1")}). Any
+ * dropdown field (dropdownV2) on a page: {@code dropdowns().selectByTestId("type-dropdown", "Value A")} or
+ * {@code selectByLabel("Header 1", "Value A")}.
  */
 @Slf4j
 public final class Dropdowns {
@@ -117,5 +121,62 @@ public final class Dropdowns {
     /** The text the filter dropdown's input shows, for example "chose one or more options". */
     public String filterValue(String label) {
         return filterInput(label).inputValue();
+    }
+
+    // Any dropdown field (dropdownV2)
+
+    /**
+     * Selects a value in the dropdown field with this data-testid (on the field or an element around it) and checks
+     * the field shows it. Nothing is clicked if it shows the value already. For fields that hold one value.
+     *
+     * <pre>{@code
+     * shared().dropdowns().selectByTestId("type-dropdown", "Value A");
+     * }</pre>
+     */
+    public Dropdowns selectByTestId(String testId, String value) {
+        String around = "[data-testid='" + quoted(testId) + "']";
+        return selectIn(plainPage.locator(around + " .dropdownV2-container, " + around + ".dropdownV2-container"),
+                "the dropdown '" + testId + "'", value);
+    }
+
+    /** Like {@link #selectByTestId}, for the dropdown field with this label above it. */
+    public Dropdowns selectByLabel(String label, String value) {
+        return selectIn(plainPage.locator(".dropdownV2-container:has(p.dropdownV2-label:text-is('" + quoted(label)
+                + "'))"), "the dropdown '" + label + "'", value);
+    }
+
+    /** Opens the field unless it is open, clicks the value and checks the field shows it. */
+    private Dropdowns selectIn(Locator field, String name, String value) {
+        Locator input = field.getByTestId("dropdown-v2-input");
+        Pattern shown = Pattern.compile("^\\s*" + inRegExp(value) + "\\s*$");
+        if (shown.matcher(input.inputValue()).matches()) return this;
+        if (field.locator(".dropdownV2-input-container-open").count() == 0) input.click();
+        Locator option = fieldOption(field, value);
+        try {
+            option.waitFor(new Locator.WaitForOptions().setTimeout(OPTION_TIMEOUT_MS));
+        } catch (PlaywrightException notShown) {
+            List<String> texts = field.innerText().lines().map(String::strip).filter(t -> !t.isEmpty()).toList();
+            plainPage.keyboard().press("Escape");
+            throw new AssertionError(name + " has no value '" + value + "'. It shows: " + texts, notShown);
+        }
+        option.click();
+        assertThat(input).hasValue(shown);
+        return this;
+    }
+
+    /**
+     * A value of an open field, by its exact text: inside the field, or an option of a list the app draws elsewhere
+     * on the page. Never the field's own label.
+     */
+    private Locator fieldOption(Locator field, String value) {
+        return field.locator(":not(.dropdownV2-label)")
+                .and(field.getByText(value, new Locator.GetByTextOptions().setExact(true)))
+                .or(plainPage.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(value).setExact(true)))
+                .locator("visible=true").first();
+    }
+
+    /** The text for a regular expression run in the browser (no \\Q...\\E there), any spaces matching any spaces. */
+    private static String inRegExp(String text) {
+        return text.strip().replaceAll("[.*+?^${}()|\\[\\]\\\\]", "\\\\$0").replaceAll("\\s+", "\\\\s+");
     }
 }

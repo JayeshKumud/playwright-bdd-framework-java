@@ -17,7 +17,10 @@ import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.expectThrows;
 
-/** {@link Dropdowns#select}: an option that is there, a list that closes too soon, an option that is not there. */
+/**
+ * {@link Dropdowns#select}: an option that is there, a list that closes too soon, an option that is not there; and the
+ * dropdown fields, {@link Dropdowns#selectByTestId} and {@link Dropdowns#selectByLabel}.
+ */
 public class DropdownsTest {
 
     /**
@@ -44,6 +47,42 @@ public class DropdownsTest {
               }
               function closeMenu() { document.getElementById('wrapper').innerHTML = ''; }
               function pick(text) { document.getElementById('picked').textContent = text; closeMenu(); }
+            </script>
+            """;
+
+    /**
+     * Two dropdown fields (dropdownV2): "first" shows its list inside the field, "second" elsewhere on the page, as
+     * options. A click on the input opens or closes the list; {@code window.clicks} counts those clicks.
+     */
+    private static final String FIELDS = """
+            <div data-testid="first"><div class="dropdownV2-container">
+              <p class="dropdownV2-label">Value A</p>
+              <div class="dropdownV2-input-container"><input readonly data-testid="dropdown-v2-input" value="Value B">
+              </div><div class="list"></div></div></div>
+            <div data-testid="second"><div class="dropdownV2-container">
+              <p class="dropdownV2-label">Header 2</p>
+              <div class="dropdownV2-input-container"><input readonly data-testid="dropdown-v2-input" value="">
+              </div></div></div>
+            <div id="elsewhere"></div>
+            <script>
+              window.clicks = 0;
+              const values = ['Value A', 'Value A (new)', 'Value B'];
+              for (const field of document.querySelectorAll('.dropdownV2-container')) {
+                const input = field.querySelector('input');
+                const box = field.querySelector('.dropdownV2-input-container');
+                const inside = field.querySelector('.list');
+                const list = inside ?? document.getElementById('elsewhere');
+                const close = () => { list.innerHTML = ''; box.classList.remove('dropdownV2-input-container-open'); };
+                input.onclick = () => {
+                  window.clicks++;
+                  if (list.innerHTML) return close();
+                  box.classList.add('dropdownV2-input-container-open');
+                  list.innerHTML = values.map(v => inside ? `<div class="item"><span>${v}</span></div>`
+                      : `<div role="option">${v}</div>`).join('');
+                  for (const item of list.children) item.onclick = () => { input.value = item.innerText; close(); };
+                };
+                document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+              }
             </script>
             """;
 
@@ -101,5 +140,40 @@ public class DropdownsTest {
         assertFalse(dropdowns.menuList().isVisible(), "the menu was closed");
         dropdowns.select("Item A");   // the menu button can be clicked again
         assertEquals(window.textContent("#picked"), "Item A");
+    }
+
+    @Test
+    public void selectsAValueInADropdownFieldByTestIdOrLabel() {
+        window.setContent(FIELDS);
+        dropdowns.selectByTestId("first", "Value A").selectByTestId("second", "Value A (new)");
+        assertEquals(fieldValue("first"), "Value A");
+        assertEquals(fieldValue("second"), "Value A (new)");
+        dropdowns.selectByLabel("Header 2", "Value B").selectByLabel("Value A", "Value A (new)");
+        assertEquals(fieldValue("second"), "Value B");
+        assertEquals(fieldValue("first"), "Value A (new)");
+    }
+
+    @Test
+    public void clicksADropdownFieldOnlyWhenNeeded() {
+        window.setContent(FIELDS);
+        dropdowns.selectByTestId("first", "Value B");   // shown already
+        assertEquals(window.evaluate("window.clicks"), 0);
+        window.click("[data-testid='first'] input");    // open already
+        dropdowns.selectByTestId("first", "Value A");
+        assertEquals(window.evaluate("window.clicks"), 1);
+    }
+
+    @Test
+    public void failsWhenADropdownFieldHasNoSuchValueAndClosesIt() {
+        window.setContent(FIELDS);
+        AssertionError missing = expectThrows(AssertionError.class, () -> dropdowns.selectByTestId("first", "Value"));
+        assertEquals(missing.getMessage(), "the dropdown 'first' has no value 'Value'. It shows: [Value A, Value A,"
+                + " Value A (new), Value B]");
+        assertEquals(window.locator(".dropdownV2-input-container-open").count(), 0);
+        assertEquals(fieldValue("first"), "Value B");
+    }
+
+    private String fieldValue(String testId) {
+        return window.inputValue("[data-testid='" + testId + "'] input");
     }
 }
