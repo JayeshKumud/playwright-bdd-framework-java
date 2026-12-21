@@ -115,7 +115,7 @@ Any setting can be overridden for one run with a system property of the same key
 | `ui.baseUrl` | `-Dui.baseUrl=https://feature-123.test.example.com` |
 | `ui.browser` | `-Dui.browser=firefox` (`chromium`, `edge`, `firefox` or `webkit`; `edge` runs the installed Microsoft Edge) |
 | `ui.headless` | `-Dui.headless=false` (watch a UAT run locally) |
-| `ui.video` | `-Dui.video=always` (keep videos of passed scenarios too; `off` records none, default `failed`) |
+| `ui.video` | `-Dui.video=failed` (keeps the videos of failed scenarios; `always` keeps passed ones too; default `off`: records none) |
 | `ui.trace` | `-Dui.trace=failed` (keeps the traces of failed scenarios; `always` keeps passed ones too; default `off`: records none, which saves memory, time and disk) |
 | `ui.ignoreHttpsErrors` | `-Dui.ignoreHttpsErrors=true` (an environment with a self-signed certificate) |
 | `ui.maximize` | `-Dui.headless=false -Dui.maximize=true` (real, maximized window instead of the viewport; headed only) |

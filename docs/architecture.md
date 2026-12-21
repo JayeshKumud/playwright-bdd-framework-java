@@ -152,8 +152,9 @@ classDiagram
   browser of the current worker thread (`BrowserPool`). Each worker thread launches its browser once and reuses
   it for all its scenarios, while every scenario still gets its own context (cookies, storage, trace). An
   API-only scenario never starts a browser.
-- **Tracing** starts with the context and is saved to `target/artifacts/traces/` only when the scenario fails.
-- **Video** is recorded with the context (`ui.video`, default `failed`) and kept in `target/artifacts/videos/` only
+- **Tracing** is off by default. With `ui.trace=failed` it starts with the context and is saved to
+  `target/artifacts/traces/` only when the scenario fails.
+- **Video** is off by default. With `ui.video=failed` it is recorded with the context and kept in `target/artifacts/videos/` only
   when the scenario fails; passed scenarios' videos are deleted. `ui.ignoreHttpsErrors` and `ui.maximize` are
   context options too, so every page of the scenario gets them.
 - **Shared data is not here:** step classes share values such as "the current customer" through

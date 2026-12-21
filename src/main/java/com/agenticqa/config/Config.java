@@ -194,7 +194,8 @@ public final class Config {
     /** Browser permissions granted up front (ui.permissions), so the page never shows an Allow/Block prompt. */
     public static List<String> getPermissions() { return getList("ui.permissions"); }
     public static boolean isIgnoreHttpsErrors() { return getBoolean("ui.ignoreHttpsErrors", false); }
-    public static String getVideo()             { return get("ui.video", "failed"); }
+    /** off (no video recorded, the default), failed (kept for failed scenarios) or always. */
+    public static String getVideo()             { return get("ui.video", "off"); }
     /** off (no trace recorded, the default), failed (kept for failed scenarios) or always. */
     public static String getTrace()             { return get("ui.trace", "off"); }
     public static int getActionMs()             { return getInt("ui.waits.actionMs", 15000); }

@@ -22,7 +22,7 @@ public class CommonConfigTest {
         assertEquals(Config.getBrowser(), "chromium", "from common.properties");
         assertEquals(Config.getNavigationMs(), 30000);
         assertTrue(Config.getCleanupFolders().contains("target/reports"));
-        assertEquals(Config.getVideo(), "failed");
+        assertEquals(Config.getVideo(), "off");
         assertFalse(Config.isIgnoreHttpsErrors());
         assertTrue(Config.isMaximize(), "dev.properties overrides common.properties");
     }

@@ -22,7 +22,7 @@ Everything is local files under `target/`. No reporting server is involved.
 | `target/allure-results/` | Allure Cucumber plugin | Raw **Allure** results, plus `environment.properties`. Turn them into HTML with `mvn allure:report`. |
 | `target/reports/allure/index.html` | `mvn allure:report` | **Allure** report: overview, suites, timeline, retries, categories, environment. |
 | `target/artifacts/traces/<time>_<scenario>_<thread>.zip` | `TestSession.close` | Playwright trace, by `ui.trace`: `off` (default, none recorded), `failed` (failed scenarios only) or `always`. |
-| `target/artifacts/videos/<time>_<scenario>_<thread>.webm` | `TestSession.close` | Video of the page, by `ui.video`: **failed scenarios only** (default), `always` or `off`. Its path is attached to the report as `video`. |
+| `target/artifacts/videos/<time>_<scenario>_<thread>.webm` | `TestSession.close` | Video of the page, by `ui.video`: `off` (default, none recorded), `failed` (failed scenarios only) or `always`. Its path is attached to the report as `video`. |
 | `target/healing/heals.jsonl` | `Healer` | One JSON line per healed locator (see [healing.md](healing.md)). |
 | `target/healing/healing-report.html` / `.json` | `HealingReportPlugin` | **Self-healing report**: locators to update with the Playwright code to put in the page object, expected heals (`@healing`), every heal with its score, and the fingerprints the run added or changed (see [healing.md](healing.md)). |
 | `target/healing/fingerprints.<env>.updated.json` | `FingerprintStore` | Pipeline runs only (`CI` set): the updated baseline, to accept with `AcceptFingerprints`. |

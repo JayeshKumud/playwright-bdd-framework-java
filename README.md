@@ -44,8 +44,8 @@ scenarios. One scenario can call several REST services, drive a real browser and
   finds the element from a stored fingerprint, keeps the test running and reports the heal so someone
   updates the page object. See [docs/healing.md](docs/healing.md).
 - **Clear reporting.** You get a one-page HTML run summary, **Allure** and **Extent** reports, the full Cucumber
-  reports, a failure screenshot, a Playwright trace and a video for every failed scenario, plus a GitHub job
-  summary in CI.
+  reports, a failure screenshot for every failed scenario (also a Playwright trace and a video with
+  `-Dui.trace=failed -Dui.video=failed`), plus a GitHub job summary in CI.
   See [docs/reporting.md](docs/reporting.md).
 - **Automatic cleanup.** Customers and other resources a scenario creates are deleted after it, whether it
   passed or failed.
@@ -180,8 +180,8 @@ described in [docs/running-tests.md](docs/running-tests.md).
 | `target/reports/allure/index.html` | Allure report, after `mvn allure:report` |
 | `target/reports/cucumber.html` | Every step of every scenario, with attachments |
 | `target/reports/failed-scenarios.txt` | Scenarios that still failed after retries, ready to re-run |
-| `target/artifacts/videos/*.webm` | Video of each failed scenario (`ui.video`: failed, always or off) |
-| `target/artifacts/traces/*.zip` | Playwright trace of each failed scenario. Open it with `npx playwright show-trace <zip>` or at <https://trace.playwright.dev> |
+| `target/artifacts/videos/*.webm` | Video of each failed scenario, with `-Dui.video=failed` (default `off`) |
+| `target/artifacts/traces/*.zip` | Playwright trace of each failed scenario, with `-Dui.trace=failed` (default `off`). Open it with `npx playwright show-trace <zip>` or at <https://trace.playwright.dev> |
 | `target/healing/heals.jsonl` | One line per healed locator |
 | `target/logs/run.log` | Everything the run printed: SLF4J log lines (API calls with status, created customers, cleanup, uniques), browser launches, errors. Format and level: `src/test/resources/simplelogger.properties` |
 
