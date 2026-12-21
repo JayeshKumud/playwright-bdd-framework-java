@@ -195,8 +195,8 @@ public final class Config {
     public static List<String> getPermissions() { return getList("ui.permissions"); }
     public static boolean isIgnoreHttpsErrors() { return getBoolean("ui.ignoreHttpsErrors", false); }
     public static String getVideo()             { return get("ui.video", "failed"); }
-    /** off (no trace recorded), failed (kept for failed scenarios, the default) or always. */
-    public static String getTrace()             { return get("ui.trace", "failed"); }
+    /** off (no trace recorded, the default), failed (kept for failed scenarios) or always. */
+    public static String getTrace()             { return get("ui.trace", "off"); }
     public static int getActionMs()             { return getInt("ui.waits.actionMs", 15000); }
     public static int getNavigationMs()         { return getInt("ui.waits.navigationMs", 30000); }
     public static int getAssertionMs()          { return getInt("ui.waits.assertionMs", 15000); }

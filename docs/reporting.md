@@ -21,7 +21,7 @@ Everything is local files under `target/`. No reporting server is involved.
 | `target/reports/extent/index.html` | Extent Cucumber adapter | **Extent Spark** report: dashboard, features and scenarios with steps, tags as categories, screenshots embedded. One file. |
 | `target/allure-results/` | Allure Cucumber plugin | Raw **Allure** results, plus `environment.properties`. Turn them into HTML with `mvn allure:report`. |
 | `target/reports/allure/index.html` | `mvn allure:report` | **Allure** report: overview, suites, timeline, retries, categories, environment. |
-| `target/artifacts/traces/<time>_<scenario>_<thread>.zip` | `TestSession.close` | Playwright trace, by `ui.trace`: **failed scenarios only** (default), `always` or `off` (none recorded). |
+| `target/artifacts/traces/<time>_<scenario>_<thread>.zip` | `TestSession.close` | Playwright trace, by `ui.trace`: `off` (default, none recorded), `failed` (failed scenarios only) or `always`. |
 | `target/artifacts/videos/<time>_<scenario>_<thread>.webm` | `TestSession.close` | Video of the page, by `ui.video`: **failed scenarios only** (default), `always` or `off`. Its path is attached to the report as `video`. |
 | `target/healing/heals.jsonl` | `Healer` | One JSON line per healed locator (see [healing.md](healing.md)). |
 | `target/healing/healing-report.html` / `.json` | `HealingReportPlugin` | **Self-healing report**: locators to update with the Playwright code to put in the page object, expected heals (`@healing`), every heal with its score, and the fingerprints the run added or changed (see [healing.md](healing.md)). |
@@ -74,7 +74,9 @@ flowchart TD
 
 ## 1. Per scenario: what gets collected
 
-### Tracing (always on, kept only on failure)
+### Tracing (off by default)
+
+No trace is recorded unless `ui.trace` is `failed` or `always`: every scenario is recorded to disk then, even if its trace is thrown away. The rest of this section is about `-Dui.trace=failed`.
 
 When a step first needs the page or the API, [`TestSession`](../src/main/java/com/agenticqa/core/TestSession.java) starts the browser and creates its context. It also starts Playwright tracing, with screenshots and DOM snapshots but no sources. API-only scenarios get a context too, because `api()` uses `context().request()`, so they are traced as well.
 

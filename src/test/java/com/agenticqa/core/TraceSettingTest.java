@@ -11,7 +11,7 @@ import static org.testng.Assert.assertNotNull;
 import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertTrue;
 
-/** ui.trace: off records and saves no trace, failed (the default) keeps failed scenarios' traces, always keeps all. */
+/** ui.trace: off (the default) records and saves no trace, failed keeps failed scenarios' traces, always keeps all. */
 public class TraceSettingTest {
 
     private Path saved;
@@ -45,10 +45,8 @@ public class TraceSettingTest {
     }
 
     @Test
-    public void theDefaultIsFailed() {
-        assertNull(runScenario(false));
-        saved = runScenario(true);
-        assertNotNull(saved);
+    public void theDefaultIsOff() {
+        assertNull(runScenario(true));
     }
 
     @Test
