@@ -8,6 +8,8 @@ import com.agenticqa.pages.femodule.PricePage;
 import com.agenticqa.pages.femodule.UniquePage;
 import com.agenticqa.config.Config;
 import com.agenticqa.core.TestSession;
+import com.agenticqa.pages.components.shared.Dropdowns;
+import com.agenticqa.pages.components.shared.OptionUnit;
 import com.microsoft.playwright.Page;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
@@ -33,6 +35,17 @@ public class WindowNavigatorTest {
             <button id="replace" onclick="document.title = 'Summary'; document.body.innerHTML = '<p>Summary</p>';">
                 Summary</button>
             <button id="nothing">Nothing</button>
+            <button id="row">Value A</button>
+            <div id="menu" class="ag-menu" style="display:none">
+              <div class="ag-menu-option" onclick="const w = window.open('about:blank');
+                  w.document.write('<title>Details</title><p>Details</p>'); w.document.close();">View</div>
+            </div>
+            <script>
+              document.getElementById('row').addEventListener('contextmenu', e => {
+                e.preventDefault();
+                document.getElementById('menu').style.display = 'block';
+              });
+            </script>
             """;
 
     private TestSession session;
@@ -69,6 +82,14 @@ public class WindowNavigatorTest {
         assertTrue(windows.current() instanceof HomePage);
         windows.switchTo("Report");
         assertSame(windows.current().window(), report);
+    }
+
+    @Test
+    public void aUnitOptionThatOpensAWindowMakesItCurrent() {
+        session.bindToCurrentThread();
+        Page details = new Dropdowns(first, session.healer()).selectUnitAndOpen("Value A", OptionUnit.VIEW, "Details");
+        assertEquals(details.title(), "Details");
+        assertSame(windows.current().window(), details);
     }
 
     @Test

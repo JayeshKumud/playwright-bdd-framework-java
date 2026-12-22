@@ -1,10 +1,10 @@
 package com.agenticqa.pages.components.shared;
 
 /**
- * The options of a button's right-click list, by the text they show:
- * {@code shared().buttons().rightClickAndSelect("Value A", ContextMenuOption.EDIT)}.
+ * The options of the list a right click on a unit's button opens, by the text they show:
+ * {@code shared().dropdowns().selectUnit("Value A", OptionUnit.EDIT)}.
  */
-public enum ContextMenuOption {
+public enum OptionUnit {
     EDIT("Edit"),
     DELETE("Delete"),
     VIEW("View"),
@@ -12,7 +12,7 @@ public enum ContextMenuOption {
 
     private final String text;
 
-    ContextMenuOption(String text) {
+    OptionUnit(String text) {
         this.text = text;
     }
 

@@ -176,4 +176,53 @@ public class DropdownsTest {
     private String fieldValue(String testId) {
         return window.inputValue("[data-testid='" + testId + "'] input");
     }
+
+    private static final String UNIT_LIST = """
+            <div class="ag-row">
+              <div class="ag-cell"><button>Value A</button></div>
+              <div class="ag-cell"><button>Value B</button></div>
+            </div>
+            <div id="menu" class="ag-menu" style="display:none">
+              <div class="ag-menu-option"><span class="ag-menu-option-text">Edit</span></div>
+              <div class="ag-menu-option"><span class="ag-menu-option-text">Edit all</span></div>
+              <div class="ag-menu-option"><span class="ag-menu-option-text">Delete</span></div>
+            </div>
+            <div id="picked"></div>
+            <script>
+              const menu = document.getElementById('menu');
+              let target = '';
+              document.querySelectorAll('button').forEach(b => b.addEventListener('contextmenu', e => {
+                e.preventDefault();
+                target = b.innerText;
+                menu.style.display = 'block';
+              }));
+              document.querySelectorAll('.ag-menu-option').forEach(o => o.addEventListener('click', () => {
+                document.getElementById('picked').innerText = target + ': ' + o.innerText.trim();
+                menu.style.display = 'none';
+              }));
+              document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.style.display = 'none'; });
+            </script>""";
+
+    @Test
+    public void selectUnitPicksTheOptionWithExactlyThatText() {
+        window.setContent(UNIT_LIST);
+        dropdowns.selectUnit("Value B", OptionUnit.EDIT);
+        assertEquals(window.innerText("#picked"), "Value B: Edit");
+    }
+
+    @Test
+    public void selectUnitPicksTheOptionOfTheButtonRightClicked() {
+        window.setContent(UNIT_LIST);
+        dropdowns.selectUnit("Value A", OptionUnit.DELETE);
+        assertEquals(window.innerText("#picked"), "Value A: Delete");
+    }
+
+    @Test
+    public void selectUnitFailsAtOnceNamingTheOptionsAndClosesTheList() {
+        window.setContent(UNIT_LIST);
+        AssertionError error = expectThrows(AssertionError.class, () -> dropdowns.selectUnit("Value A", OptionUnit.COPY));
+        assertTrue(error.getMessage().contains("the list has no option 'Copy'. It shows: [Edit, Edit all, Delete]"),
+                error.getMessage());
+        assertFalse(window.locator("#menu").isVisible());
+    }
 }

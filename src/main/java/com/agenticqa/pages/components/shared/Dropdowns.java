@@ -1,11 +1,14 @@
 package com.agenticqa.pages.components.shared;
 
+import com.agenticqa.core.TestSession;
 import com.agenticqa.library.healing.Healer;
 import com.agenticqa.library.healing.HealingPage;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
+import com.agenticqa.pages.window.WindowNavigator;
 import com.microsoft.playwright.options.AriaRole;
+import com.microsoft.playwright.options.MouseButton;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
@@ -18,7 +21,8 @@ import static com.agenticqa.pages.components.shared.SharedComponents.quoted;
  * The app's dropdowns: the window's dropdown menu ({@code shared().dropdowns().select("Item A")}) and the filter
  * dropdowns, by the label above them ({@code dropdowns().openFilter("TEST1")}, {@code filterValue("TEST1")}). Any
  * dropdown field (dropdownV2) on a page: {@code dropdowns().selectByTestId("type-dropdown", "Value A")} or
- * {@code selectByLabel("Header 1", "Value A")}.
+ * {@code selectByLabel("Header 1", "Value A")}. A unit button's right-click list:
+ * {@code dropdowns().selectUnit("Value A", OptionUnit.EDIT)}.
  */
 @Slf4j
 public final class Dropdowns {
@@ -178,5 +182,51 @@ public final class Dropdowns {
     /** The text for a regular expression run in the browser (no \\Q...\\E there), any spaces matching any spaces. */
     private static String inRegExp(String text) {
         return text.strip().replaceAll("[.*+?^${}()|\\[\\]\\\\]", "\\\\$0").replaceAll("\\s+", "\\\\s+");
+    }
+
+    // A unit button's right-click list
+
+    /**
+     * Right-clicks the button whose name is exactly {@code buttonText} (anywhere on the page, a grid cell included)
+     * and clicks the option of the list it opens: {@code selectUnit("Value A", OptionUnit.EDIT)}. If the list has no
+     * such option it is closed and the step fails at once, naming the options it shows.
+     */
+    public void selectUnit(String buttonText, OptionUnit option) {
+        unitOption(buttonText, option).click();
+    }
+
+    /**
+     * {@link #selectUnit} for an option that opens a window: the right click opens only the list, and the click on
+     * the option is the one waited on for the new window. That window's title is checked ({@code title} null
+     * accepts any new window) and it becomes current, so the steps after it work on it:
+     * {@code selectUnitAndOpen("Value A", OptionUnit.VIEW, "Window Title")}. Works inside a scenario only.
+     */
+    public Page selectUnitAndOpen(String buttonText, OptionUnit option, String title) {
+        WindowNavigator windows = TestSession.current().kept(WindowNavigator.class);
+        if (windows == null) {
+            throw new IllegalStateException("No WindowNavigator in this scenario: a step class that has one injected"
+                    + " creates it, so selectUnitAndOpen works only in a scenario with window steps");
+        }
+        Locator item = unitOption(buttonText, option);
+        return windows.open(item::click, title);
+    }
+
+    /** Right-clicks the button and waits for the option in the list it opens (never healed). */
+    private Locator unitOption(String buttonText, OptionUnit option) {
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(buttonText).setExact(true))
+                .locator("visible=true").first()
+                .click(new Locator.ClickOptions().setButton(MouseButton.RIGHT));
+        Locator options = plainPage.locator(".ag-menu-option, [role='menuitem']").locator("visible=true");
+        Locator item = options.filter(new Locator.FilterOptions()
+                .setHas(plainPage.getByText(option.text(), new Page.GetByTextOptions().setExact(true)))).first();
+        try {
+            item.waitFor(new Locator.WaitForOptions().setTimeout(OPTION_TIMEOUT_MS));
+        } catch (PlaywrightException notShown) {
+            List<String> shown = options.allInnerTexts().stream().map(String::strip).filter(t -> !t.isEmpty()).toList();
+            plainPage.keyboard().press("Escape");
+            throw new AssertionError("After a right click on the button '" + buttonText + "' the list has no option '"
+                    + option.text() + "'. It shows: " + shown);
+        }
+        return item;
     }
 }
