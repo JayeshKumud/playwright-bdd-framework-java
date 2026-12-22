@@ -5,9 +5,14 @@ import com.agenticqa.library.healing.HealingPage;
 import com.agenticqa.pages.femodule.LoginPage;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.options.AriaRole;
+import com.microsoft.playwright.options.MouseButton;
+
+import java.util.List;
 
 import static com.agenticqa.library.healing.HealingAssertions.assertThat;
+import static org.testng.Assert.fail;
 import static com.agenticqa.pages.components.shared.SharedComponents.quoted;
 
 /**
@@ -15,6 +20,8 @@ import static com.agenticqa.pages.components.shared.SharedComponents.quoted;
  * {@code buttons().logout().verifyDisplayed()}, {@code buttons().text("Save")}, {@code buttons().clickAndWait("Save")}.
  */
 public final class Buttons {
+
+    private static final double OPTION_TIMEOUT_MS = 5000;
 
     /** Text of the log out button (home page). */
     public static final String LOG_OUT = "Log Out";
@@ -60,6 +67,30 @@ public final class Buttons {
     /** The home page's role button, shown after a role is selected. */
     public Locator role(String role) {
         return text(role);
+    }
+
+    /**
+     * Right-clicks the button whose name is exactly {@code buttonText} (anywhere on the page, a grid cell included),
+     * then clicks the option of the list that opens whose text is exactly {@code option}:
+     * {@code shared().buttons().rightClickAndSelect("Value A", "Option 1")}. If the list has no such option it is
+     * closed and the step fails, naming the options it shows.
+     */
+    public void rightClickAndSelect(String buttonText, String option) {
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(buttonText).setExact(true))
+                .locator("visible=true").first()
+                .click(new Locator.ClickOptions().setButton(MouseButton.RIGHT));
+        Locator options = page.locator(".ag-menu-option, [role='menuitem']").locator("visible=true");
+        Locator item = options.filter(new Locator.FilterOptions()
+                .setHas(page.getByText(option, new Page.GetByTextOptions().setExact(true)))).first();
+        try {
+            item.waitFor(new Locator.WaitForOptions().setTimeout(OPTION_TIMEOUT_MS));
+        } catch (PlaywrightException notShown) {
+            List<String> shown = options.allInnerTexts().stream().map(String::strip).filter(t -> !t.isEmpty()).toList();
+            page.keyboard().press("Escape");
+            fail("After a right click on the button '" + buttonText + "' the list has no option '" + option
+                    + "'. It shows: " + shown);
+        }
+        item.click();
     }
 
     /** Clicks the button with this text, then waits until the window has finished loading ({@link PageLoad}). */
