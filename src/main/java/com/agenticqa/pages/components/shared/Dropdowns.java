@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 import static com.agenticqa.library.healing.HealingAssertions.assertThat;
-import static com.agenticqa.pages.components.shared.SharedComponents.quoted;
 
 /**
  * The app's dropdowns: the window's dropdown menu ({@code shared().dropdowns().select("Item A")}) and the filter
@@ -114,7 +113,7 @@ public final class Dropdowns {
     /** The input of the filter dropdown with this label above it, for example "TEST1". */
     public Locator filterInput(String label) {
         return page.locator(".main-heading_filter_item .dropdownV2-container:has(p.dropdownV2-label:text-is('"
-                + quoted(label) + "')) input[data-testid='dropdown-v2-input']");
+                + escaped(label) + "')) input[data-testid='dropdown-v2-input']");
     }
 
     /** Clicks the filter dropdown's input, which opens its options. */
@@ -138,14 +137,14 @@ public final class Dropdowns {
      * }</pre>
      */
     public Dropdowns selectByTestId(String testId, String value) {
-        String around = "[data-testid='" + quoted(testId) + "']";
+        String around = "[data-testid='" + escaped(testId) + "']";
         return selectIn(plainPage.locator(around + " .dropdownV2-container, " + around + ".dropdownV2-container"),
                 "the dropdown '" + testId + "'", value);
     }
 
     /** Like {@link #selectByTestId}, for the dropdown field with this label above it. */
     public Dropdowns selectByLabel(String label, String value) {
-        return selectIn(plainPage.locator(".dropdownV2-container:has(p.dropdownV2-label:text-is('" + quoted(label)
+        return selectIn(plainPage.locator(".dropdownV2-container:has(p.dropdownV2-label:text-is('" + escaped(label)
                 + "'))"), "the dropdown '" + label + "'", value);
     }
 
@@ -177,6 +176,14 @@ public final class Dropdowns {
                 .and(field.getByText(value, new Locator.GetByTextOptions().setExact(true)))
                 .or(plainPage.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(value).setExact(true)))
                 .locator("visible=true").first();
+    }
+
+    /**
+     * The text for a selector between single quotes: only \\ and ' are escaped, no quotes added. Kept in this class
+     * so a copy of it does not depend on another project's helper.
+     */
+    private static String escaped(String text) {
+        return text.replace("\\", "\\\\").replace("'", "\\'");
     }
 
     /** The text for a regular expression run in the browser (no \\Q...\\E there), any spaces matching any spaces. */
