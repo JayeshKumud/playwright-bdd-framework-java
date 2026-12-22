@@ -225,4 +225,28 @@ public class DropdownsTest {
                 error.getMessage());
         assertFalse(window.locator("#menu").isVisible());
     }
+
+    private static final String LIST_ITEMS = """
+            <div data-testid="items"><div class="dropdownV2-container">
+              <p class="dropdownV2-label">Header 3</p>
+              <div class="dropdownV2-input-container"><input readonly data-testid="dropdown-v2-input" value="Value A"></div>
+              <ul class="list" hidden>
+                <li data-testid="dropdown-v2-list-item-0"><p class="dropdownV2-list-item-text">Value A</p></li>
+                <li data-testid="dropdown-v2-list-item-1"><p class="dropdownV2-list-item-text">Value B</p></li>
+              </ul></div></div>
+            <style>.dropdownV2-list-item-text { pointer-events: none; }</style>
+            <script>
+              const list = document.querySelector('.list');
+              const input = document.querySelector('input');
+              input.onclick = () => { list.hidden = !list.hidden; };
+              for (const item of list.children) item.onclick = () => { input.value = item.innerText; list.hidden = true; };
+            </script>""";
+
+    @Test
+    public void clicksTheListItemWhenItTakesTheClicksInsteadOfItsText() {
+        window.setContent(LIST_ITEMS);
+        dropdowns.selectByTestId("items", "Value B");
+        assertEquals(window.locator("input").inputValue(), "Value B");
+        assertFalse(window.locator(".list").isVisible());
+    }
 }

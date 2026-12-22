@@ -168,12 +168,15 @@ public final class Dropdowns {
     }
 
     /**
-     * A value of an open field, by its exact text: inside the field, or an option of a list the app draws elsewhere
-     * on the page. Never the field's own label.
+     * A value of an open field, by its exact text: the list item (li) holding it, as the item takes the clicks and
+     * not the text inside it; else the element with the text inside the field, or an option of a list the app draws
+     * elsewhere on the page. Never the field's own label.
      */
     private Locator fieldOption(Locator field, String value) {
-        return field.locator(":not(.dropdownV2-label)")
-                .and(field.getByText(value, new Locator.GetByTextOptions().setExact(true)))
+        Locator text = plainPage.getByText(value, new Page.GetByTextOptions().setExact(true));
+        return field.locator("li").filter(new Locator.FilterOptions().setHas(text))
+                .or(field.locator(":not(.dropdownV2-label)")
+                        .and(field.getByText(value, new Locator.GetByTextOptions().setExact(true))))
                 .or(plainPage.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName(value).setExact(true)))
                 .locator("visible=true").first();
     }
