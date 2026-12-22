@@ -69,6 +69,11 @@ public final class Buttons {
         return text(role);
     }
 
+    /** {@link #rightClickAndSelect(String, String)} with a standard option: {@code rightClickAndSelect("Value A", EDIT)}. */
+    public void rightClickAndSelect(String buttonText, ContextMenuOption option) {
+        rightClickAndSelect(buttonText, option.text());
+    }
+
     /**
      * Right-clicks the button whose name is exactly {@code buttonText} (anywhere on the page, a grid cell included),
      * then clicks the option of the list that opens whose text is exactly {@code option}:

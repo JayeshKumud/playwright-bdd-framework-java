@@ -43,6 +43,7 @@ public class ButtonsTest {
               <div class="ag-menu-option"><span class="ag-menu-option-text">Option 1</span></div>
               <div class="ag-menu-option"><span class="ag-menu-option-text">Option 10</span></div>
               <div class="ag-menu-option"><span class="ag-menu-option-text">Option 2</span></div>
+              <div class="ag-menu-option"><span class="ag-menu-option-text">Delete</span></div>
             </div>
             <div id="picked"></div>
             <script>
@@ -110,8 +111,17 @@ public class ButtonsTest {
             AssertionError error = expectThrows(AssertionError.class,
                     () -> new Buttons(window, healer()).rightClickAndSelect("Value A", "Option 3"));
             assertTrue(error.getMessage().contains(
-                    "the list has no option 'Option 3'. It shows: [Option 1, Option 10, Option 2]"), error.getMessage());
+                    "the list has no option 'Option 3'. It shows: [Option 1, Option 10, Option 2, Delete]"), error.getMessage());
             assertFalse(window.locator("#menu").isVisible());
+        }
+    }
+
+    @Test
+    public void rightClickAndSelectTakesAStandardOption() {
+        try (Page window = browser.newPage()) {
+            window.setContent(RIGHT_CLICK_PAGE);
+            new Buttons(window, healer()).rightClickAndSelect("Value A", ContextMenuOption.DELETE);
+            assertEquals(window.innerText("#picked"), "Value A: Delete");
         }
     }
 

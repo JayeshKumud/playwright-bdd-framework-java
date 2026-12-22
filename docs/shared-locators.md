@@ -83,7 +83,7 @@ pages.home().shared().buttons().logout().verifyDisplayed();   // logout returns 
 | Dropdown menu button | `addMasterButton`, `priceButton`, ... | `Dropdowns.menuButton` |
 | Menu options (`ul > li`) | `addMasterOption(o)`, `priceOption(o)`, ... | `Dropdowns.option(o)` |
 | Back button | a field in each page | `Buttons.back`, `shared().buttons().goBack()` |
-| Right-click a button, pick an option of its list | per page | `shared().buttons().rightClickAndSelect("Value A", "Option 1")` |
+| Right-click a button, pick an option of its list | per page | `shared().buttons().rightClickAndSelect("Value A", ContextMenuOption.EDIT)`, or any text: `rightClickAndSelect("Value A", "Option 1")` |
 | Text buttons (Log Out, role) | per page | `Buttons.text(text)` |
 | Open menu and pick option | copied per page | `shared().dropdowns().select(o)` |
 | Date and time fields | per page | `shared().dateTimeFields().enterTime(groupId, "17:02")`, `enterDate(groupId, "16/12/2025")` |
