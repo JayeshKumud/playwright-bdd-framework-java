@@ -91,6 +91,7 @@ flowchart TB
 | Pages | `pages.*` | Page objects, one folder per app module (`femodule`, `sample`); `components` for the application's own components and `components.shared` for what every page has (`SharedComponents`, reached through `shared()`: `Buttons`, `Dropdowns`, `PageLoad`); `window` for `Window` and `WindowNavigator` |
 | UI library | `library.ui.*` | `UiAssertions`; `aggrid` (`AgGrid`, `AgGridColumns`, `AgGridFilters`, `AgGridSorting`, `SortOrder`); `locators` (`LocatorRepository`, `PageElements`); `browser` (`BrowserWindow`) |
 | Healing | `library.healing.*` | Fingerprint capture, similarity scoring and replacement of broken selectors |
+| FTP | `library.ftp.*` | `FtpUploader`: sends a folder's files in parallel sets for load tests ([ftp.md](ftp.md)) |
 | MQ | `library.mq.*` | `MqUtil`: browse, read and send ActiveMQ messages ([mq.md](mq.md)) |
 | Config | `com.agenticqa.config.Config` | Loads `common.properties` + `<env>.properties` (src/test/resources) once per JVM; static getters (`Config.getBaseUrl()`, `Config.get(key)`) |
 | Reporting | `reporting.RunSummaryPlugin` | Cucumber event listener that writes `run-summary.html` and `.json` |

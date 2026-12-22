@@ -302,6 +302,7 @@ To add a suite, add its tag to `matrix.suite`.
 | [docs/running-tests.md](docs/running-tests.md) | common.properties and environment files, wait times, @Parallel / @Sequential, cleanup before a run, retries, re-running failed scenarios |
 | [docs/api.md](docs/api.md) | API classes, ApiFactory, models, sharing data with GUI steps, cleanup |
 | [docs/scenario-context.md](docs/scenario-context.md) | Sharing data between steps with `ScenarioContext`: its static `ThreadLocal` values, adding one, `clearAll()`, how it differs from `TestSession` |
+| [docs/ftp.md](docs/ftp.md) | FTP load test with `FtpUploader`: send a folder's files in parallel sets, settings, steps, the summary |
 | [docs/mq.md](docs/mq.md) | ActiveMQ steps and `MqUtil`: settings, browse vs read, send/read/check steps, selectors, `ScenarioContext.mqMessage` |
 | [docs/multiple-grids.md](docs/multiple-grids.md) | How to get a page's grid, one or several: `agGrid()`, `I use the grid with column "..."`, `I use the grid in "..."`, `agGrid("column")`, `agGridIn("container")`, `root()`, how long a choice lasts, errors, limits |
 | [docs/grid-checks.md](docs/grid-checks.md) | Grid header checks: columns shown and resized, header filters ((Select All), search, tree lists), sorting by number, date, time, text or natural order |

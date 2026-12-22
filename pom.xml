@@ -111,6 +111,19 @@
       <artifactId>activemq-http</artifactId>
       <version>${activemq.version}</version>
     </dependency>
+    <!-- FTP and FTPS client: FtpUploader sends files for load tests -->
+    <dependency>
+      <groupId>commons-net</groupId>
+      <artifactId>commons-net</artifactId>
+      <version>3.11.1</version>
+    </dependency>
+    <!-- a real FTP server in the tests of FtpUploader -->
+    <dependency>
+      <groupId>org.apache.ftpserver</groupId>
+      <artifactId>ftpserver-core</artifactId>
+      <version>1.2.0</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>org.testng</groupId>
       <artifactId>testng</artifactId>
