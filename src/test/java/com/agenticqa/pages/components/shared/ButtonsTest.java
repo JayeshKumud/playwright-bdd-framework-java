@@ -40,9 +40,8 @@ public class ButtonsTest {
               <div class="ag-cell"><button>Value B</button></div>
             </div>
             <div id="menu" class="ag-menu" style="display:none">
-              <div class="ag-menu-option"><span class="ag-menu-option-text">Option 1</span></div>
-              <div class="ag-menu-option"><span class="ag-menu-option-text">Option 10</span></div>
-              <div class="ag-menu-option"><span class="ag-menu-option-text">Option 2</span></div>
+              <div class="ag-menu-option"><span class="ag-menu-option-text">Edit</span></div>
+              <div class="ag-menu-option"><span class="ag-menu-option-text">Edit all</span></div>
               <div class="ag-menu-option"><span class="ag-menu-option-text">Delete</span></div>
             </div>
             <div id="picked"></div>
@@ -99,8 +98,8 @@ public class ButtonsTest {
     public void rightClickAndSelectPicksTheOptionWithExactlyThatText() {
         try (Page window = browser.newPage()) {
             window.setContent(RIGHT_CLICK_PAGE);
-            new Buttons(window, healer()).rightClickAndSelect("Value B", "Option 1");
-            assertEquals(window.innerText("#picked"), "Value B: Option 1");
+            new Buttons(window, healer()).rightClickAndSelect("Value B", ContextMenuOption.EDIT);
+            assertEquals(window.innerText("#picked"), "Value B: Edit");
         }
     }
 
@@ -109,15 +108,15 @@ public class ButtonsTest {
         try (Page window = browser.newPage()) {
             window.setContent(RIGHT_CLICK_PAGE);
             AssertionError error = expectThrows(AssertionError.class,
-                    () -> new Buttons(window, healer()).rightClickAndSelect("Value A", "Option 3"));
+                    () -> new Buttons(window, healer()).rightClickAndSelect("Value A", ContextMenuOption.COPY));
             assertTrue(error.getMessage().contains(
-                    "the list has no option 'Option 3'. It shows: [Option 1, Option 10, Option 2, Delete]"), error.getMessage());
+                    "the list has no option 'Copy'. It shows: [Edit, Edit all, Delete]"), error.getMessage());
             assertFalse(window.locator("#menu").isVisible());
         }
     }
 
     @Test
-    public void rightClickAndSelectTakesAStandardOption() {
+    public void rightClickAndSelectPicksTheOptionOfTheButtonRightClicked() {
         try (Page window = browser.newPage()) {
             window.setContent(RIGHT_CLICK_PAGE);
             new Buttons(window, healer()).rightClickAndSelect("Value A", ContextMenuOption.DELETE);

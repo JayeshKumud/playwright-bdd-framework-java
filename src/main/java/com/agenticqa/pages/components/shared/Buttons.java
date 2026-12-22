@@ -69,30 +69,25 @@ public final class Buttons {
         return text(role);
     }
 
-    /** {@link #rightClickAndSelect(String, String)} with a standard option: {@code rightClickAndSelect("Value A", EDIT)}. */
-    public void rightClickAndSelect(String buttonText, ContextMenuOption option) {
-        rightClickAndSelect(buttonText, option.text());
-    }
-
     /**
      * Right-clicks the button whose name is exactly {@code buttonText} (anywhere on the page, a grid cell included),
-     * then clicks the option of the list that opens whose text is exactly {@code option}:
-     * {@code shared().buttons().rightClickAndSelect("Value A", "Option 1")}. If the list has no such option it is
+     * then clicks the option of the list that opens whose text is exactly the option's:
+     * {@code shared().buttons().rightClickAndSelect("Value A", ContextMenuOption.EDIT)}. If the list has no such option it is
      * closed and the step fails, naming the options it shows.
      */
-    public void rightClickAndSelect(String buttonText, String option) {
+    public void rightClickAndSelect(String buttonText, ContextMenuOption option) {
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(buttonText).setExact(true))
                 .locator("visible=true").first()
                 .click(new Locator.ClickOptions().setButton(MouseButton.RIGHT));
         Locator options = page.locator(".ag-menu-option, [role='menuitem']").locator("visible=true");
         Locator item = options.filter(new Locator.FilterOptions()
-                .setHas(page.getByText(option, new Page.GetByTextOptions().setExact(true)))).first();
+                .setHas(page.getByText(option.text(), new Page.GetByTextOptions().setExact(true)))).first();
         try {
             item.waitFor(new Locator.WaitForOptions().setTimeout(OPTION_TIMEOUT_MS));
         } catch (PlaywrightException notShown) {
             List<String> shown = options.allInnerTexts().stream().map(String::strip).filter(t -> !t.isEmpty()).toList();
             page.keyboard().press("Escape");
-            fail("After a right click on the button '" + buttonText + "' the list has no option '" + option
+            fail("After a right click on the button '" + buttonText + "' the list has no option '" + option.text()
                     + "'. It shows: " + shown);
         }
         item.click();
