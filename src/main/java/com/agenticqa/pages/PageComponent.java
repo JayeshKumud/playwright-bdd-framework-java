@@ -111,6 +111,20 @@ public interface PageComponent {
     }
 
     /**
+     * The scenario's window navigator, to open, switch or close windows from a page object:
+     * {@code windows().makeCurrent(windows().open(openButton::click, "Window Title"), UnitViewPage.class)}.
+     * Works only in a scenario whose step classes have a WindowNavigator injected (it is created there).
+     */
+    default WindowNavigator windows() {
+        WindowNavigator windows = TestSession.current().kept(WindowNavigator.class);
+        if (windows == null) {
+            throw new IllegalStateException("No WindowNavigator in this scenario: a step class that has one injected"
+                    + " creates it, so windows() works only in a scenario with window steps");
+        }
+        return windows;
+    }
+
+    /**
      * A part of this page in its own class, on this page's window with its healer: {@code component(GMComponent.class)}.
      * A component creates its own parts the same way, so all of them use the window of the page that opened it. A
      * new, light object each time (it holds only locators), so a component keeps no state between calls.

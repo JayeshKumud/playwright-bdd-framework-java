@@ -34,6 +34,7 @@ import java.util.Set;
  * <li>{@link #switchTo(String)}: go to a window that is already open, by title</li>
  * <li>{@link #window(String)}: find an open window by title, without going to it</li>
  * <li>{@link #makeCurrent(PageComponent)}: make this page object's window current, no checks</li>
+ * <li>{@link #makeCurrent(Page, Class)}: a page object of your class on a window you have, made current</li>
  * <li>{@link #isOpen(Window)}, {@link #isLoaded(Window)}: is a window open (and loaded) right now</li>
  * <li>{@link #closeWindow(Window)}, {@link #closeWindow(String)}, {@link #closeWindow()}: close a window</li>
  * </ul>
@@ -230,6 +231,18 @@ public class WindowNavigator {
         current = page;
         log.info("Now on the window '{}'", titleOf(page.window()));
         return (T) page;
+    }
+
+    /**
+     * Brings a window to the front, creates a page object of {@code type} on it and makes it current, for a window
+     * opened by any code: {@code windows.makeCurrent(opened, UnitViewPage.class)}. A new page object each call.
+     */
+    public <T extends PageComponent> T makeCurrent(Page window, Class<T> type) {
+        if (window == null || window.isClosed()) {
+            throw new IllegalArgumentException("Cannot make " + type.getSimpleName() + " current: its window is "
+                    + (window == null ? "null" : "closed"));
+        }
+        return makeCurrent(PageComponentFactory.create(type, window, session.healer()));
     }
 
     /** Stores the page object of an opened window in the session, so pages.get(type) returns it. */
