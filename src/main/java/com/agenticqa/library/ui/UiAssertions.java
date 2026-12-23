@@ -17,11 +17,19 @@ public final class UiAssertions {
 
     /** Waits up to ui.waits.assertionMs for an element to be visible, else fails with a TestNG message naming it. */
     public static void assertVisible(Locator element, String what) {
+        assertVisible(element, what, Config.getAssertionMs());
+    }
+
+    /**
+     * {@link #assertVisible(Locator, String)} with its own wait, for an element that takes longer than
+     * ui.waits.assertionMs to show: {@code assertVisible(page.saveButton, "the Save button", 30_000)}.
+     */
+    public static void assertVisible(Locator element, String what, double timeoutMs) {
         try {
             element.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE)
-                    .setTimeout(Config.getAssertionMs()));
+                    .setTimeout(timeoutMs));
         } catch (PlaywrightException notShown) {
-            Assert.fail("Expected " + what + " to be shown within " + Config.getAssertionMs() + " ms, on "
+            Assert.fail("Expected " + what + " to be shown within " + (long) timeoutMs + " ms, on "
                     + element.page().url());
         }
     }
