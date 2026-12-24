@@ -76,6 +76,40 @@ page object, so `pages.price()` finds it from then on. The scenario's first wind
 
 To go back to a window that is open: `windows.makeCurrent(pages.price())`, whatever its title.
 
+### When do I call `makeCurrent`, and when not?
+
+Calling a page's method **uses** its window. `makeCurrent` **moves** the scenario to it, for the steps that come after.
+
+| Situation | Call `makeCurrent`? |
+|---|---|
+| a click opened a window whose title has a suffix | **yes**, once: `windows.makeCurrent(opened, PricePage.class)` |
+| the next step is a shared one (`onCurrentWindow`, `windows.current()`, a grid step) and the scenario is on another window | **yes**: `windows.makeCurrent(pages.price())` |
+| you went to another window for a check, and shared steps go on with the first one | **yes**, back to the first one |
+| you call a page's own method: `pages.price().openFilter()` | no |
+| you just called `switchToWindow`, `switchTo` or `open` with the exact title | no, they did it |
+
+In a step use the `windows` that is injected; in a page object, `windows()` is the same navigator.
+
+```java
+// a step followed by shared steps: from here the scenario is on Price Booking
+PricePage price = windows.makeCurrent(pages.price());
+price.openFilter();
+
+// a shared step, for a component that several pages use: it runs on the window the scenario is on
+pages.onCurrentWindow(ChartComponent.class).verifyDisplayed();
+
+// a step for one page: it names the page, so the current window does not matter
+pages.price().component(ChartComponent.class).verifyDisplayed();
+```
+
+A typical mistake: the scenario works on Price Booking, goes to Customer Window, and then runs the shared step for Price
+Booking again. The current window is still Customer Window, so the shared step looks there and finds nothing. Go back
+first: `When I switch to the "Price Booking" window`, or `makeCurrent` in the step before.
+
+**Do not put `makeCurrent` in the getters of `Pages`** (`price()`, `customers()`). Any look at another page, even a short
+check, would then move the scenario, and the next shared step would run on the wrong window. Keep the getters plain and
+move in the step, where it can be seen.
+
 ### What if more windows are open?
 
 - **Windows of different pages:** nothing to do. `pages.price()` and `pages.customers()` each use their own.
