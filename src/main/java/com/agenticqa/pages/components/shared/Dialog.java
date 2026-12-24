@@ -1,6 +1,8 @@
 package com.agenticqa.pages.components.shared;
 
+import com.agenticqa.config.Config;
 import com.agenticqa.library.healing.HealingPage;
+import com.agenticqa.library.ui.UiAssertions;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
@@ -25,6 +27,17 @@ public final class Dialog {
     /** The open dialog, for anything this class does not offer. */
     public Locator root() {
         return plainPage.locator("[role='dialog'][data-slot='dialog']");
+    }
+
+    /** Waits up to ui.waits.assertionMs for the dialog to appear, else fails naming the window's address. */
+    public Dialog waitUntilOpen() {
+        return waitUntilOpen(Config.getAssertionMs());
+    }
+
+    /** {@link #waitUntilOpen()} with its own wait, for a dialog that takes longer: {@code waitUntilOpen(30_000)}. */
+    public Dialog waitUntilOpen(double timeoutMs) {
+        UiAssertions.assertVisible(root(), "the dialog", timeoutMs);
+        return this;
     }
 
     /** Waits until the dialog's title, its h1, is exactly this text. */

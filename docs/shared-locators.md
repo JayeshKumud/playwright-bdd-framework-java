@@ -88,7 +88,7 @@ pages.home().shared().buttons().logout().verifyDisplayed();   // logout returns 
 | Open menu and pick option | copied per page | `shared().dropdowns().select(o)` |
 | Date and time fields | per page | `shared().dateTimeFields().enterTime(groupId, "17:02")`, `enterDate(groupId, "16/12/2025")` |
 | Checkboxes | per page | `shared().checkbox().check(label)`, `uncheck(label)`, `isChecked(label)` |
-| The open dialog | per page | `shared().dialog().verifyTitle(title)`, `verifyText(text)`, `clickContinue()`, `clickCancel()`, `verifyClosed()` |
+| The open dialog | per page | `shared().dialog().waitUntilOpen()`, `verifyTitle(title)`, `verifyText(text)`, `clickContinue()`, `clickCancel()`, `verifyClosed()` |
 | On/off switches | per page | `shared().switches().turnOff(testId)`, `turnOn(testId)`, `isOn(testId)` |
 
 ## Why a single locator failed in the legacy framework, and what we did
@@ -179,7 +179,7 @@ Every page object reaches the shared elements through one method, `shared()`, bo
 | `Dropdowns` | the menu: `menuButton`, `option(text)`, `select(text)` (with the reopen-once retry), `selectAndWait(text)`; the filter dropdowns: `filterInput(label)`, `openFilter(label)`, `filterValue(label)`; any dropdown field (dropdownV2): `selectByTestId(testId, value)`, `selectByLabel(label, value)` |
 | `DateTimeFields` | fields made of separate parts, by the id of the `role=group` around them: `enterTime(groupId, "17:02")`, `enterDate(groupId, "16/12/2025")`, `group(groupId)`, `part(groupId, "hour")`. Both `enter` methods check the field shows the value. Never healed |
 | `Checkbox` | checkboxes (React Aria Checkbox, `data-v2="checkbox"`), by their label's whole text: `check(label)` and `uncheck(label)` click the label only when the state differs, then check the hidden input's state; `isChecked(label)` only looks |
-| `Dialog` | the open dialog (`role="dialog" data-slot="dialog"`): `verifyTitle(title)` checks its h1, `verifyText(text)` its first paragraph; `clickContinue()` and `clickCancel()` find their button by the end of its `data-testid` (`continue-button`, `cancel-button`), else by its name, and `click(button)` by its name, only inside the dialog; `verifyClosed()` waits until it is gone |
+| `Dialog` | the open dialog (`role="dialog" data-slot="dialog"`): `waitUntilOpen()` waits for it to appear, `waitUntilOpen(timeoutMs)` with its own wait; `verifyTitle(title)` checks its h1, `verifyText(text)` its first paragraph; `clickContinue()` and `clickCancel()` find their button by the end of its `data-testid` (`continue-button`, `cancel-button`), else by its name, and `click(button)` by its name, only inside the dialog; `verifyClosed()` waits until it is gone |
 | `Switches` | on/off switches (React Aria Switch), by their `data-testid`: `turnOff(testId)` and `turnOn(testId)` click the switch's label only when it is in the other state, then check `data-selected`; `isOn(testId)` only looks; `byTestId(testId)`. Never healed |
 | `PageLoad` | `indicators`, `waitUntilReady()`, which every `verifyDisplayed` ends with, and `clickAndWait(locator)`: a click that loads a page, then `waitUntilReady()`; `isReady()` only looks, without waiting or failing. Never healed |
 | `HealingPage.of(page, healer, this)` | Called in the constructor of `Buttons` and `Dropdowns`, whose elements heal (the menu's list and options do not); the owner is the component, so each element's key (for example `Buttons.help`) is the same from every page |

@@ -101,6 +101,22 @@ public class DialogTest {
     }
 
     @Test
+    public void waitsForADialogThatAppearsLater() {
+        window.evaluate("""
+                () => { const dialog = document.querySelector('[role=dialog]'); dialog.remove();
+                        setTimeout(() => document.body.append(dialog), 700); }""");
+        assertEquals(dialog.root().count(), 0);
+        dialog.waitUntilOpen().verifyTitle("Title A");
+    }
+
+    @Test
+    public void saysThatNoDialogAppeared() {
+        window.setContent("<p>No dialog</p>");
+        AssertionError missing = expectThrows(AssertionError.class, () -> dialog.waitUntilOpen(500));
+        assertEquals(missing.getMessage(), "Expected the dialog to be shown within 500 ms, on about:blank");
+    }
+
+    @Test
     public void failsForAnotherTitleOrText() {
         expectThrows(AssertionError.class, () -> dialog.verifyTitle("Page title"));
         expectThrows(AssertionError.class, () -> dialog.verifyTitle("Title"));
