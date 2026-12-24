@@ -39,20 +39,31 @@ public final class Dialog {
         return this;
     }
 
-    /** Clicks the dialog's Continue button. */
+    /** Clicks the button whose data-testid ends in "continue-button", else the one named exactly "Continue". */
     public Dialog clickContinue() {
-        return click("Continue");
+        return clickAction("continue-button", "Continue");
     }
 
-    /** Clicks the dialog's Cancel button. */
+    /** Clicks the button whose data-testid ends in "cancel-button", else the one named exactly "Cancel". */
     public Dialog clickCancel() {
-        return click("Cancel");
+        return clickAction("cancel-button", "Cancel");
     }
 
     /** Clicks any button of the dialog, by its exact name. */
     public Dialog click(String button) {
-        root().getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(button).setExact(true)).click();
+        named(button).click();
         return this;
+    }
+
+    /** Clicks a button by the end of its data-testid (it stays the same when the text differs), or by its name. */
+    private Dialog clickAction(String testIdEnd, String name) {
+        root().locator("button[data-testid$='" + testIdEnd + "']").or(named(name)).click();
+        return this;
+    }
+
+    /** The dialog's button with exactly this name. */
+    private Locator named(String button) {
+        return root().getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(button).setExact(true));
     }
 
     /** Waits until no dialog is open: after {@link #clickContinue()} or {@link #clickCancel()}. */

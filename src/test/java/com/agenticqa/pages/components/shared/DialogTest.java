@@ -35,6 +35,18 @@ public class DialogTest {
               });
             </script>""";
 
+    /** The app's own structure: the buttons have a data-testid, and texts other than Continue and Cancel. */
+    private static final String WITH_TEST_IDS = """
+            <section role="dialog" data-slot="dialog" tabindex="-1">
+              <header data-slot="header"><h1>Title B</h1><p>Text B</p></header>
+              <footer data-slot="actions">
+                <button data-testid="confirm-item-modal-cancel-button" type="button">No, go back</button>
+                <button data-testid="confirm-item-modal-continue-button" type="button">Yes, send</button>
+              </footer></section>
+            <script>
+              document.querySelector('footer').addEventListener('click', e => { window.clicked = e.target.textContent; });
+            </script>""";
+
     private Playwright playwright;
     private Browser browser;
     private Page window;
@@ -77,6 +89,15 @@ public class DialogTest {
     public void cancelsInTheDialogNotOnThePageBehindIt() {
         dialog.clickCancel().verifyClosed();
         assertEquals(window.evaluate("window.clicked"), "dialog Cancel");
+    }
+
+    @Test
+    public void findsTheButtonsByTheirTestIdWhateverTheirText() {
+        window.setContent(WITH_TEST_IDS);
+        dialog.verifyTitle("Title B").verifyText("Text B").clickContinue();
+        assertEquals(window.evaluate("window.clicked"), "Yes, send");
+        dialog.clickCancel();
+        assertEquals(window.evaluate("window.clicked"), "No, go back");
     }
 
     @Test
