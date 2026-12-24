@@ -106,7 +106,8 @@ assertThat(pages.customers().pageIndicator()).hasText("Page 1 of 2");
 assertThat(pages.customers().rows()).hasCount(0);     // a plainPage locator: never healed
 ```
 
-`UiAssertions.assertVisible(locator, what)` and `UiAssertions.assertTitle(page, title)` take either kind.
+`UiAssertions.assertVisible(locator, what)`, `UiAssertions.assertEnabled(locator, what)` and
+`UiAssertions.assertTitle(page, title)` take either kind.
 Elements you check for absence (`hasCount(0)`, `isHidden()`) belong on `plainPage`.
 
 To get the plain Playwright locator, for code that needs Playwright's own class: `HealingLocator.plain(locator)`
