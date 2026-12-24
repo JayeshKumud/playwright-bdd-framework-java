@@ -45,6 +45,11 @@ public final class SharedComponents {
         return new Checkbox(page);
     }
 
+    /** The open dialog: {@code dialog().verifyTitle("Title A").clickContinue()}. */
+    public Dialog dialog() {
+        return new Dialog(page);
+    }
+
     /** Whether the window has finished loading, and clicks that wait for it: {@code pageLoad().waitUntilReady()}. */
     public PageLoad pageLoad() {
         return new PageLoad(page);
