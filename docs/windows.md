@@ -35,6 +35,105 @@ own code, the app), and goes to it without clicking anything. Only when none is 
 window's dropdown. If the current window has been closed, `current()` is the home page again, so the dropdown is
 never clicked on a closed page.
 
+## Working with several windows: questions and answers
+
+**In short:** open each window once through `windows`, then call `pages.xxx()` whenever you like. Every page object
+remembers its own window, so its actions go there, whichever window is current or in front.
+
+```java
+windows.switchToWindow(Window.PRICE_BOOKING);      // window A: opened, registered and current
+pages.price().openCustomerWindow();                // window B: your own method, opens it by a click (below)
+
+pages.price().openFilter();                        // runs in window A
+pages.customers().search("Item A");                // runs in window B
+pages.price().openFilter();                        // window A again: no switching
+```
+
+### How do I open a window?
+
+| The window opens | Use |
+|---|---|
+| from the dropdown | `windows.switchToWindow(Window.PRICE_BOOKING)` |
+| by a click | `windows.open(...)`, see [the same page, opened from the dropdown or by a click](#the-same-page-opened-from-the-dropdown-or-by-a-click) |
+| on its own, the app opened it | `windows.switchTo("Window Title")`, once it is open |
+
+### When do I make a window current?
+
+**Once, when it opens.** `switchToWindow`, `open` and `switchTo` do it for you. Only a window whose title is not exactly
+the one in `Window` (a suffix, for example) needs `makeCurrent(opened, PricePage.class)` as well. This also registers the
+page object, so `pages.price()` finds it from then on. The scenario's first window needs nothing.
+
+**Again, only for what names no page:**
+
+| You use | Which window | Make it current first? |
+|---|---|---|
+| `pages.price().openFilter()`, any method of a page object | that page's own | no |
+| `PageComponentFactory.takeScreenshot(pages.price())` | that page's own | no |
+| `windows.current()` | the current one | yes |
+| `pages.onCurrentWindow(ChartComponent.class)` | the current one | yes |
+| the shared grid steps in a feature | the current one | yes |
+| `PageComponentFactory.takeScreenshot()` | the current one | yes |
+
+To go back to a window that is open: `windows.makeCurrent(pages.price())`, whatever its title.
+
+### What if more windows are open?
+
+- **Windows of different pages:** nothing to do. `pages.price()` and `pages.customers()` each use their own.
+- **Two windows of the same page:** `pages.price()` is only the one made current **last**. Keep each page object in a
+  variable to use both in one step:
+
+```java
+PricePage first = windows.makeCurrent(openedA, PricePage.class);
+PricePage second = windows.makeCurrent(openedB, PricePage.class);
+first.openFilter();      // window A
+second.openFilter();     // window B
+```
+
+- **The current window was closed:** Home is current again. Do not use the closed window's page object: open the window
+  again first.
+
+### How do I reach a page's methods?
+
+| Call | Use it |
+|---|---|
+| `pages.price().openFilter()` | **normally**, in any step |
+| `windows.current().shared()...`, `windows.current().agGrid()...` | in a step that works on any window |
+| `pages.onCurrentWindow(ChartComponent.class)` | for a part of a page shown in several windows |
+| the page object that `switchToWindow` or `makeCurrent` returned | in the same step, or with two windows of one page |
+
+`pages.price()` needs two things: `PricePage` in the `Window` enum (or in `FIRST_WINDOW_PAGES` for a page of the first
+window), and a method in `Pages` that returns `get(PricePage.class)`.
+
+### What not to do
+
+| Do not | Why | Do instead |
+|---|---|---|
+| use `pages.price()` before its window is open | it is built on the **first** window and finds nothing | open the window first |
+| `new PricePage(page, healer)` in a step | it is on the window you pass, often the wrong one, and is not registered | `pages.price()` |
+| `makeCurrent(window(), PricePage.class)` in the page that opens it | `window()` is the window you are **leaving** | pass the `Page` that `open(...)` returned |
+| click the button, then call `makeCurrent` with no `open(...)` | nothing waits for the new window | `windows.open(button::click, null)` |
+| `open(action, "Price Booking")` or `switchTo("Price Booking")` when the title has a suffix | titles must match exactly | `open(action, null)`, then `makeCurrent` |
+| `makeCurrent` before every action | not needed: page objects know their window | call the page's method |
+| keep a page object in a step class field | it stays on the old window after the window is opened again | call `pages.price()` each time |
+
+### It still does not find the element
+
+Print these right before the line that fails:
+
+```java
+Page used = pages.price().window();
+System.out.println("used by the page object: " + used.title());
+System.out.println("all open windows: " + used.context().pages().stream().map(Page::title).toList());
+System.out.println("found: " + used.locator("YOUR_SELECTOR").count() + ", frames: " + used.frames().size());
+```
+
+| Output | Cause |
+|---|---|
+| `used by the page object` is another window | the window was not registered: see "When do I make a window current?" |
+| the right window, `found: 0`, `frames` above 1 | the element may be in an iframe: use `frameLocator(...)` |
+| the right window, `found: 0`, `frames: 1` | the selector is wrong, or the page is still loading: call `verifyDisplayed()` first |
+| the right window, `found: 1` | the locator in the page object differs from the selector you tried |
+
 ## The same page, opened from the dropdown or by a click
 
 Opening differs; using the page is the same, `pages.price()`.
