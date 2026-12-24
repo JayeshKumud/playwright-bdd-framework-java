@@ -40,6 +40,11 @@ public final class SharedComponents {
         return new Switches(page);
     }
 
+    /** The checkboxes, by their label: {@code checkbox().check("Item A")}. */
+    public Checkbox checkbox() {
+        return new Checkbox(page);
+    }
+
     /** Whether the window has finished loading, and clicks that wait for it: {@code pageLoad().waitUntilReady()}. */
     public PageLoad pageLoad() {
         return new PageLoad(page);

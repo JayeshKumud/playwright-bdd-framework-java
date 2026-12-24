@@ -4,7 +4,7 @@ In the legacy framework, an element that was identical on every page (help butto
 options, other app-shell buttons) had to be written once per page object: one shared locator did not work across
 pages. In agentic-qa-java the same element is defined once, in a small component class under
 [`pages/components/shared`](../src/main/java/com/agenticqa/pages/components/shared/) (`Buttons`, `Dropdowns`,
-`DateTimeFields`, `Switches`, `PageLoad`), reached from any page object through `shared()`, and works on every page and in every window. The same applies to grids: one AG Grid library,
+`DateTimeFields`, `Switches`, `Checkbox`, `PageLoad`), reached from any page object through `shared()`, and works on every page and in every window. The same applies to grids: one AG Grid library,
 [`AgGrid`](../src/main/java/com/agenticqa/library/ui/aggrid/AgGrid.java) plus
 [`AgGridColumns`, `AgGridFilters` and `AgGridSorting`](../src/main/java/com/agenticqa/library/ui/aggrid/), replaces a grid object per page.
 
@@ -87,6 +87,7 @@ pages.home().shared().buttons().logout().verifyDisplayed();   // logout returns 
 | Text buttons (Log Out, role) | per page | `Buttons.text(text)` |
 | Open menu and pick option | copied per page | `shared().dropdowns().select(o)` |
 | Date and time fields | per page | `shared().dateTimeFields().enterTime(groupId, "17:02")`, `enterDate(groupId, "16/12/2025")` |
+| Checkboxes | per page | `shared().checkbox().check(label)`, `uncheck(label)`, `isChecked(label)` |
 | On/off switches | per page | `shared().switches().turnOff(testId)`, `turnOn(testId)`, `isOn(testId)` |
 
 ## Why a single locator failed in the legacy framework, and what we did
@@ -155,7 +156,7 @@ flowchart TB
     S --> PP["PricePage<br/>+ shared()"]
     S --> CP["CustomersPage<br/>+ shared()"]
     HP & PP & CP --> F["Page fields<br/>grid, form fields (page-only)"]
-    HP & PP & CP -- "shared()" --> SE["SharedComponents<br/>buttons(), dropdowns()<br/>dateTimeFields(), switches(), pageLoad()"]
+    HP & PP & CP -- "shared()" --> SE["SharedComponents<br/>buttons(), dropdowns()<br/>dateTimeFields(), switches()<br/>checkbox(), pageLoad()"]
     F & SE --> B["Binding: per call, caller's window<br/>shared() uses the page object's window()<br/>WindowNavigator: one page object per window"]
     B --> HW["Home window<br/>shared() bound here"]
     B --> PW["Price window<br/>shared() bound here"]
@@ -172,10 +173,11 @@ Every page object reaches the shared elements through one method, `shared()`, bo
 | Part | Role |
 |---|---|
 | `PageComponent.shared()` | Default method on every page object: `new SharedComponents(window(), healer())`, so the shared components run in that page's window |
-| [`SharedComponents`](../src/main/java/com/agenticqa/pages/components/shared/SharedComponents.java) | The entry point: `buttons()`, `dropdowns()`, `dateTimeFields()`, `switches()`, `pageLoad()`; each returns a new component bound to the same window |
+| [`SharedComponents`](../src/main/java/com/agenticqa/pages/components/shared/SharedComponents.java) | The entry point: `buttons()`, `dropdowns()`, `dateTimeFields()`, `switches()`, `checkbox()`, `pageLoad()`; each returns a new component bound to the same window |
 | `Buttons` | `help`, `keyboardShortcutsButton`, `back`, `logoutButton`, `goBack()` (click, then wait until loaded), `text(text)`, `role(role)`, `openHelp()` (returns the help page), `verifyHelp(header)` (open, check the h1, close), `openKeyboardShortcuts()`, `logout()` (returns the `LoginPage`), `clickAndWait(text)` |
 | `Dropdowns` | the menu: `menuButton`, `option(text)`, `select(text)` (with the reopen-once retry), `selectAndWait(text)`; the filter dropdowns: `filterInput(label)`, `openFilter(label)`, `filterValue(label)`; any dropdown field (dropdownV2): `selectByTestId(testId, value)`, `selectByLabel(label, value)` |
 | `DateTimeFields` | fields made of separate parts, by the id of the `role=group` around them: `enterTime(groupId, "17:02")`, `enterDate(groupId, "16/12/2025")`, `group(groupId)`, `part(groupId, "hour")`. Both `enter` methods check the field shows the value. Never healed |
+| `Checkbox` | checkboxes (React Aria Checkbox, `data-v2="checkbox"`), by their label's whole text: `check(label)` and `uncheck(label)` click the label only when the state differs, then check the hidden input's state; `isChecked(label)` only looks |
 | `Switches` | on/off switches (React Aria Switch), by their `data-testid`: `turnOff(testId)` and `turnOn(testId)` click the switch's label only when it is in the other state, then check `data-selected`; `isOn(testId)` only looks; `byTestId(testId)`. Never healed |
 | `PageLoad` | `indicators`, `waitUntilReady()`, which every `verifyDisplayed` ends with, and `clickAndWait(locator)`: a click that loads a page, then `waitUntilReady()`; `isReady()` only looks, without waiting or failing. Never healed |
 | `HealingPage.of(page, healer, this)` | Called in the constructor of `Buttons` and `Dropdowns`, whose elements heal (the menu's list and options do not); the owner is the component, so each element's key (for example `Buttons.help`) is the same from every page |
