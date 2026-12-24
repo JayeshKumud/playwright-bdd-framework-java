@@ -175,6 +175,53 @@ public class WindowNavigatorTest {
         assertSame(windows.current(), home);
     }
 
+    /** The home page with the app's dropdown, whose option opens Price Booking, and a button that opens it for one item. */
+    private static final String HOME_WITH_BOTH_WAYS = """
+            <title>Open Platform</title>
+            <button data-testid="dropdown-menu-button" onclick="document.getElementById('list').hidden = false">Menu</button>
+            <ul id="list" aria-label="Dropdown Menu" hidden>
+              <li role="option" onclick="show('Price Booking')"><span>Price Booking</span></li></ul>
+            <button id="item" onclick="show('Price Booking - Item A')">Item A</button>
+            <script>
+              function show(title) {
+                document.getElementById('list').hidden = true;
+                const w = window.open('about:blank');
+                w.document.write('<title>' + title + '</title><button type="button" data-testid="search"><div>Search Data</div></button>');
+                w.document.close();
+              }
+            </script>
+            """;
+
+    @Test
+    public void aPageOpenedFromTheDropdownOrByAClickIsTheOnePagesGives() {
+        Pages pages = new Pages(session);
+        first.setContent(HOME_WITH_BOTH_WAYS);
+
+        PricePage fromDropdown = windows.switchToWindow(Window.PRICE_BOOKING);
+        assertSame(pages.price(), fromDropdown);
+
+        windows.switchToWindow(Window.HOME);
+        Page opened = windows.open(() -> first.click("#item"), null);   // its title has a suffix
+        PricePage fromClick = windows.makeCurrent(opened, PricePage.class);
+        assertEquals(opened.title(), "Price Booking - Item A");
+        assertSame(pages.price(), fromClick);
+        assertSame(pages.price().window(), opened);
+
+        windows.switchToWindow(Window.HOME);
+        assertSame(pages.price(), fromClick, "still that window after leaving it");
+
+        assertSame(windows.switchToWindow(Window.PRICE_BOOKING), fromDropdown);
+        assertSame(pages.price(), fromDropdown, "the one made current last");
+    }
+
+    @Test
+    public void aPageOpenedOnlyByAClickIsTheOnePagesGives() {
+        Page opened = windows.open(() -> first.click("#report"), null);
+        UniquePage unique = windows.makeCurrent(opened, UniquePage.class);
+        assertSame(new Pages(session).unique(), unique);
+        assertSame(windows.current(), unique);
+    }
+
     @Test
     public void closingTheCurrentWindowGoesHomeAndItCanBeOpenedAgain() {
         Page price = windows.open(() -> first.click("#price"), "Price Booking");

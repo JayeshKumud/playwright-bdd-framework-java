@@ -35,6 +35,34 @@ own code, the app), and goes to it without clicking anything. Only when none is 
 window's dropdown. If the current window has been closed, `current()` is the home page again, so the dropdown is
 never clicked on a closed page.
 
+## The same page, opened from the dropdown or by a click
+
+Opening differs; using the page is the same, `pages.price()`.
+
+| The window opens | Open it with |
+|---|---|
+| from the dropdown | `windows.switchToWindow(Window.PRICE_BOOKING)` |
+| by a click, its title exactly the one in `Window` | `windows.open(button::click, "Price Booking")` |
+| by a click, its title with a suffix or changing | `windows.open(button::click, null)`, then `makeCurrent(opened, PricePage.class)` |
+
+```java
+// a page object method that opens Price Booking for one item: "Price Booking - Item A"
+public PricePage openPrice() {
+    Page opened = windows().open(priceButton::click, null);      // null: any new window, whatever its title
+    return windows().makeCurrent(opened, PricePage.class);
+}
+
+// a later step, whichever way the window was opened
+pages.price().openFilter();
+```
+
+- `pages.price()` is the `PricePage` made current **last**, also after switching to another window.
+- To go back to a window whose title has a suffix: `windows.makeCurrent(pages.price())`. `switchTo` needs the exact title.
+- The page class must be in the `Window` enum, also if only a click opens it; otherwise `pages.get(...)` refuses it.
+- `null` finds a **new** window only. For a page that replaces another in the same tab, give the exact title.
+- `makeCurrent` checks nothing: call `verifyDisplayed()` to wait for the page. If that checks the exact title, it fails
+  for a title with a suffix.
+
 ## `isOpen` and `isLoaded`
 
 ```java

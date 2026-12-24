@@ -224,10 +224,13 @@ public class WindowNavigator {
 
     /**
      * Makes this page object's window current, with no checks: {@code windows.makeCurrent(pages.customers().open())}.
+     * The page of a window is also kept for the scenario, so {@code pages.price()} is the PricePage made current last,
+     * whether its window came from the dropdown or from a click. A component is not kept.
      */
     @SuppressWarnings("unchecked")
     public <T extends PageComponent> T makeCurrent(PageComponent page) {
         page.window().bringToFront();
+        if (PageComponentFactory.isWindowPage(page.getClass())) keep(page.getClass(), page);
         current = page;
         log.info("Now on the window '{}'", titleOf(page.window()));
         return (T) page;
@@ -235,7 +238,8 @@ public class WindowNavigator {
 
     /**
      * Brings a window to the front, creates a page object of {@code type} on it and makes it current, for a window
-     * opened by any code: {@code windows.makeCurrent(opened, UnitViewPage.class)}. A new page object each call.
+     * opened by any code, whatever its title: {@code windows.makeCurrent(opened, UnitViewPage.class)}. A new page
+     * object each call.
      */
     public <T extends PageComponent> T makeCurrent(Page window, Class<T> type) {
         if (window == null || window.isClosed()) {
