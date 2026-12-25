@@ -1,6 +1,8 @@
 package com.agenticqa.pages.components.shared;
 
+import com.agenticqa.config.Config;
 import com.agenticqa.library.healing.HealingPage;
+import com.agenticqa.library.ui.UiAssertions;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 
@@ -31,6 +33,21 @@ public final class Switches {
     /** Whether the switch is on now, without waiting (it waits for the switch to be there). */
     public boolean isOn(String testId) {
         return "true".equals(byTestId(testId).getAttribute("data-selected"));
+    }
+
+    /** Waits up to ui.waits.assertionMs until the switch is shown and enabled, else fails naming it. */
+    public Switches waitUntilReady(String testId) {
+        return waitUntilReady(testId, Config.getAssertionMs());
+    }
+
+    /** {@link #waitUntilReady(String)} with its own wait: {@code waitUntilReady("item-toggle", 30_000).turnOn("item-toggle")}. */
+    public Switches waitUntilReady(String testId, double timeoutMs) {
+        long end = System.currentTimeMillis() + (long) timeoutMs;
+        String what = "the switch '" + testId + "'";
+        Locator toggle = byTestId(testId);
+        UiAssertions.assertVisible(toggle, what, timeoutMs);
+        UiAssertions.assertEnabled(clickTarget(toggle), what, Math.max(1, end - System.currentTimeMillis()));
+        return this;
     }
 
     /** Turns the switch on, and checks it is; nothing is clicked if it is on already. */

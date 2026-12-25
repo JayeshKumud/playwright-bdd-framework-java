@@ -114,6 +114,30 @@ public class SwitchesTest {
     }
 
     @Test
+    public void waitsForASwitchThatAppearsAndIsEnabledLater() {
+        window.evaluate("""
+                () => { const toggle = document.querySelector('[data-testid=wrapped]');
+                        const input = toggle.querySelector('input');
+                        input.disabled = true;
+                        toggle.remove();
+                        setTimeout(() => document.body.append(toggle), 400);
+                        setTimeout(() => { input.disabled = false; }, 900); }""");
+        switches.waitUntilReady("wrapped");
+        assertTrue(window.locator("[data-testid=wrapped] input").isEnabled());
+        switches.turnOff("wrapped");
+        assertFalse(switches.isOn("wrapped"));
+    }
+
+    @Test
+    public void saysTheSwitchStaysDisabledOrIsNotShown() {
+        window.evaluate("() => { document.querySelector('[data-testid=wrapped] input').disabled = true; }");
+        String disabled = expectThrows(AssertionError.class, () -> switches.waitUntilReady("wrapped", 500)).getMessage();
+        assertTrue(disabled.startsWith("Expected the switch 'wrapped' to be enabled"), disabled);
+        String missing = expectThrows(AssertionError.class, () -> switches.waitUntilReady("missing", 500)).getMessage();
+        assertTrue(missing.startsWith("Expected the switch 'missing' to be shown within 500 ms"), missing);
+    }
+
+    @Test
     public void failsForASwitchThatIsNotThere() {
         expectThrows(RuntimeException.class, () -> switches.turnOff("missing"));
     }
