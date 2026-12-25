@@ -17,6 +17,7 @@ import java.util.List;
 
 import static com.agenticqa.library.healing.HealingAssertions.assertThat;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotSame;
 import static org.testng.Assert.assertSame;
 import static org.testng.Assert.assertTrue;
@@ -228,10 +229,14 @@ public class HealingPageTest {
 
     @Test
     public void waitUntilReadyFailsWhileASpinnerIsShown() {
-        window.setContent("<html><body><p>Orders</p><div class='spinner'>...</div></body></html>");
+        window.setContent("<html><body><p>Orders</p><div class='spinner' style='width:40px;height:20px'>...</div>"
+                + "<div class='loader' style='display:none'></div></body></html>");
         AssertionError e = expectThrows(AssertionError.class,
                 () -> new PageLoad(window).waitUntilReady(500));
         assertTrue(e.getMessage().contains("loading indicator"), e.getMessage());
+        assertTrue(e.getMessage().contains("<div class=\"spinner\""), e.getMessage());
+        assertTrue(e.getMessage().contains("[visibility=visible opacity=1 size=40x20]"), e.getMessage());
+        assertFalse(e.getMessage().contains("loader"), e.getMessage());
     }
 
     @Test

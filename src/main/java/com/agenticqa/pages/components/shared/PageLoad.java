@@ -24,6 +24,17 @@ public final class PageLoad {
             selector => ![...document.querySelectorAll(selector)].some(e =>
                 e.checkVisibility ? e.checkVisibility() : !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length))""";
 
+    /** The visible elements of the selector list given: each one's own tag, visibility, opacity and size. */
+    private static final String VISIBLE_INDICATORS_JS = """
+            selector => [...document.querySelectorAll(selector)]
+                .filter(e => e.checkVisibility ? e.checkVisibility()
+                    : !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length))
+                .map(e => {
+                  const style = getComputedStyle(e), box = e.getBoundingClientRect();
+                  return `${e.cloneNode(false).outerHTML.slice(0, 200)} [visibility=${style.visibility}`
+                      + ` opacity=${style.opacity} size=${Math.round(box.width)}x${Math.round(box.height)}]`;
+                }).join('\\n')""";
+
     /** True once the body shows a visible element. */
     private static final String SOMETHING_SHOWN_JS = """
             () => !!document.body && [...document.body.querySelectorAll('*')].some(e =>
@@ -87,7 +98,17 @@ public final class PageLoad {
                     new Page.WaitForFunctionOptions().setTimeout(timeoutMs));
         } catch (PlaywrightException stillLoading) {
             Assert.fail("The window '" + plainPage.url() + "' has not finished loading after " + timeoutMs
-                    + " ms: a loading indicator is still visible (PageLoad.INDICATORS)");
+                    + " ms: a loading indicator is still visible (PageLoad.INDICATORS):\n" + visibleIndicators());
+        }
+    }
+
+    /** The loading indicators visible now, one per line, for the failure message; never fails itself. */
+    private String visibleIndicators() {
+        try {
+            String found = (String) plainPage.evaluate(VISIBLE_INDICATORS_JS, INDICATORS);
+            return found.isEmpty() ? "none any more: it went away just after the wait ended" : found;
+        } catch (PlaywrightException navigatingOrClosed) {
+            return "not known: the window was closed or is loading another page";
         }
     }
 }
