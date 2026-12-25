@@ -40,7 +40,7 @@ public final class Switches {
         return waitUntilReady(testId, Config.getAssertionMs());
     }
 
-    /** {@link #waitUntilReady(String)} with its own wait: {@code waitUntilReady("item-toggle", 30_000).turnOn("item-toggle")}. */
+    /** {@link #waitUntilReady(String)} with its own wait, for a switch that takes longer. */
     public Switches waitUntilReady(String testId, double timeoutMs) {
         long end = System.currentTimeMillis() + (long) timeoutMs;
         String what = "the switch '" + testId + "'";
@@ -58,6 +58,16 @@ public final class Switches {
     /** Turns the switch off, and checks it is; nothing is clicked if it is off already. */
     public Switches turnOff(String testId) {
         return turn(testId, false);
+    }
+
+    /** {@link #turnOn(String)} for a slow switch, waiting up to timeoutMs until it is ready: {@code turnOn("item-toggle", 30_000)}. */
+    public Switches turnOn(String testId, double timeoutMs) {
+        return waitUntilReady(testId, timeoutMs).turnOn(testId);
+    }
+
+    /** {@link #turnOff(String)} for a slow switch, waiting up to timeoutMs until it is ready. */
+    public Switches turnOff(String testId, double timeoutMs) {
+        return waitUntilReady(testId, timeoutMs).turnOff(testId);
     }
 
     /** Clicks the switch if it is not in the wanted state, then waits until it is. */

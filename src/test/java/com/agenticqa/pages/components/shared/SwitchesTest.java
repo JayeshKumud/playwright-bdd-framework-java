@@ -129,6 +129,18 @@ public class SwitchesTest {
     }
 
     @Test
+    public void turnsASlowSwitchOnAndOffWithItsOwnWait() {
+        window.evaluate("""
+                () => { const toggle = document.querySelector('[data-testid=label]');
+                        toggle.remove();
+                        setTimeout(() => document.body.append(toggle), 3000); }""");   // longer than the usual 2 s
+        switches.turnOn("label", 10_000);
+        assertTrue(switches.isOn("label"));
+        switches.turnOff("label", 10_000);
+        assertFalse(switches.isOn("label"));
+    }
+
+    @Test
     public void saysTheSwitchStaysDisabledOrIsNotShown() {
         window.evaluate("() => { document.querySelector('[data-testid=wrapped] input').disabled = true; }");
         String disabled = expectThrows(AssertionError.class, () -> switches.waitUntilReady("wrapped", 500)).getMessage();
