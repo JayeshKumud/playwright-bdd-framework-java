@@ -313,4 +313,38 @@ public class DropdownsTest {
     private void openLongList(boolean lazy, boolean outside) {
         window.setContent(LONG_LIST.replace("LAZY", String.valueOf(lazy)).replace("OUTSIDE", String.valueOf(outside)));
     }
+
+    /** A list that does not scroll, whose last item the mouse cannot reach. */
+    private static final String LAST_UNREACHABLE = """
+            <style>body { margin: 0; overflow: hidden; } p { margin: 0; } li { height: 30px; }
+              #place { position: fixed; TOP; } ul { margin: 0; }
+              #footer { position: fixed; bottom: 0; height: 40px; width: 100%; background: grey; z-index: 9; }</style>
+            <div id="place"><div data-testid="last"><div class="dropdownV2-container">
+              <div class="dropdownV2-input-container"><input readonly data-testid="dropdown-v2-input" value=""></div>
+              <ul hidden>
+                <li class="dropdownV2-list-item"><div><p class="dropdownV2-list-item-text">Value A</p></div></li>
+                <li class="dropdownV2-list-item"><div><p class="dropdownV2-list-item-text">Value B</p></div></li>
+              </ul></div></div></div>
+            FOOTER
+            <script>
+              const list = document.querySelector('ul');
+              const input = document.querySelector('input');
+              input.onclick = () => { list.hidden = !list.hidden; };
+              for (const item of list.querySelectorAll('li > div'))
+                item.onclick = () => { input.value = item.innerText; list.hidden = true; };
+            </script>""";
+
+    @DataProvider
+    public Object[][] unreachable() {
+        return new Object[][] {{"top: 625px", "<div id='footer'>Footer</div>"}, {"top: 680px", ""}};
+    }
+
+    @Test(dataProvider = "unreachable")
+    public void selectsTheLastValueUnderAFooterOrBelowTheWindow(String place, String footer) {
+        window.setContent(LAST_UNREACHABLE.replace("TOP", place).replace("FOOTER", footer));
+        dropdowns.selectByTestId("last", "Value A");
+        assertEquals(fieldValue("last"), "Value A");
+        dropdowns.selectByTestId("last", "Value B");
+        assertEquals(fieldValue("last"), "Value B");
+    }
 }

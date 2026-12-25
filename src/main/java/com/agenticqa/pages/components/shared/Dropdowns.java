@@ -58,6 +58,15 @@ public final class Dropdowns {
               return fromTop || list.scrollTop > before;
             }""";
 
+    /** Sends a mouse click to the innermost element of an option, so whichever element around it listens gets it. */
+    private static final String CLICK_INSIDE = """
+            option => {
+              let e = option;
+              while (e.children.length === 1) e = e.children[0];
+              for (const type of ['mousedown', 'mouseup', 'click'])
+                e.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window }));
+            }""";
+
     /** The window; its locators heal. */
     private final Page page;
     /** The same window, never healing: the menu's list and options are there or not, healing would pick another. */
@@ -187,9 +196,24 @@ public final class Dropdowns {
             plainPage.keyboard().press("Escape");
             throw new AssertionError(name + " has no value '" + value + "'. It shows: " + texts);
         }
-        option.click();
+        clickOption(option, value);
         assertThat(input).hasValue(shown);
         return this;
+    }
+
+    /**
+     * Clicks an option of an open field. When the mouse cannot reach it, as with the last option of a list that runs
+     * under the page's footer or below the window, the click is sent to the option itself and a warning is logged.
+     */
+    private void clickOption(Locator option, String value) {
+        try {
+            option.click(new Locator.ClickOptions().setTimeout(OPTION_TIMEOUT_MS));
+        } catch (TimeoutError notReached) {
+            if (!option.isVisible()) throw notReached;
+            log.warn("The mouse cannot reach the option '{}' (covered or outside the window): sending it the click. {}",
+                    value, notReached.getMessage());
+            option.evaluate(CLICK_INSIDE);
+        }
     }
 
     /**
