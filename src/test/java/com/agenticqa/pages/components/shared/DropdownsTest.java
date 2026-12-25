@@ -10,7 +10,6 @@ import org.testng.annotations.AfterClass;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
-import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.assertEquals;
@@ -249,68 +248,5 @@ public class DropdownsTest {
         dropdowns.selectByTestId("items", "Value B");
         assertEquals(window.locator("input").inputValue(), "Value B");
         assertFalse(window.locator(".list").isVisible());
-    }
-
-    /**
-     * A field with 40 values in a list that scrolls. {@code LAZY} true: only the rows in view are on the page, the
-     * others are drawn when the list is scrolled to them. {@code OUTSIDE} true: the list is not inside the field.
-     */
-    private static final String LONG_LIST = """
-            <div data-testid="long"><div class="dropdownV2-container">
-              <p class="dropdownV2-label">Header 4</p>
-              <div class="dropdownV2-input-container"><input readonly data-testid="dropdown-v2-input" value=""></div>
-              <div id="inside"></div></div></div>
-            <div id="outside"></div>
-            <script>
-              const input = document.querySelector('input');
-              const place = document.getElementById(OUTSIDE ? 'outside' : 'inside');
-              input.onclick = () => {
-                place.innerHTML = `<div id="scroller" style="height:120px;overflow-y:auto">
-                  <ul style="position:relative;height:1200px;margin:0"></ul></div>`;
-                const scroller = document.getElementById('scroller');
-                const draw = () => {
-                  const first = LAZY ? Math.floor(scroller.scrollTop / 30) : 0;
-                  const last = LAZY ? Math.min(40, first + 5) : 40;
-                  let rows = '';
-                  for (let i = first; i < last; i++) rows += `<li role="option"
-                      style="position:absolute;height:30px;top:${i * 30}px"><p style="margin:0">Item ${i + 1}</p></li>`;
-                  scroller.firstElementChild.innerHTML = rows;
-                };
-                draw();
-                scroller.scrollTop = window.openAt ?? 0;
-                scroller.onscroll = () => setTimeout(draw, 50);
-                scroller.onclick = e => { input.value = e.target.closest('li').innerText; place.innerHTML = ''; };
-              };
-            </script>""";
-
-    @DataProvider
-    public Object[][] longLists() {
-        return new Object[][] {{false, false}, {true, false}, {true, true}};
-    }
-
-    @Test(dataProvider = "longLists")
-    public void selectsTheLastValueOfALongList(boolean lazy, boolean outside) {
-        openLongList(lazy, outside);
-        dropdowns.selectByTestId("long", "Item 40");
-        assertEquals(fieldValue("long"), "Item 40");
-    }
-
-    @Test
-    public void selectsAValueAboveTheRowsALongListOpensAt() {
-        openLongList(true, false);
-        window.evaluate("window.openAt = 900");
-        dropdowns.selectByTestId("long", "Item 10");
-        assertEquals(fieldValue("long"), "Item 10");
-    }
-
-    @Test
-    public void failsWhenALongListHasNoSuchValue() {
-        openLongList(true, false);
-        AssertionError missing = expectThrows(AssertionError.class, () -> dropdowns.selectByTestId("long", "Item 41"));
-        assertTrue(missing.getMessage().contains("has no value 'Item 41'"), missing.getMessage());
-    }
-
-    private void openLongList(boolean lazy, boolean outside) {
-        window.setContent(LONG_LIST.replace("LAZY", String.valueOf(lazy)).replace("OUTSIDE", String.valueOf(outside)));
     }
 }

@@ -6,7 +6,6 @@ import com.agenticqa.library.healing.HealingPage;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.PlaywrightException;
-import com.microsoft.playwright.TimeoutError;
 import com.agenticqa.pages.window.WindowNavigator;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.MouseButton;
@@ -32,31 +31,6 @@ public final class Dropdowns {
 
     /** How long the open list is given to show the option before the menu is reopened or the step fails. */
     private static final double OPTION_TIMEOUT_MS = 5000;
-
-    /** How long the options are given to show after each scroll of an open field's list. */
-    private static final double SCROLL_PAUSE_MS = 500;
-
-    /**
-     * Scrolls the open list, inside the field or around the options elsewhere on the page: to its top the first
-     * time, then down by most of its height. Returns whether there was a list to scroll and it was not at its end.
-     */
-    private static final String SCROLL_LIST = """
-            (field, fromTop) => {
-              const scrolls = e => e.clientHeight > 0 && e.scrollHeight > e.clientHeight + 1
-                  && /auto|scroll|overlay/.test(getComputedStyle(e).overflowY);
-              let list = [...field.querySelectorAll('*')].find(scrolls);
-              for (const option of list ? [] : document.querySelectorAll('[role="option"]')) {
-                if (!option.getClientRects().length) continue;
-                let e = option.parentElement;
-                while (e && e !== document.body && !scrolls(e)) e = e.parentElement;
-                if (e && e !== document.body) { list = e; break; }
-              }
-              if (!list) return false;
-              const before = list.scrollTop;
-              const top = fromTop ? 0 : before + list.clientHeight * 0.8;
-              list.scrollTo({ top, behavior: 'instant' });
-              return fromTop || list.scrollTop > before;
-            }""";
 
     /** The window; its locators heal. */
     private final Page page;
@@ -156,8 +130,7 @@ public final class Dropdowns {
 
     /**
      * Selects a value in the dropdown field with this data-testid (on the field or an element around it) and checks
-     * the field shows it. Nothing is clicked if it shows the value already. A long list is
-     * scrolled until it shows the value. For fields that hold one value.
+     * the field shows it. Nothing is clicked if it shows the value already. For fields that hold one value.
      *
      * <pre>{@code
      * shared().dropdowns().selectByTestId("type-dropdown", "Value A");
@@ -182,36 +155,16 @@ public final class Dropdowns {
         if (shown.matcher(input.inputValue()).matches()) return this;
         if (field.locator(".dropdownV2-input-container-open").count() == 0) input.click();
         Locator option = fieldOption(field, value);
-        if (!scrollsTo(option, field)) {
+        try {
+            option.waitFor(new Locator.WaitForOptions().setTimeout(OPTION_TIMEOUT_MS));
+        } catch (PlaywrightException notShown) {
             List<String> texts = field.innerText().lines().map(String::strip).filter(t -> !t.isEmpty()).toList();
             plainPage.keyboard().press("Escape");
-            throw new AssertionError(name + " has no value '" + value + "'. It shows: " + texts);
+            throw new AssertionError(name + " has no value '" + value + "'. It shows: " + texts, notShown);
         }
         option.click();
         assertThat(input).hasValue(shown);
         return this;
-    }
-
-    /**
-     * Waits for the option of an open field, scrolling the list from its top to its end: a long list may put its
-     * lower options on the page only when it is scrolled to them. False when the list stands still for
-     * {@link #OPTION_TIMEOUT_MS} without the option.
-     */
-    private boolean scrollsTo(Locator option, Locator field) {
-        boolean fromTop = true;
-        long deadline = System.nanoTime() + (long) (OPTION_TIMEOUT_MS * 1_000_000);
-        while (System.nanoTime() < deadline) {
-            try {
-                option.waitFor(new Locator.WaitForOptions().setTimeout(SCROLL_PAUSE_MS));
-                return true;
-            } catch (TimeoutError notShownYet) {
-                if ((Boolean) field.evaluate(SCROLL_LIST, fromTop)) {
-                    fromTop = false;
-                    deadline = System.nanoTime() + (long) (OPTION_TIMEOUT_MS * 1_000_000);
-                }
-            }
-        }
-        return false;
     }
 
     /**
