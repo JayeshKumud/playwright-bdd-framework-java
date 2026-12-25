@@ -51,6 +51,17 @@ public class SwitchesTest {
               }
             </script>""";
 
+    /** The data-testid on an element around the switch, which itself never says whether the switch is on. */
+    private static final String WRAPPERS = """
+            <div id="instructions-toggle-wrapper" data-testid="wrapper">
+              <label>Instructions</label>
+              <label class="switch"><span style="position: absolute; clip: rect(0 0 0 0)">
+                <input type="checkbox" role="switch"></span><span>Send</span></label>
+            </div>
+            <div data-testid="button-wrapper"><button aria-pressed="false"
+              onclick="this.setAttribute('aria-pressed', this.getAttribute('aria-pressed') !== 'true')">Bold</button></div>
+            <div data-testid="stuck"><label><input type="checkbox" onclick="event.preventDefault()">Stuck</label></div>""";
+
     private Playwright playwright;
     private Browser browser;
     private Page window;
@@ -111,6 +122,24 @@ public class SwitchesTest {
         switches.turnOff("wrapped").turnOn("wrapped");
         assertTrue(switches.isOn("wrapped"));
         assertEquals(clicks("wrapped"), 2);
+    }
+
+    @Test
+    public void readsTheStateOfASwitchInsideAWrapper() {
+        window.setContent(WRAPPERS);
+        for (String testId : new String[] {"wrapper", "button-wrapper"}) {
+            assertFalse(switches.isOn(testId), testId);
+            assertTrue(switches.turnOn(testId).isOn(testId), testId);
+            assertTrue(switches.turnOn(testId).isOn(testId), testId + " stays on");
+            assertFalse(switches.turnOff(testId).isOn(testId), testId);
+        }
+    }
+
+    @Test
+    public void saysTheSwitchDidNotChange() {
+        window.setContent(WRAPPERS);
+        AssertionError stuck = expectThrows(AssertionError.class, () -> switches.turnOn("stuck"));
+        assertEquals(stuck.getMessage(), "Expected the switch 'stuck' to be on, but it is still off");
     }
 
     @Test
