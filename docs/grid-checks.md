@@ -76,6 +76,33 @@ Then Verify grid displays row details
   | Item A | 100      | 20       |
 ```
 
+**A date/time cell, when only the date is known.** `verifyRow`, `verifyValue` and `rows` compare the whole cell, so
+they fail without the time. Find the row by the columns you know, then check that the cell contains the date. It keeps
+looking until the date is shown, also when the cell shows `-` at first:
+
+```java
+Locator cell = grid.cells(Map.of("Header 1", "Item A"), "Header 2").first();
+assertThat(cell).containsText("25/12/2026", new LocatorAssertions.ContainsTextOptions().setTimeout(30_000));
+```
+
+- `assertThat` is the one of `HealingAssertions`. Its error shows the expected and the actual text.
+- `grid.values(...)` reads the cells once and does not wait: use it only when the value is there already.
+- `.first()` checks one row only: add a column to the `Map` if several rows match.
+- The row's place is looked up once. If the grid sorts itself again while waiting, another row may be checked.
+
+**An icon whose name shows only on hover.** Hover over it and check the tooltip:
+
+```java
+grid.cells(Map.of("Header 1", "Item A"), "Header 2").first().locator("img").first().hover();
+assertThat(grid.page().getByRole(AriaRole.TOOLTIP)).hasText("Valid");
+```
+
+- Use `hasText`, which compares the whole text. With `containsText`, "Invalid" passes a check for "valid".
+- A tooltip without `role="tooltip"` needs its own selector: `locator(".its-class")`. To see its HTML, run
+  `setTimeout(() => { debugger; }, 3000)` in the DevTools console and hover: the page freezes with the tooltip open.
+- If the name is an attribute (`title`, `alt`), no hover is needed: `assertThat(icon).hasAttribute("alt", "Valid")`.
+- Do not check an image's `src`: it is only the drawing, and changes when the icon is redrawn.
+
 ## Header filters
 
 ```gherkin

@@ -22,7 +22,7 @@ try {
 | Message | Means |
 |---|---|
 | finished without error, but the value did not change | the field showed that value already, so nothing was clicked |
-| `the dropdown 'type-dropdown' has no value 'Value A'. It shows: [...]` | the list opened (or not) without that option; the list shows what it had |
+| `the dropdown 'type-dropdown' has no value 'Value A'. It shows: [...]` | the list opened (or not) without that option; the list shows what it had. **Compare the two texts letter by letter first**: `Item a` is not `Item A` |
 | `strict mode violation` | more than one field or input matches |
 | an assertion on `hasValue` | the option was clicked, but the field shows another text afterwards |
 

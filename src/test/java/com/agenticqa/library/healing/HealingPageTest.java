@@ -240,6 +240,17 @@ public class HealingPageTest {
     }
 
     @Test
+    public void waitUntilReadySaysTheWindowWasClosedWhenAClickClosesIt() {
+        Page popup = window.waitForPopup(() -> window.evaluate("() => { window.open('about:blank'); }"));
+        popup.setContent("<div class='spinner'>...</div><button onclick='setTimeout(() => window.close(), 300)'>Send"
+                + "</button>");
+        AssertionError e = expectThrows(AssertionError.class,
+                () -> new PageLoad(popup).clickAndWait(popup.locator("button")));
+        assertTrue(e.getMessage().contains("was closed while waiting"), e.getMessage());
+        assertFalse(e.getMessage().contains(" ms"), e.getMessage());
+    }
+
+    @Test
     public void waitUntilReadyIgnoresHiddenSpinners() {
         window.setContent("<html><body><p>Orders</p><div class='spinner' style='display:none'>...</div></body></html>");
         new PageLoad(window).waitUntilReady(2000);

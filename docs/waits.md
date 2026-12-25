@@ -64,6 +64,39 @@ page.verifyDisplayed();                   // ready, whatever page it is
 
 **It does not prove** which page is shown. A finished old page passes it too.
 
+**When it fails**, the message says why:
+
+| Message | Means | Do |
+|---|---|---|
+| `a loading indicator is still visible (PageLoad.INDICATORS):` and a list | each line is an element still counted as a loader, with its visibility, opacity and size | see the next table |
+| `was closed while waiting for it to finish loading` | the window is gone, it was not slow | if the click closes the window, see "A click that closes the window" |
+| `shows nothing after ... ms` | the page loaded but stayed blank | look at the page and its console |
+| `did not finish loading within ... ms` | the `load` event never came | a slow or stuck request: look at the Network tab |
+
+| The listed element | Cause | Fix |
+|---|---|---|
+| `visibility=hidden` or `opacity=0` | the loader is hidden by CSS, but still counted: only `display: none` is seen as hidden | make the check in `PageLoad` look at visibility and opacity too |
+| is always on the page and is no loader | an entry of `INDICATORS` is too broad for this page | narrow that entry |
+| a real spinner that ends later | the page is slow | raise `gui.openTimeoutMs` |
+| a real spinner that never ends | a request failed or hangs | an application or environment problem |
+
+`switchToWindow` checks the **current** window before it opens the next one. If the trace shows `openWindow` calling
+`verifyDisplayed`, the window that is not ready is the one the scenario was on, not the one being opened.
+
+### A click that closes the window
+
+`clickAndWait` waits for the same window to finish loading, so it fails when the click closes that window (a Send or
+Save in a popup). Wait for it to close instead:
+
+```java
+public void clickSend() {
+    window().waitForClose(() -> sendButton.click());   // fails if the window stays open, for example on an error in it
+}
+```
+
+Home is the current window again after that. If the next step works in another window, go there first:
+`windows.switchToWindow(Window.PRICE_BOOKING)`.
+
 ## 3. A page's own `verifyDisplayed()`
 
 Every real page object overrides it: first proof that **this** page is shown (its title and an element only it has,

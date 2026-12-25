@@ -54,7 +54,8 @@ public final class PageLoad {
 
     /**
      * Clicks an element that loads a page (a link, a menu option, a Save that reloads) and waits until the window has
-     * finished loading, as {@link #waitUntilReady()}.
+     * finished loading, as {@link #waitUntilReady()}. Not for a click that closes the window: use
+     * {@code window().waitForClose(() -> button.click())}.
      */
     public void clickAndWait(Locator element) {
         element.click();
@@ -85,21 +86,32 @@ public final class PageLoad {
         try {
             plainPage.waitForLoadState(LoadState.LOAD, new Page.WaitForLoadStateOptions().setTimeout(timeoutMs));
         } catch (PlaywrightException notLoaded) {
+            failIfClosed(notLoaded);
             Assert.fail("The window '" + plainPage.url() + "' did not finish loading within " + timeoutMs + " ms");
         }
         try {
             plainPage.waitForFunction(SOMETHING_SHOWN_JS, null,
                     new Page.WaitForFunctionOptions().setTimeout(timeoutMs));
         } catch (PlaywrightException blank) {
+            failIfClosed(blank);
             Assert.fail("The window '" + plainPage.url() + "' shows nothing after " + timeoutMs + " ms");
         }
         try {
             plainPage.waitForFunction(NONE_VISIBLE_JS, INDICATORS,
                     new Page.WaitForFunctionOptions().setTimeout(timeoutMs));
         } catch (PlaywrightException stillLoading) {
+            failIfClosed(stillLoading);
             Assert.fail("The window '" + plainPage.url() + "' has not finished loading after " + timeoutMs
                     + " ms: a loading indicator is still visible (PageLoad.INDICATORS):\n" + visibleIndicators());
         }
+    }
+
+    /** Fails saying the window was closed, when that is what ended a wait: it was not slow, it is gone. */
+    private void failIfClosed(PlaywrightException ended) {
+        if (!plainPage.isClosed() && !String.valueOf(ended.getMessage()).contains("has been closed")) return;
+        Assert.fail("The window '" + plainPage.url() + "' was closed while waiting for it to finish loading. If the"
+                + " click before it closes the window, use window().waitForClose(() -> button.click()) instead of"
+                + " clickAndWait", ended);
     }
 
     /** The loading indicators visible now, one per line, for the failure message; never fails itself. */
@@ -108,7 +120,7 @@ public final class PageLoad {
             String found = (String) plainPage.evaluate(VISIBLE_INDICATORS_JS, INDICATORS);
             return found.isEmpty() ? "none any more: it went away just after the wait ended" : found;
         } catch (PlaywrightException navigatingOrClosed) {
-            return "not known: the window was closed or is loading another page";
+            return "not known: the window is loading another page";
         }
     }
 }
