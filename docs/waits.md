@@ -90,9 +90,18 @@ Save in a popup). Wait for it to close instead:
 
 ```java
 public void clickSend() {
-    window().waitForClose(() -> sendButton.click());   // fails if the window stays open, for example on an error in it
+    shared().pageLoad().clickAndWaitForClose(sendButton);   // fails if the window stays open, for example on an error in it
 }
 ```
+
+By the button's text: `shared().buttons().clickAndWaitForClose("Send")`. Which one to use:
+
+| The click | Use |
+|---|---|
+| changes something on the same page | `click()` |
+| reloads the page or loads another in the same window | `clickAndWait` |
+| closes the window | `clickAndWaitForClose` |
+| opens a new window | `windows.open(...)`, see [windows.md](windows.md#openaction-title) |
 
 Home is the current window again after that. If the next step works in another window, go there first:
 `windows.switchToWindow(Window.PRICE_BOOKING)`.

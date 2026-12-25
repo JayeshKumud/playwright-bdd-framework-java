@@ -55,11 +55,16 @@ public final class PageLoad {
     /**
      * Clicks an element that loads a page (a link, a menu option, a Save that reloads) and waits until the window has
      * finished loading, as {@link #waitUntilReady()}. Not for a click that closes the window: use
-     * {@code window().waitForClose(() -> button.click())}.
+     * {@link #clickAndWaitForClose}.
      */
     public void clickAndWait(Locator element) {
         element.click();
         waitUntilReady();
+    }
+
+    /** Clicks an element that closes this window (a Send in a popup) and waits until it has closed; fails if it stays open. */
+    public void clickAndWaitForClose(Locator element) {
+        plainPage.waitForClose(element::click);
     }
 
     /** Whether the window has finished loading right now: the checks of {@link #waitUntilReady()}, never waits or fails. */
@@ -110,8 +115,7 @@ public final class PageLoad {
     private void failIfClosed(PlaywrightException ended) {
         if (!plainPage.isClosed() && !String.valueOf(ended.getMessage()).contains("has been closed")) return;
         Assert.fail("The window '" + plainPage.url() + "' was closed while waiting for it to finish loading. If the"
-                + " click before it closes the window, use window().waitForClose(() -> button.click()) instead of"
-                + " clickAndWait", ended);
+                + " click before it closes the window, use clickAndWaitForClose instead of clickAndWait", ended);
     }
 
     /** The loading indicators visible now, one per line, for the failure message; never fails itself. */

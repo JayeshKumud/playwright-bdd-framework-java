@@ -67,6 +67,11 @@ public final class Buttons {
         new PageLoad(plainPage).clickAndWait(text(text));
     }
 
+    /** Clicks the button with this text, which closes the window, and waits until it has closed ({@link PageLoad}). */
+    public void clickAndWaitForClose(String text) {
+        new PageLoad(plainPage).clickAndWaitForClose(text(text));
+    }
+
     /** Clicks help, which opens a new page, and returns that page once it has loaded. This window stays current. */
     public Page openHelp() {
         Page helpPage = plainPage.waitForPopup(help::click);

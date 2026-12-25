@@ -6,14 +6,20 @@ import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
+import com.microsoft.playwright.TimeoutError;
 import org.testng.annotations.AfterClass;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.expectThrows;
 
-/** {@link Buttons#goBack} on a Back button with text and on one with only an icon. No application needed. */
+/**
+ * {@link Buttons#goBack} on a Back button with text and on one with only an icon, and
+ * {@link Buttons#clickAndWaitForClose}. No application needed.
+ */
 public class ButtonsTest {
 
     /** The button shows the list again after a loading indicator; the other button's name only starts with Back. */
@@ -54,11 +60,44 @@ public class ButtonsTest {
     public void goesBackAndWaitsUntilLoaded(String button) {
         try (Page window = browser.newPage()) {
             window.setContent(PAGE.formatted(button));
-            Healer healer = new Healer(FingerprintStore.separate(
-                    "target/healing/test-fingerprints-" + System.nanoTime() + ".json"));
-            new Buttons(window, healer).goBack();
+            buttons(window).goBack();
             assertEquals(window.textContent("h1"), "List");
             assertEquals(window.locator(".spinner").count(), 0, "loading indicators left");
         }
+    }
+
+    @DataProvider
+    public Object[][] closingClicks() {
+        return new Object[][] {{"window.close()"}, {"setTimeout(() => window.close(), 500)"}};
+    }
+
+    @Test(dataProvider = "closingClicks")
+    public void waitsUntilTheClickHasClosedTheWindow(String onClick) {
+        try (Page window = browser.newPage()) {
+            Page popup = popupWithSend(window, onClick);
+            buttons(popup).clickAndWaitForClose("Send");
+            assertTrue(popup.isClosed());
+        }
+    }
+
+    @Test
+    public void failsWhenTheWindowStaysOpenAfterTheClick() {
+        try (Page window = browser.newPage()) {
+            Page popup = popupWithSend(window, "document.title = 'Clicked'");
+            popup.setDefaultTimeout(2000);
+            expectThrows(TimeoutError.class, () -> buttons(popup).clickAndWaitForClose("Send"));
+            assertEquals(popup.title(), "Clicked");
+        }
+    }
+
+    private static Page popupWithSend(Page window, String onClick) {
+        Page popup = window.waitForPopup(() -> window.evaluate("() => { window.open('about:blank'); }"));
+        popup.setContent("<button type='button' data-testid='button' onclick=\"" + onClick + "\"><div>Send</div></button>");
+        return popup;
+    }
+
+    private static Buttons buttons(Page window) {
+        return new Buttons(window, new Healer(FingerprintStore.separate(
+                "target/healing/test-fingerprints-" + System.nanoTime() + ".json")));
     }
 }
