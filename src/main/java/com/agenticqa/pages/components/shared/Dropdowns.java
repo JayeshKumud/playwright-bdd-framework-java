@@ -32,6 +32,10 @@ public final class Dropdowns {
     /** How long the open list is given to show the option before the menu is reopened or the step fails. */
     private static final double OPTION_TIMEOUT_MS = 5000;
 
+    /** The options of a unit button's right-click list: AG Grid's menu, or the app's own list "Unit Menu". */
+    private static final String UNIT_OPTIONS =
+            ".ag-menu-option, [role='menuitem'], [aria-label='Unit Menu'] [role='option']";
+
     /** The window; its locators heal. */
     private final Page page;
     /** The same window, never healing: the menu's list and options are there or not, healing would pick another. */
@@ -235,7 +239,7 @@ public final class Dropdowns {
     /** Right-clicks the button and waits for the option in the list it opens (never healed). */
     private Locator unitOption(String buttonText, OptionUnit option) {
         unitButton(buttonText).click(new Locator.ClickOptions().setButton(MouseButton.RIGHT));
-        Locator options = plainPage.locator(".ag-menu-option, [role='menuitem']").locator("visible=true");
+        Locator options = plainPage.locator(UNIT_OPTIONS).locator("visible=true");
         Locator item = options.filter(new Locator.FilterOptions()
                 .setHas(plainPage.getByText(option.text(), new Page.GetByTextOptions().setExact(true)))).first();
         try {

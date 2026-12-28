@@ -227,6 +227,17 @@ public class DropdownsTest {
     }
 
     @Test
+    public void selectUnitWorksOnAUnitMenuWhoseOptionsUnderlineALetter() {
+        window.setContent(UNIT_LIST.replace("class=\"ag-menu\"", "role=\"listbox\" aria-label=\"Unit Menu\"")
+                .replace("class=\"ag-menu-option\"", "role=\"option\"").replace("'.ag-menu-option'", "'[role=option]'")
+                .replace(">Edit<", "><u>E</u>dit<"));
+        dropdowns.selectUnit("Value B", OptionUnit.EDIT);
+        assertEquals(window.innerText("#picked"), "Value B: Edit");
+        AssertionError error = expectThrows(AssertionError.class, () -> dropdowns.selectUnit("Value A", OptionUnit.COPY));
+        assertTrue(error.getMessage().contains("It shows: [Edit, Edit all, Delete]"), error.getMessage());
+    }
+
+    @Test
     public void selectUnitFailsAtOnceNamingTheOptionsAndClosesTheList() {
         window.setContent(UNIT_LIST);
         AssertionError error = expectThrows(AssertionError.class, () -> dropdowns.selectUnit("Value A", OptionUnit.COPY));
