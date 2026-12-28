@@ -10,8 +10,8 @@ import com.microsoft.playwright.options.AriaRole;
 import static com.agenticqa.library.healing.HealingAssertions.assertThat;
 
 /**
- * The dialog that is open in the window ({@code role="dialog" data-slot="dialog"}), with a title (h1), a text (p) and
- * buttons: {@code shared().dialog().verifyTitle("Title A").verifyText("Text A").clickContinue()}. Everything is looked
+ * The dialog that is open in the window, of either kind ({@code role="dialog" data-slot="dialog"}, or the modal box
+ * {@code data-testid="modal-box"} while it has the class {@code show}), with a title (h1), a text (p) and buttons: {@code shared().dialog().verifyTitle("Title A").verifyText("Text A").clickContinue()}. Everything is looked
  * for inside the dialog, so a Cancel button of the page behind it is never clicked.
  */
 public final class Dialog {
@@ -26,7 +26,7 @@ public final class Dialog {
 
     /** The open dialog, for anything this class does not offer. */
     public Locator root() {
-        return plainPage.locator("[role='dialog'][data-slot='dialog']");
+        return plainPage.locator("[role='dialog'][data-slot='dialog'], [data-testid='modal-box'].show");
     }
 
     /** Waits up to ui.waits.assertionMs for the dialog to appear, else fails naming the window's address. */

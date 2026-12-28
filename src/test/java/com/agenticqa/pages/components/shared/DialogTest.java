@@ -9,6 +9,7 @@ import org.testng.annotations.AfterClass;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.assertEquals;
@@ -45,6 +46,25 @@ public class DialogTest {
               </footer></section>
             <script>
               document.querySelector('footer').addEventListener('click', e => { window.clicked = e.target.textContent; });
+            </script>""";
+
+    /** The other kind, a modal box: no dialog role, and an icon button to close it. CLOSE is what its buttons do. */
+    private static final String MODAL_BOX = """
+            <h1>Page title</h1><button>Confirm</button>
+            <div tabindex="-1" data-testid="modal-box" class="modal-container show modal-container-Transactional">
+              <div class="modal-component">
+                <div class="modal-component__header"><h6 class="label"></h6><h1>Title C</h1></div>
+                <button type="button" class="modal-component__close" data-testid="primary-action-btn">x</button>
+              </div>
+              <div class="modal-body false"><p>Text C</p></div>
+              <div class="modal-footer"><button type="button">Cancel</button><button type="button">Confirm</button></div>
+            </div>
+            <script>
+              const box = document.querySelector('.modal-container');
+              document.querySelector('.modal-footer').addEventListener('click', e => {
+                window.clicked = 'modal ' + e.target.textContent;
+                setTimeout(() => { CLOSE; }, 300);
+              });
             </script>""";
 
     private Playwright playwright;
@@ -98,6 +118,18 @@ public class DialogTest {
         assertEquals(window.evaluate("window.clicked"), "Yes, send");
         dialog.clickCancel();
         assertEquals(window.evaluate("window.clicked"), "No, go back");
+    }
+
+    @DataProvider
+    public Object[][] waysToClose() {
+        return new Object[][] {{"box.remove()"}, {"box.classList.remove('show')"}};
+    }
+
+    @Test(dataProvider = "waysToClose")
+    public void worksOnAModalBoxToo(String close) {
+        window.setContent(MODAL_BOX.replace("CLOSE", close));
+        dialog.waitUntilOpen().verifyTitle("Title C").verifyText("Text C").click("Confirm").verifyClosed();
+        assertEquals(window.evaluate("window.clicked"), "modal Confirm");
     }
 
     @Test
