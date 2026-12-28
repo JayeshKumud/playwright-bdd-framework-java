@@ -13,6 +13,7 @@ import org.testng.annotations.AfterClass;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.util.LinkedHashMap;
@@ -225,6 +226,72 @@ public class AgGridChecksTest {
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') popup.hidden = true; });
     render();
   </script>""").replace("%FILTER_HEADERS%", filterHeaders("Name", "Created"));
+
+    /**
+     * A grid whose filter lists 42 values, "Item" the last, and draws only the six in view. SEARCH: it has a search
+     * box. TYPING: typing in it filters the grid at once by every value holding the text, ticking them all.
+     */
+    private static final String LONG_FILTER_GRID = ("""
+  <div class="ag-root-wrapper">
+    <div class="ag-header">%FILTER_HEADERS%</div>
+    <div class="ag-center-cols-container"></div>
+  </div>
+  <div class="ag-filter" hidden></div>
+  <script>
+    const values = [...Array(40).keys()].map((i) => 'Item-' + (i + 1)).concat('ItemX', 'Item');
+    let chosen = new Set(values);
+    let searched = '';
+    const listed = () => values.filter((v) => v.includes(searched));
+    const render = () => {
+      document.querySelector('.ag-center-cols-container').innerHTML = values.filter((v) => chosen.has(v))
+        .map((v, i) => '<div class="ag-row" row-index="' + i + '"><div class="ag-cell" col-id="code">' + v + '</div></div>')
+        .join('');
+    };
+    const popup = document.querySelector('.ag-filter');
+    const draw = () => {
+      const list = popup.querySelector('.list');
+      const items = ['(Select All)', ...listed()];
+      const first = Math.floor(list.scrollTop / 24);
+      list.firstElementChild.style.height = items.length * 24 + 'px';
+      list.firstElementChild.innerHTML = items.slice(first, first + 6).map((v, i) =>
+        '<label style="position: absolute; height: 24px; top: ' + (first + i) * 24 + 'px"><input type="checkbox" data-v="' +
+        v + '">' + v + '</label>').join('');
+      for (const box of popup.querySelectorAll('input[type=checkbox]')) {
+        const ticked = listed().filter((v) => chosen.has(v)).length;
+        const all = box.dataset.v === '(Select All)';
+        box.checked = all ? ticked === listed().length : chosen.has(box.dataset.v);
+        box.indeterminate = all && ticked > 0 && ticked < listed().length;
+      }
+    };
+    document.querySelector('.ag-header-cell-filter-button').addEventListener('click', () => {
+      searched = '';
+      popup.innerHTML = (SEARCH ? '<div class="ag-mini-filter"><input placeholder="Search..."></div>' : '') +
+        '<div class="list" style="height: 120px; overflow-y: auto"><div style="position: relative"></div></div>';
+      popup.querySelector('.list').onscroll = draw;
+      popup.oninput = (e) => {
+        if (e.target.type === 'checkbox') return;
+        searched = e.target.value;
+        setTimeout(() => {
+          if (TYPING) chosen = new Set(listed());
+          popup.querySelector('.list').scrollTop = 0;
+          draw();
+          render();
+        }, 100);
+      };
+      popup.onchange = (e) => {
+        if (e.target.type !== 'checkbox') return;
+        for (const v of e.target.dataset.v === '(Select All)' ? listed() : [e.target.dataset.v]) {
+          if (e.target.checked) chosen.add(v); else chosen.delete(v);
+        }
+        draw();
+        render();
+      };
+      popup.hidden = false;
+      draw();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') popup.hidden = true; });
+    render();
+  </script>""").replace("%FILTER_HEADERS%", filterHeaders("Code"));
 
     /** Returns header cells with a filter button each, for the filter grids above. */
     private static String filterHeaders(String... headers) {
@@ -516,6 +583,36 @@ public class AgGridChecksTest {
         assertEquals(grid.columnValues("Name"), List.of("Alan"));
         grid.filters().reset("Time");
         assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
+    }
+
+    @DataProvider
+    public Object[][] longFilters() {
+        return new Object[][] {{true, true}, {true, false}, {false, false}};
+    }
+
+    @Test(dataProvider = "longFilters")
+    public void aLongFilterTicksOnlyTheWholeValueAlsoAtTheEndOfItsList(boolean search, boolean typing) {
+        AgGrid grid = agGrid(LONG_FILTER_GRID.replace("SEARCH", String.valueOf(search))
+                .replace("TYPING", String.valueOf(typing)));
+        grid.filters().verify("Code", "Item");
+        assertEquals(grid.columnValues("Code"), List.of("Item"));
+        grid.filters().verify("Code", "Item-2");
+        assertEquals(grid.columnValues("Code"), List.of("Item-2"));
+        grid.filters().reset("Code");
+        assertEquals(grid.columnValues("Code").size(), 42);
+    }
+
+    @Test
+    public void aFilterThatFiltersWhileTypingTicksTheWholeValueAndNotTheLongerOnes() {
+        String values = "[...Array(40).keys()].map((i) => 'Item-' + (i + 1)).concat('ItemX', 'Item')";
+        assertTrue(LONG_FILTER_GRID.contains(values));
+        // the search for "Item" shows it at once, and finds the others too; the one for "ItemX" finds only that
+        AgGrid grid = agGrid(LONG_FILTER_GRID.replace(values, "['A', 'B', 'C', 'D', 'E', 'F', 'Item', 'ItemX', 'I-Item', 'Item30']")
+                .replace("SEARCH", "true").replace("TYPING", "true"));
+        grid.filters().verify("Code", "ItemX");
+        assertEquals(grid.columnValues("Code"), List.of("ItemX"));
+        grid.filters().verify("Code", "Item");
+        assertEquals(grid.columnValues("Code"), List.of("Item"));
     }
 
     @Test

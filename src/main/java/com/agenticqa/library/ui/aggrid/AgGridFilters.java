@@ -34,6 +34,26 @@ public final class AgGridFilters {
     /** How {@link #SELECT_ALL} is named in failures. */
     private static final String SELECT_ALL_TEXT = "(Select All)";
 
+    /** How long an open filter gets to react to a search. */
+    private static final int SETTLE_MS = 700;
+
+    /** How long a filter's list gets to draw its values after each scroll. */
+    private static final int DRAWN_MS = 150;
+
+    /**
+     * JavaScript (popup, fromTop): scrolls the filter's list to its top, or down by most of its height; false if there
+     * is no list to scroll or it was at its end already.
+     */
+    private static final String SCROLL_LIST = """
+            (popup, fromTop) => {
+              const list = [popup, ...popup.querySelectorAll('*')].find(e => e.clientHeight > 0
+                  && e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY));
+              if (!list) return false;
+              const before = list.scrollTop;
+              list.scrollTop = fromTop ? 0 : before + Math.max(list.clientHeight * 0.8, 1);
+              return fromTop || list.scrollTop > before;
+            }""";
+
     private final AgGrid grid;
 
     /** @param grid the grid whose filters these are */
@@ -69,9 +89,13 @@ public final class AgGridFilters {
             } else if (!isWholeWindow(popup)) {
                 untickAll(popup);
             }
-            // a long list shows only the values that fit: the search box shows the wanted one
-            if (search != null) search.fill(value);
             Locator item = filterItem(popup, value);
+            // a long list shows only the values that fit: the search box, or scrolling, shows the wanted one
+            if (search != null && !item.isVisible()) {
+                search.fill(value);
+                untickFound(popup);
+            }
+            if (!visibleWithin(item, SETTLE_MS)) scrollTo(popup, item);
             waitForItem(popup, item, "the filter of " + what, value, search != null);
             setTicked(item, true, value);
             // a tree list groups the column's values (the year 2024 holds 22/03/2024): a cell need only hold the value
@@ -173,6 +197,31 @@ public final class AgGridFilters {
                     .map(SortOrder::quoted).toList();
             throw new AssertionError(filter + " has no value '" + value + "'" + (searched ? " after searching for it" : "")
                     + (shown.isEmpty() ? "" : "; it shows: " + String.join(", ", shown)));
+        }
+    }
+
+    /**
+     * Unticks the values a search found, when typing ticked them: some grids filter while you type, by every value that
+     * holds the text (Item, ItemX and Item-2 for "Item").
+     */
+    private void untickFound(Locator popup) {
+        Locator selectAll = selectAll(popup);
+        Locator first = selectAll != null ? selectAll : filterItems(popup).first();
+        if (!poll(() -> first.count() > 0 && isTicked(first), SETTLE_MS)) return;
+        if (selectAll != null) {
+            setTicked(selectAll, false, SELECT_ALL_TEXT);
+        } else if (!isWholeWindow(popup)) {
+            untickAll(popup);
+        }
+    }
+
+    /** Scrolls an open filter's list down from its top until the value is drawn, or to its end if it never is. */
+    private void scrollTo(Locator popup, Locator item) {
+        if (isWholeWindow(popup)) return;
+        boolean fromTop = true;
+        while (!item.isVisible() && (Boolean) popup.evaluate(SCROLL_LIST, fromTop)) {
+            fromTop = false;
+            grid.page().waitForTimeout(DRAWN_MS);
         }
     }
 
