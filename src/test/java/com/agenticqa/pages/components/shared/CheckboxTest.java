@@ -9,6 +9,7 @@ import org.testng.annotations.AfterClass;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.assertEquals;
@@ -115,9 +116,9 @@ public class CheckboxTest {
         return ((Number) window.evaluate("label => window.changes[label]", label)).intValue();
     }
 
-    /** The other kind: a container with role checkbox around a label, whose input is not displayed. */
+    /** The other kind: a container with role checkbox around a label; INPUT_STYLE is how its input is hidden. */
     private static final String CONTAINERS = """
-            <style>.checkbox-input { display: none; }</style>
+            <style>label { position: relative; display: flex; } .checkbox-input { INPUT_STYLE }</style>
             <div id="first"></div><div id="second"></div>
             <script>
               for (const [id, text] of [['first', 'Item A'], ['second', 'Item A plus']]) {
@@ -131,12 +132,26 @@ public class CheckboxTest {
               }
             </script>""";
 
-    @Test
-    public void ticksUnticksAndVerifiesTheContainerKind() {
-        window.setContent(CONTAINERS);
+    @DataProvider
+    public Object[][] inputStyles() {
+        return new Object[][] {{"display: none;"},
+                {"position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; z-index: 1;"}};
+    }
+
+    @Test(dataProvider = "inputStyles")
+    public void ticksUnticksAndVerifiesTheContainerKind(String inputStyle) {
+        window.setContent(CONTAINERS.replace("INPUT_STYLE", inputStyle));
         checkbox.verifyUnchecked("Item A").check("Item A").check("Item A").verifyChecked("Item A");
         checkbox.verifyUnchecked("Item A plus");
         checkbox.uncheck("Item A").verifyUnchecked("Item A");
+        assertEquals(checkbox.byLabel("Item A").getAttribute("id"), "first-checkbox");
+    }
+
+    @Test
+    public void byLabelIsTheInputItselfAndCanBeTickedWhenItLiesOverTheText() {
+        window.setContent(CONTAINERS.replace("INPUT_STYLE", (String) inputStyles()[1][0]));
+        checkbox.byLabel("Item A").check();
+        checkbox.verifyChecked("Item A").verifyUnchecked("Item A plus");
     }
 
     @Test

@@ -5,7 +5,6 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 
 import static com.agenticqa.library.healing.HealingAssertions.assertThat;
-import static com.agenticqa.pages.components.shared.SharedComponents.quoted;
 
 /**
  * The app's checkboxes, of both kinds (React Aria's {@code data-v2="checkbox"} and {@code .checkbox-container}), found
@@ -16,9 +15,6 @@ import static com.agenticqa.pages.components.shared.SharedComponents.quoted;
  */
 public final class Checkbox {
 
-    /** The visible text of a checkbox, in either kind. */
-    private static final String LABEL = "[data-slot='label'], .checkbox_text";
-
     /** The window; its locators never heal (a similar checkbox must not replace another). */
     private final Page plainPage;
 
@@ -27,28 +23,31 @@ public final class Checkbox {
         this.plainPage = HealingPage.plain(page);
     }
 
-    /** The checkbox with this label (its whole text, capitals included): the element around the input and label. */
+    /**
+     * The checkbox with this label (its whole text, capitals included): the input itself, so Playwright's
+     * {@code isChecked()} and {@code assertThat(...).isChecked()} work on it. To tick it use {@link #check}, which also
+     * works when the input is hidden.
+     */
     public Locator byLabel(String label) {
-        String text = ":text-is('" + quoted(label) + "')";
-        return plainPage.locator("[data-v2='checkbox']:has([data-slot='label']" + text + "), "
-                + ".checkbox-container:has(.checkbox_text" + text + ")");
+        return plainPage.getByLabel(label, new Page.GetByLabelOptions().setExact(true))
+                .and(plainPage.locator("input[type='checkbox']"));
     }
 
     /** Waits until the checkbox is ticked, else fails; never clicks. */
     public Checkbox verifyChecked(String label) {
-        assertThat(input(label)).isChecked();
+        assertThat(byLabel(label)).isChecked();
         return this;
     }
 
     /** Waits until the checkbox is there and not ticked, else fails; never clicks. */
     public Checkbox verifyUnchecked(String label) {
-        assertThat(input(label)).not().isChecked();
+        assertThat(byLabel(label)).not().isChecked();
         return this;
     }
 
     /** Whether the checkbox is ticked now (it waits for the checkbox to be there). */
     public boolean isChecked(String label) {
-        return input(label).isChecked();
+        return byLabel(label).isChecked();
     }
 
     /** Ticks the checkbox, and checks it is; nothing is clicked if it is ticked already. */
@@ -61,16 +60,14 @@ public final class Checkbox {
         return set(label, false);
     }
 
-    /** Clicks the label if the checkbox is not in the wanted state, then waits until it is. */
+    /**
+     * Clicks the label around the checkbox if it is not in the wanted state, then waits until it is. The label takes the
+     * click whether the input is hidden or lies, invisible, over the text.
+     */
     private Checkbox set(String label, boolean checked) {
         if (isChecked(label) != checked) {
-            byLabel(label).locator(LABEL).click();
+            byLabel(label).locator("xpath=ancestor::label[1]").click();
         }
         return checked ? verifyChecked(label) : verifyUnchecked(label);
-    }
-
-    /** The input that holds the state. */
-    private Locator input(String label) {
-        return byLabel(label).locator("input[type='checkbox']");
     }
 }
