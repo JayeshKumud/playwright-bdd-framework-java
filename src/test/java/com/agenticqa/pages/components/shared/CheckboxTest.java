@@ -114,4 +114,37 @@ public class CheckboxTest {
     private int changes(String label) {
         return ((Number) window.evaluate("label => window.changes[label]", label)).intValue();
     }
+
+    /** The other kind: a container with role checkbox around a label, whose input is not displayed. */
+    private static final String CONTAINERS = """
+            <style>.checkbox-input { display: none; }</style>
+            <div id="first"></div><div id="second"></div>
+            <script>
+              for (const [id, text] of [['first', 'Item A'], ['second', 'Item A plus']]) {
+                document.getElementById(id).innerHTML = `
+                  <div class="checkbox-container false" tabindex="0" data-testid="checkbox" role="checkbox"
+                       aria-checked="false"><div><label for="${id}-checkbox">
+                    <input class="checkbox-input false" type="checkbox" name="checkbox" id="${id}-checkbox" value="value">
+                    <span class="checkbox_icon"><svg width="16" height="16"></svg></span>
+                    <span class="checkbox_text">${text}</span>
+                  </label></div></div>`;
+              }
+            </script>""";
+
+    @Test
+    public void ticksUnticksAndVerifiesTheContainerKind() {
+        window.setContent(CONTAINERS);
+        checkbox.verifyUnchecked("Item A").check("Item A").check("Item A").verifyChecked("Item A");
+        checkbox.verifyUnchecked("Item A plus");
+        checkbox.uncheck("Item A").verifyUnchecked("Item A");
+    }
+
+    @Test
+    public void verifyFailsOnTheOtherStateAndOnAMissingCheckboxWithoutClicking() {
+        expectThrows(AssertionError.class, () -> checkbox.verifyChecked("Item A"));
+        expectThrows(AssertionError.class, () -> checkbox.verifyUnchecked("Item A plus"));
+        expectThrows(AssertionError.class, () -> checkbox.verifyChecked("Item"));
+        expectThrows(AssertionError.class, () -> checkbox.verifyUnchecked("Item"));
+        assertEquals(window.evaluate("window.changes['Item A'] + window.changes['Item A plus']"), 0);
+    }
 }
