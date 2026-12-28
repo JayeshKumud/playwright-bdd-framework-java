@@ -17,8 +17,9 @@ import static com.agenticqa.library.healing.HealingAssertions.assertThat;
 import static com.agenticqa.pages.components.shared.SharedComponents.quoted;
 
 /**
- * Date and time fields made of separate parts (React Aria: {@code data-type="hour"}, {@code "minute"},
- * {@code "day"} ...), found by the id of the {@code role=group} element around the parts:
+ * Date and time fields made of separate parts (React Aria: {@code data-type="hour"} or {@code data-cy="hour"},
+ * {@code "minute"}, {@code "day"} ...), found by the id of the {@code role=group} element around the parts, or of any
+ * element around that one field when the group's own id is generated ({@code react-aria...}):
  * {@code shared().dateTimeFields().enterTime("start_time", "17:02")}, {@code enterDate("start_date", "16/12/2025")}.
  */
 @Slf4j
@@ -47,14 +48,15 @@ public final class DateTimeFields {
         this.plainPage = HealingPage.plain(page);
     }
 
-    /** The element around one field's parts, by its id. */
+    /** The element around one field's parts, by its id: the group, or an element around only that group. */
     public Locator group(String groupId) {
         return plainPage.locator("[id='" + quoted(groupId) + "']");
     }
 
-    /** One part of a field by its data-type: hour, minute, day, month or year. */
+    /** One part of a field by its data-type, or its data-cy: hour, minute, day, month or year. */
     public Locator part(String groupId, String type) {
-        return group(groupId).locator("[data-type='" + quoted(type) + "']");
+        String name = quoted(type);
+        return group(groupId).locator("[data-type='" + name + "'], [role='spinbutton'][data-cy='" + name + "']");
     }
 
     /**
