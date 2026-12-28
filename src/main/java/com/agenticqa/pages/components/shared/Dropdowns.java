@@ -197,8 +197,8 @@ public final class Dropdowns {
     // A unit button's right-click list
 
     /**
-     * Right-clicks the button whose name is exactly {@code buttonText} (anywhere on the page, a grid cell included)
-     * and clicks the option of the list it opens: {@code selectUnit("Value A", OptionUnit.EDIT)}. If the list has no
+     * Right-clicks the button whose name or text is exactly {@code buttonText} (anywhere on the page, a grid cell
+     * included) and clicks the option of the list it opens: {@code selectUnit("Value A", OptionUnit.EDIT)}. If the list has no
      * such option it is closed and the step fails at once, naming the options it shows.
      */
     public void selectUnit(String buttonText, OptionUnit option) {
@@ -221,11 +221,20 @@ public final class Dropdowns {
         return windows.open(item::click, title);
     }
 
+    /**
+     * The button with exactly this name, or with an element in it showing exactly this text: an icon beside the text
+     * adds its title to the button's name ("Status: unknown Value A"). Never healed: another unit must not replace it.
+     */
+    private Locator unitButton(String buttonText) {
+        Locator text = plainPage.getByText(buttonText, new Page.GetByTextOptions().setExact(true));
+        return plainPage.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(buttonText).setExact(true))
+                .or(plainPage.getByRole(AriaRole.BUTTON).filter(new Locator.FilterOptions().setHas(text)))
+                .locator("visible=true").first();
+    }
+
     /** Right-clicks the button and waits for the option in the list it opens (never healed). */
     private Locator unitOption(String buttonText, OptionUnit option) {
-        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(buttonText).setExact(true))
-                .locator("visible=true").first()
-                .click(new Locator.ClickOptions().setButton(MouseButton.RIGHT));
+        unitButton(buttonText).click(new Locator.ClickOptions().setButton(MouseButton.RIGHT));
         Locator options = plainPage.locator(".ag-menu-option, [role='menuitem']").locator("visible=true");
         Locator item = options.filter(new Locator.FilterOptions()
                 .setHas(plainPage.getByText(option.text(), new Page.GetByTextOptions().setExact(true)))).first();

@@ -218,6 +218,15 @@ public class DropdownsTest {
     }
 
     @Test
+    public void selectUnitFindsAButtonWhoseIconAddsItsTitleToTheButtonsName() {
+        String icon = "<button data-testid='unit'><div title='Status: unknown' style='width:9px;height:9px'></div><span>";
+        window.setContent(UNIT_LIST.replace("<button>Value A</button>", icon + "Value B2</span></button>")
+                .replace("<button>Value B</button>", icon + "Value B</span></button>"));
+        dropdowns.selectUnit("Value B", OptionUnit.EDIT);
+        assertEquals(window.innerText("#picked"), "Value B: Edit");
+    }
+
+    @Test
     public void selectUnitFailsAtOnceNamingTheOptionsAndClosesTheList() {
         window.setContent(UNIT_LIST);
         AssertionError error = expectThrows(AssertionError.class, () -> dropdowns.selectUnit("Value A", OptionUnit.COPY));
