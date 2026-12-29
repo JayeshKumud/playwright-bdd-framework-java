@@ -9,6 +9,7 @@ import com.microsoft.playwright.PlaywrightException;
 import com.agenticqa.pages.window.WindowNavigator;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.MouseButton;
+import com.microsoft.playwright.options.WaitForSelectorState;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
@@ -20,7 +21,7 @@ import static com.agenticqa.library.healing.HealingAssertions.assertThat;
  * The app's dropdowns: the window's dropdown menu ({@code shared().dropdowns().select("Item A")}) and the filter
  * dropdowns, by the label above them ({@code dropdowns().openFilter("TEST1")}, {@code filterValue("TEST1")}). Any
  * dropdown field (dropdownV2) on a page: {@code dropdowns().selectByTestId("type-dropdown", "Value A")} or
- * {@code selectByLabel("Header 1", "Value A")}. A unit button's right-click list:
+ * {@code selectByLabel("Header 1", "Value A")}, which also takes the button dropdowns (menu-container). A unit button's right-click list:
  * {@code dropdowns().selectUnit("Value A", OptionUnit.EDIT)}.
  */
 @Slf4j
@@ -146,10 +147,44 @@ public final class Dropdowns {
                 "the dropdown '" + testId + "'", value);
     }
 
-    /** Like {@link #selectByTestId}, for the dropdown field with this label above it. */
+    /**
+     * Like {@link #selectByTestId}, for the dropdown field with this label above it: a dropdownV2, or a button
+     * dropdown (menu-container), by its own label or by the form label right before it.
+     */
     public Dropdowns selectByLabel(String label, String value) {
-        return selectIn(plainPage.locator(".dropdownV2-container:has(p.dropdownV2-label:text-is('" + escaped(label)
-                + "'))"), "the dropdown '" + label + "'", value);
+        String text = ":text-is('" + escaped(label) + "')";
+        String name = "the dropdown '" + label + "'";
+        Locator field = plainPage.locator(".dropdownV2-container:has(p.dropdownV2-label" + text + ")");
+        Locator menu = plainPage.locator(".menu-container:has(p.label" + text + "), label" + text
+                + " + .menu-container");
+        field.or(menu).first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        return field.count() > 0 ? selectIn(field, name, value) : selectInMenu(menu, name, value);
+    }
+
+    /**
+     * {@link #selectIn} for a button dropdown: its button shows the value, and its list is always in the page, with
+     * the class "inactive" while closed. A missing value closes the list by the button: Escape could close the
+     * dialog around it.
+     */
+    private Dropdowns selectInMenu(Locator menu, String name, String value) {
+        Locator button = menu.locator("button.menu-trigger");
+        Locator title = button.locator(".menu-trigger_title");
+        Locator list = menu.locator("nav.menu");
+        Pattern shown = Pattern.compile("^\\s*" + inRegExp(value) + "\\s*$");
+        if (shown.matcher(title.textContent()).matches()) return this;
+        if (menu.locator("nav.menu.inactive").count() > 0) button.click();
+        Locator option = list.getByText(value, new Locator.GetByTextOptions().setExact(true))
+                .locator("visible=true").first();
+        try {
+            option.waitFor(new Locator.WaitForOptions().setTimeout(OPTION_TIMEOUT_MS));
+        } catch (PlaywrightException notShown) {
+            List<String> texts = list.innerText().lines().map(String::strip).filter(t -> !t.isEmpty()).toList();
+            button.click();
+            throw new AssertionError(name + " has no value '" + value + "'. It shows: " + texts, notShown);
+        }
+        option.click();
+        assertThat(title).hasText(shown);
+        return this;
     }
 
     /** Opens the field unless it is open, clicks the value and checks the field shows it. */

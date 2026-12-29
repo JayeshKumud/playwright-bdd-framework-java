@@ -12,6 +12,8 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import java.util.List;
+
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
@@ -171,6 +173,79 @@ public class DropdownsTest {
                 + " Value A (new), Value B]");
         assertEquals(window.locator(".dropdownV2-input-container-open").count(), 0);
         assertEquals(fieldValue("first"), "Value B");
+    }
+
+    /**
+     * Two button dropdowns (menu-container) in a dialog that Escape closes, their values as list items or as buttons.
+     * A closed list stays in the page, hidden. {@code window.clicks} counts the clicks on their buttons.
+     */
+    private static final String BUTTON_DROPDOWNS = """
+            <style>nav.inactive { display: none; }</style>
+            <div id="dialog"><form onsubmit="return false">
+              <div><label class="title" for="itemDropdown">Header 1 of the form</label>
+                <div class="menu-container menu-container-closed" data-cy="menu-container"><p class="label">Header 1</p>
+                  <button class="menu-trigger " data-testid="dropdown-btn"><span class="menu-trigger_title">Choose an option</span>
+                    <span class="menu-trigger_icon"></span></button>
+                  <nav class="menu inactive undefined" data-cy="item-list"><ul><li><span>Value A</span></li>
+                    <li><span>Value A (new)</span></li><li><span>Value B</span></li></ul></nav></div></div>
+              <div><div class="menu-container menu-container-closed" data-cy="menu-container"><p class="label">Header 2</p>
+                  <button class="menu-trigger " data-testid="dropdown-btn"><span class="menu-trigger_title">Choose an option</span>
+                    <span class="menu-trigger_icon"></span></button>
+                  <nav class="menu inactive undefined" data-cy="item-list"><button>Value A</button>
+                    <button>Value B</button></nav></div></div>
+            </form></div>
+            <script>
+              window.clicks = 0;
+              for (const menu of document.querySelectorAll('.menu-container')) {
+                const nav = menu.querySelector('nav');
+                const toggle = () => {
+                  nav.classList.toggle('inactive');
+                  menu.classList.toggle('menu-container-closed');
+                };
+                menu.querySelector('.menu-trigger').onclick = () => { window.clicks++; toggle(); };
+                for (const item of nav.querySelectorAll('li, button')) {
+                  item.onclick = () => {
+                    menu.querySelector('.menu-trigger_title').textContent = item.textContent;
+                    toggle();
+                  };
+                }
+              }
+              document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') document.getElementById('dialog').remove();
+              });
+            </script>
+            """;
+
+    @Test
+    public void selectsAValueInAButtonDropdownByEitherLabel() {
+        window.setContent(BUTTON_DROPDOWNS);
+        dropdowns.selectByLabel("Header 1", "Value A").selectByLabel("Header 2", "Value B");
+        assertEquals(buttonDropdownValues(), List.of("Value A", "Value B"));
+        dropdowns.selectByLabel("Header 1 of the form", "Value A (new)");
+        assertEquals(buttonDropdownValues(), List.of("Value A (new)", "Value B"));
+    }
+
+    @Test
+    public void clicksAButtonDropdownOnlyWhenNeeded() {
+        window.setContent(BUTTON_DROPDOWNS);
+        window.locator(".menu-trigger").first().click();   // open already
+        dropdowns.selectByLabel("Header 1", "Value A");
+        dropdowns.selectByLabel("Header 1", "Value A");    // shown already
+        assertEquals(window.evaluate("window.clicks"), 1);
+    }
+
+    @Test
+    public void failsWhenAButtonDropdownHasNoSuchValueAndClosesOnlyItsList() {
+        window.setContent(BUTTON_DROPDOWNS);
+        AssertionError missing = expectThrows(AssertionError.class, () -> dropdowns.selectByLabel("Header 1", "Value"));
+        assertEquals(missing.getMessage(), "the dropdown 'Header 1' has no value 'Value'. It shows: [Value A,"
+                + " Value A (new), Value B]");
+        assertEquals(window.locator("nav.inactive").count(), 2);
+        assertEquals(buttonDropdownValues(), List.of("Choose an option", "Choose an option"));
+    }
+
+    private List<String> buttonDropdownValues() {
+        return window.locator(".menu-trigger_title").allTextContents();
     }
 
     private String fieldValue(String testId) {
