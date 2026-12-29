@@ -28,6 +28,9 @@ public final class Switches {
     private static final String ON =
             "input:checked, [data-selected='true'], [aria-checked='true'], [aria-pressed='true']";
 
+    /** Both kinds of open dialog, as in {@link Dialog#root()}; written here so this class needs no Dialog object. */
+    private static final String DIALOGS = "[role='dialog'][data-slot='dialog'], [data-testid='modal-box'].show";
+
     /** How often {@link #turnOnByLabel} and {@link #turnOffByLabel} click at most, when the app ignores a click. */
     private static final int CLICKS = 3;
 
@@ -145,7 +148,7 @@ public final class Switches {
 
     /** How many dialogs show now: the switch may itself be in one. */
     private int openDialogs() {
-        return new Dialog(plainPage).root().locator("visible=true").count();
+        return plainPage.locator(DIALOGS).locator("visible=true").count();
     }
 
     /** Clicks the switch if it is not in the wanted state, then waits until it is. */
