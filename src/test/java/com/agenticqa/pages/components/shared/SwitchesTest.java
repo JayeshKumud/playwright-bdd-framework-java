@@ -62,6 +62,41 @@ public class SwitchesTest {
               onclick="this.setAttribute('aria-pressed', this.getAttribute('aria-pressed') !== 'true')">Bold</button></div>
             <div data-testid="stuck"><label><input type="checkbox" onclick="event.preventDefault()">Stuck</label></div>""";
 
+    /**
+     * Switches without a data-testid, found by their text, the state only in the hidden input. The app ignores clicks
+     * for the first {@code window.busyMs} ms. "Item B" opens a dialog and stays off; "Item C" never reacts.
+     */
+    private static final String LABELLED = """
+            <div data-v2="switch"><label class="react-aria-SwitchButton">
+              <span style="position: absolute; clip: rect(0 0 0 0)"><input type="checkbox" role="switch"></span>
+              <span data-slot="container"><span data-slot="label">Item A</span></span></label></div>
+            <div data-v2="switch"><label class="react-aria-SwitchButton">
+              <span style="position: absolute; clip: rect(0 0 0 0)"><input type="checkbox" role="switch"></span>
+              <span data-slot="container"><span data-slot="label">Item B</span></span></label></div>
+            <div data-v2="switch"><label class="react-aria-SwitchButton">
+              <span style="position: absolute; clip: rect(0 0 0 0)"><input type="checkbox" role="switch"></span>
+              <span data-slot="container"><span data-slot="label">Item C</span></span></label></div>
+            <div data-v2="switch"><label class="react-aria-SwitchButton">
+              <span style="position: absolute; clip: rect(0 0 0 0)"><input type="checkbox" role="switch"></span>
+              <span data-slot="container"><span data-slot="label">Item A (new)</span></span></label></div>
+            <div id="dialogs"></div>
+            <script>
+              window.busyMs = 0;
+              window.clicks = 0;
+              const start = performance.now();
+              for (const input of document.querySelectorAll('input')) {
+                const text = input.closest('label').innerText.trim();
+                input.addEventListener('click', e => {
+                  window.clicks++;
+                  if (text === 'Item C' || performance.now() - start < window.busyMs) return e.preventDefault();
+                  if (text !== 'Item B') return;
+                  e.preventDefault();
+                  document.getElementById('dialogs').innerHTML =
+                      '<div role="dialog" data-slot="dialog"><h1>Title A</h1></div>';
+                });
+              }
+            </script>""";
+
     private Playwright playwright;
     private Browser browser;
     private Page window;
@@ -181,6 +216,50 @@ public class SwitchesTest {
     @Test
     public void failsForASwitchThatIsNotThere() {
         expectThrows(RuntimeException.class, () -> switches.turnOff("missing"));
+    }
+
+    @Test
+    public void turnsASwitchOnAndOffByItsWholeLabel() {
+        window.setContent(LABELLED);
+        switches.turnOnByLabel("Item A");
+        assertTrue(switches.isOnByLabel("Item A"));
+        assertFalse(switches.isOnByLabel("Item A (new)"));
+        switches.turnOnByLabel("Item A");    // on already
+        switches.turnOffByLabel("Item A");
+        assertFalse(switches.isOnByLabel("Item A"));
+        assertEquals(window.evaluate("window.clicks"), 2);
+    }
+
+    @Test
+    public void clicksASwitchAgainWhenTheAppWasNotReadyForTheFirstClick() {
+        window.setContent(LABELLED);
+        window.evaluate("window.busyMs = 2500");
+        switches.turnOnByLabel("Item A");
+        assertTrue(switches.isOnByLabel("Item A"));
+        assertEquals(window.evaluate("window.clicks"), 2);
+    }
+
+    @Test
+    public void aSwitchThatOpensADialogIsClickedOnce() {
+        window.setContent(LABELLED);
+        switches.turnOnByLabel("Item B");
+        new Dialog(window).waitUntilOpen().verifyTitle("Title A");
+        assertEquals(window.evaluate("window.clicks"), 1);
+    }
+
+    @Test
+    public void saysASwitchReactsToNoClickAlsoInsideAnOpenDialog() {
+        window.setContent(LABELLED);
+        window.evaluate("""
+                () => { const dialog = document.createElement('div');
+                        dialog.setAttribute('role', 'dialog');
+                        dialog.dataset.slot = 'dialog';
+                        dialog.append(...document.querySelectorAll('[data-v2=switch]'));
+                        document.body.append(dialog); }""");
+        AssertionError stuck = expectThrows(AssertionError.class, () -> switches.turnOnByLabel("Item C"));
+        assertEquals(stuck.getMessage(), "Expected the switch 'Item C' to be on or to open a dialog, but 3 clicks did"
+                + " neither");
+        assertEquals(window.evaluate("window.clicks"), 3);
     }
 
     /** How often the switch changed. */
