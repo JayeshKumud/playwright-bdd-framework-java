@@ -1,6 +1,7 @@
 package com.agenticqa.pages.components.shared;
 
 import com.agenticqa.config.Config;
+import com.agenticqa.library.healing.HealingLocator;
 import com.agenticqa.library.healing.HealingPage;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -21,6 +22,8 @@ import static com.agenticqa.pages.components.shared.SharedComponents.quoted;
  * {@code "minute"}, {@code "day"} ...), found by the id of the {@code role=group} element around the parts, or of any
  * element around that one field when the group's own id is generated ({@code react-aria...}):
  * {@code shared().dateTimeFields().enterTime("start_time", "17:02")}, {@code enterDate("start_date", "16/12/2025")}.
+ * A field without a usable id is given as a locator of the element around its parts, in every method:
+ * {@code enterTime(page.locator(".item-field"), "17:02")}.
  */
 @Slf4j
 public final class DateTimeFields {
@@ -55,8 +58,13 @@ public final class DateTimeFields {
 
     /** One part of a field by its data-type, or its data-cy: hour, minute, day, month or year. */
     public Locator part(String groupId, String type) {
+        return part(group(groupId), type);
+    }
+
+    /** {@link #part(String, String)} of the field inside a locator; a healing locator is used as a plain one. */
+    public Locator part(Locator field, String type) {
         String name = quoted(type);
-        return group(groupId).locator("[data-type='" + name + "'], [role='spinbutton'][data-cy='" + name + "']");
+        return HealingLocator.plain(field).locator("[data-type='" + name + "'], [role='spinbutton'][data-cy='" + name + "']");
     }
 
     /**
@@ -70,20 +78,30 @@ public final class DateTimeFields {
 
     /** {@link #waitUntilSettled(String)} with its own limit, in milliseconds. */
     public DateTimeFields waitUntilSettled(String groupId, int timeoutMs) {
-        Locator group = group(groupId);
+        return waitUntilSettled(group(groupId), timeoutMs);
+    }
+
+    /** {@link #waitUntilSettled(String)} for the field inside a locator. */
+    public DateTimeFields waitUntilSettled(Locator field) {
+        return waitUntilSettled(field, Config.getAssertionMs());
+    }
+
+    /** {@link #waitUntilSettled(Locator)} with its own limit, in milliseconds. */
+    public DateTimeFields waitUntilSettled(Locator field, int timeoutMs) {
+        Locator group = HealingLocator.plain(field);
         group.waitFor();
         long deadline = System.currentTimeMillis() + timeoutMs;
         String shown = group.innerText().strip();
         long steadySince = System.currentTimeMillis();
         while (System.currentTimeMillis() - steadySince < STEADY_MS) {
             if (System.currentTimeMillis() > deadline) {
-                throw new AssertionError("The field '" + groupId + "' kept changing for " + timeoutMs
+                throw new AssertionError("The field '" + group + "' kept changing for " + timeoutMs
                         + " ms (last showed '" + shown + "'): the app is still setting it");
             }
             plainPage.waitForTimeout(POLL_MS);
             String now = group.innerText().strip();
             if (!now.equals(shown)) {
-                log.info("Field '{}' changed from '{}' to '{}' while settling", groupId, shown, now);
+                log.info("Field '{}' changed from '{}' to '{}' while settling", group, shown, now);
                 shown = now;
                 steadySince = System.currentTimeMillis();
             }
@@ -99,9 +117,14 @@ public final class DateTimeFields {
      * that still ignores typed digits is then stepped to its number with the arrow keys.
      */
     public void enterTime(String groupId, String time) {
+        enterTime(group(groupId), time);
+    }
+
+    /** {@link #enterTime(String, String)} for the field inside a locator. */
+    public void enterTime(Locator field, String time) {
         LocalTime value = LocalTime.parse(time, TIME);
-        Locator minute = part(groupId, "minute");
-        Locator hour = part(groupId, "hour");
+        Locator minute = part(field, "minute");
+        Locator hour = part(field, "hour");
         String minuteDigits = "%02d".formatted(value.getMinute());
         String hourDigits = "%02d".formatted(value.getHour());
         type(minute, minuteDigits);
@@ -124,12 +147,17 @@ public final class DateTimeFields {
      * parts are in. The day goes last: the month and year decide how many days there are.
      */
     public void enterDate(String groupId, String date) {
+        enterDate(group(groupId), date);
+    }
+
+    /** {@link #enterDate(String, String)} for the field inside a locator. */
+    public void enterDate(Locator field, String date) {
         LocalDate value = LocalDate.parse(date, DATE);
-        typePart(part(groupId, "year"), "%04d".formatted(value.getYear()));
-        typePart(part(groupId, "month"), "%02d".formatted(value.getMonthValue()));
-        typePart(part(groupId, "day"), "%02d".formatted(value.getDayOfMonth()));
-        verifyShows(part(groupId, "month"), value.getMonthValue());   // still, after the day
-        verifyShows(part(groupId, "year"), value.getYear());
+        typePart(part(field, "year"), "%04d".formatted(value.getYear()));
+        typePart(part(field, "month"), "%02d".formatted(value.getMonthValue()));
+        typePart(part(field, "day"), "%02d".formatted(value.getDayOfMonth()));
+        verifyShows(part(field, "month"), value.getMonthValue());   // still, after the day
+        verifyShows(part(field, "year"), value.getYear());
     }
 
     /**
