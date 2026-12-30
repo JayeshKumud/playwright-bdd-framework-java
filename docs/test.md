@@ -51,7 +51,7 @@ System.out.println("page object window: " + pages.onCurrentWindow(ItemsPage.clas
 
 ```java
 System.out.println("data-testid: " + win.locator("[data-testid='type-dropdown']").count());
-System.out.println("dropdowns:   " + win.locator(".dropdownV2-container").count());
+System.out.println("dropdowns:   " + win.locator(".dropdownV2-container, .menu-container").count());
 System.out.println("frames:      " + win.frames().size());
 ```
 

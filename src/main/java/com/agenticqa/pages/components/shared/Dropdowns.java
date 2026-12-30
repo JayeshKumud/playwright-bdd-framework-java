@@ -20,8 +20,9 @@ import static com.agenticqa.library.healing.HealingAssertions.assertThat;
 /**
  * The app's dropdowns: the window's dropdown menu ({@code shared().dropdowns().select("Item A")}) and the filter
  * dropdowns, by the label above them ({@code dropdowns().openFilter("TEST1")}, {@code filterValue("TEST1")}). Any
- * dropdown field (dropdownV2) on a page: {@code dropdowns().selectByTestId("type-dropdown", "Value A")} or
- * {@code selectByLabel("Header 1", "Value A")}, which also takes the button dropdowns (menu-container). A unit button's right-click list:
+ * dropdown field on a page, a dropdownV2 or a button dropdown (menu-container):
+ * {@code dropdowns().selectByTestId("type-dropdown", "Value A")} or {@code selectByLabel("Header 1", "Value A")}. A
+ * unit button's right-click list:
  * {@code dropdowns().selectUnit("Value A", OptionUnit.EDIT)}.
  */
 @Slf4j
@@ -131,11 +132,12 @@ public final class Dropdowns {
         return filterInput(label).inputValue();
     }
 
-    // Any dropdown field (dropdownV2)
+    // Any dropdown field (dropdownV2 or menu-container)
 
     /**
-     * Selects a value in the dropdown field with this data-testid (on the field or an element around it) and checks
-     * the field shows it. Nothing is clicked if it shows the value already. For fields that hold one value.
+     * Selects a value in the dropdown field with this data-testid and checks the field shows it: a
+     * dropdownV2 or a button dropdown (menu-container), with the id on the field, on an element around it or on the
+     * button. Nothing is clicked if it shows the value already. For fields that hold one value.
      *
      * <pre>{@code
      * shared().dropdowns().selectByTestId("type-dropdown", "Value A");
@@ -143,8 +145,10 @@ public final class Dropdowns {
      */
     public Dropdowns selectByTestId(String testId, String value) {
         String around = "[data-testid='" + escaped(testId) + "']";
-        return selectIn(plainPage.locator(around + " .dropdownV2-container, " + around + ".dropdownV2-container"),
-                "the dropdown '" + testId + "'", value);
+        Locator field = plainPage.locator(around + " .dropdownV2-container, " + around + ".dropdownV2-container");
+        Locator menu = plainPage.locator(around + " .menu-container, " + around + ".menu-container, "
+                + ".menu-container:has(button.menu-trigger" + around + ")");
+        return selectInEither(field, menu, "the dropdown '" + testId + "'", value);
     }
 
     /**
@@ -153,10 +157,14 @@ public final class Dropdowns {
      */
     public Dropdowns selectByLabel(String label, String value) {
         String text = ":text-is('" + escaped(label) + "')";
-        String name = "the dropdown '" + label + "'";
         Locator field = plainPage.locator(".dropdownV2-container:has(p.dropdownV2-label" + text + ")");
         Locator menu = plainPage.locator(".menu-container:has(p.label" + text + "), label" + text
                 + " + .menu-container");
+        return selectInEither(field, menu, "the dropdown '" + label + "'", value);
+    }
+
+    /** Waits until the page has the dropdownV2 or the button dropdown, then selects the value in the one it has. */
+    private Dropdowns selectInEither(Locator field, Locator menu, String name, String value) {
         field.or(menu).first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
         return field.count() > 0 ? selectIn(field, name, value) : selectInMenu(menu, name, value);
     }

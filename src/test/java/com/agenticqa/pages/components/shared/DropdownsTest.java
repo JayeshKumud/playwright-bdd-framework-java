@@ -226,6 +226,16 @@ public class DropdownsTest {
     }
 
     @Test
+    public void selectsAValueInAButtonDropdownByTestIdWhereverTheIdIs() {
+        for (String on : List.of("div:has(> .menu-container)", ".menu-container", ".menu-trigger")) {
+            window.setContent(BUTTON_DROPDOWNS);
+            window.locator(on).first().evaluate("e => e.setAttribute('data-testid', 'type-dropdown')");
+            dropdowns.selectByTestId("type-dropdown", "Value A");
+            assertEquals(buttonDropdownValues(), List.of("Value A", "Choose an option"), on);
+        }
+    }
+
+    @Test
     public void clicksAButtonDropdownOnlyWhenNeeded() {
         window.setContent(BUTTON_DROPDOWNS);
         window.locator(".menu-trigger").first().click();   // open already
