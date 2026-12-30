@@ -51,7 +51,8 @@ System.out.println("page object window: " + pages.onCurrentWindow(ItemsPage.clas
 
 ```java
 System.out.println("data-testid: " + win.locator("[data-testid='type-dropdown']").count());
-System.out.println("dropdowns:   " + win.locator(".dropdownV2-container, .menu-container").count());
+System.out.println("dropdowns:   " + win.locator(".dropdownV2-container, .menu-container, "
+        + "[data-testid='hidden-select-container']").count());
 System.out.println("frames:      " + win.frames().size());
 ```
 
@@ -131,6 +132,7 @@ for (com.microsoft.playwright.Page p : page.context().pages()) {
         System.out.println("    test id:   " + box.count());
         System.out.println("    dropdowns: " + f.locator(".dropdownV2-container").count());
         System.out.println("    menus:     " + f.locator(".menu-container").count());
+        System.out.println("    selects:   " + f.locator("[data-testid='hidden-select-container']").count());
         System.out.println("    test ids:  " + f.locator("[data-testid]").evaluateAll(
                 "list => list.map(e => e.getAttribute('data-testid')).join(', ')"));
         for (int i = 0; i < box.count(); i++) {

@@ -254,6 +254,84 @@ public class DropdownsTest {
         assertEquals(buttonDropdownValues(), List.of("Choose an option", "Choose an option"));
     }
 
+    /**
+     * Two React Aria selects: a button, and a hidden native select that also holds the values. The open list is drawn
+     * at the end of the page and the rest is aria-hidden meanwhile. {@code window.clicks} counts the button clicks.
+     */
+    private static final String ARIA_SELECTS = """
+            <style>[data-testid='hidden-select-container'] { position: fixed; width: 1px; height: 1px; overflow: hidden; }
+            </style>
+            <div id="form">
+              <div data-testid="first"><div class="select"><span>Header 1</span>
+                <button type="button" aria-haspopup="listbox" aria-expanded="false"><span>Choose</span><i></i></button>
+                <div aria-hidden="true" data-testid="hidden-select-container"><label>Header 1<select tabindex="-1">
+                  <option></option><option>Value A</option><option>Value B</option></select></label></div></div></div>
+              <label>Header 2</label><div class="select" data-testid="second">
+                <button type="button" aria-haspopup="listbox" aria-expanded="false" data-testid="third"><span>Choose</span>
+                </button><div aria-hidden="true" data-testid="hidden-select-container"><label><select tabindex="-1">
+                  <option></option><option>Value A</option><option>Value B</option></select></label></div></div>
+            </div>
+            <div id="popover"></div>
+            <script>
+              window.clicks = 0;
+              const form = document.getElementById('form');
+              const popover = document.getElementById('popover');
+              const close = () => {
+                popover.innerHTML = '';
+                form.removeAttribute('aria-hidden');
+                document.querySelectorAll('button').forEach(b => b.setAttribute('aria-expanded', 'false'));
+              };
+              for (const button of document.querySelectorAll('button')) {
+                button.onclick = () => {
+                  window.clicks++;
+                  button.setAttribute('aria-expanded', 'true');
+                  form.setAttribute('aria-hidden', 'true');
+                  popover.innerHTML = `<div role="listbox"><div role="option"><span>Value A</span></div>
+                    <div role="option">Value A (new)</div><div role="option">Value B</div></div>`;
+                  for (const option of popover.querySelectorAll('[role=option]')) option.onclick = () => {
+                    button.querySelector('span').textContent = option.textContent;
+                    close();
+                  };
+                };
+              }
+              document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+            </script>
+            """;
+
+    @Test
+    public void selectsAValueInAnAriaSelectByTestIdOrLabel() {
+        window.setContent(ARIA_SELECTS);
+        dropdowns.selectByTestId("first", "Value A").selectByTestId("second", "Value B");
+        assertEquals(ariaSelectValues(), List.of("Value A", "Value B"));
+        dropdowns.selectByTestId("third", "Value A (new)");
+        assertEquals(ariaSelectValues(), List.of("Value A", "Value A (new)"));
+        dropdowns.selectByLabel("Header 1", "Value B").selectByLabel("Header 2", "Value A");
+        assertEquals(ariaSelectValues(), List.of("Value B", "Value A"));
+    }
+
+    @Test
+    public void clicksAnAriaSelectOnlyWhenNeeded() {
+        window.setContent(ARIA_SELECTS);
+        window.locator("button").first().click();        // open already
+        dropdowns.selectByTestId("first", "Value A");
+        dropdowns.selectByTestId("first", "Value A");    // shown already
+        assertEquals(window.evaluate("window.clicks"), 1);
+    }
+
+    @Test
+    public void failsWhenAnAriaSelectHasNoSuchValueAndClosesItsList() {
+        window.setContent(ARIA_SELECTS);
+        AssertionError missing = expectThrows(AssertionError.class, () -> dropdowns.selectByTestId("first", "Value"));
+        assertEquals(missing.getMessage(), "the dropdown 'first' has no value 'Value'. It shows: [Value A,"
+                + " Value A (new), Value B]");
+        assertEquals(window.locator("[role=listbox]").count(), 0);
+        assertEquals(ariaSelectValues(), List.of("Choose", "Choose"));
+    }
+
+    private List<String> ariaSelectValues() {
+        return window.locator("button[aria-haspopup] span").allTextContents();
+    }
+
     private List<String> buttonDropdownValues() {
         return window.locator(".menu-trigger_title").allTextContents();
     }

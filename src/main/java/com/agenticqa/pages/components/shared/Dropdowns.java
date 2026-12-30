@@ -20,7 +20,7 @@ import static com.agenticqa.library.healing.HealingAssertions.assertThat;
 /**
  * The app's dropdowns: the window's dropdown menu ({@code shared().dropdowns().select("Item A")}) and the filter
  * dropdowns, by the label above them ({@code dropdowns().openFilter("TEST1")}, {@code filterValue("TEST1")}). Any
- * dropdown field on a page, a dropdownV2 or a button dropdown (menu-container):
+ * dropdown field on a page, a dropdownV2, a button dropdown (menu-container) or a React Aria select:
  * {@code dropdowns().selectByTestId("type-dropdown", "Value A")} or {@code selectByLabel("Header 1", "Value A")}. A
  * unit button's right-click list:
  * {@code dropdowns().selectUnit("Value A", OptionUnit.EDIT)}.
@@ -37,6 +37,9 @@ public final class Dropdowns {
     /** The options of a unit button's right-click list: AG Grid's menu, or the app's own list "Unit Menu". */
     private static final String UNIT_OPTIONS =
             ".ag-menu-option, [role='menuitem'], [aria-label='Unit Menu'] [role='option']";
+
+    /** A React Aria select: the element right around its hidden native select. */
+    private static final String ARIA_SELECT = ":has(> [data-testid='hidden-select-container'])";
 
     /** The window; its locators heal. */
     private final Page page;
@@ -132,12 +135,12 @@ public final class Dropdowns {
         return filterInput(label).inputValue();
     }
 
-    // Any dropdown field (dropdownV2 or menu-container)
+    // Any dropdown field (dropdownV2, menu-container or React Aria select)
 
     /**
      * Selects a value in the dropdown field with this data-testid and checks the field shows it: a
-     * dropdownV2 or a button dropdown (menu-container), with the id on the field, on an element around it or on the
-     * button. Nothing is clicked if it shows the value already. For fields that hold one value.
+     * dropdownV2, a button dropdown (menu-container) or a React Aria select, with the id on the field, on an element
+     * around it or, for the last two, on the button. Nothing is clicked if it shows the value already. For fields that hold one value.
      *
      * <pre>{@code
      * shared().dropdowns().selectByTestId("type-dropdown", "Value A");
@@ -148,25 +151,56 @@ public final class Dropdowns {
         Locator field = plainPage.locator(around + " .dropdownV2-container, " + around + ".dropdownV2-container");
         Locator menu = plainPage.locator(around + " .menu-container, " + around + ".menu-container, "
                 + ".menu-container:has(button.menu-trigger" + around + ")");
-        return selectInEither(field, menu, "the dropdown '" + testId + "'", value);
+        Locator select = plainPage.locator(around + " " + ARIA_SELECT + ", " + around + ARIA_SELECT + ", "
+                + ARIA_SELECT + ":has(> button" + around + ")");
+        return selectInAny(field, menu, select, "the dropdown '" + testId + "'", value);
     }
 
     /**
      * Like {@link #selectByTestId}, for the dropdown field with this label above it: a dropdownV2, or a button
-     * dropdown (menu-container), by its own label or by the form label right before it.
+     * dropdown (menu-container) or React Aria select, by its own label or by the form label right before it.
      */
     public Dropdowns selectByLabel(String label, String value) {
         String text = ":text-is('" + escaped(label) + "')";
         Locator field = plainPage.locator(".dropdownV2-container:has(p.dropdownV2-label" + text + ")");
         Locator menu = plainPage.locator(".menu-container:has(p.label" + text + "), label" + text
                 + " + .menu-container");
-        return selectInEither(field, menu, "the dropdown '" + label + "'", value);
+        Locator select = plainPage.locator(ARIA_SELECT + ":has(> :not(button)" + text + "), label" + text
+                + " + " + ARIA_SELECT);
+        return selectInAny(field, menu, select, "the dropdown '" + label + "'", value);
     }
 
-    /** Waits until the page has the dropdownV2 or the button dropdown, then selects the value in the one it has. */
-    private Dropdowns selectInEither(Locator field, Locator menu, String name, String value) {
-        field.or(menu).first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
-        return field.count() > 0 ? selectIn(field, name, value) : selectInMenu(menu, name, value);
+    /** Waits until the page has one of the three kinds of dropdown, then selects the value in the one it has. */
+    private Dropdowns selectInAny(Locator field, Locator menu, Locator select, String name, String value) {
+        field.or(menu).or(select).first()
+                .waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+        if (field.count() > 0) return selectIn(field, name, value);
+        return menu.count() > 0 ? selectInMenu(menu, name, value) : selectInAriaSelect(select, name, value);
+    }
+
+    /**
+     * {@link #selectIn} for a React Aria select: its button shows the value, and its list is drawn elsewhere on the
+     * page, only while open. Escape closes the list alone.
+     */
+    private Dropdowns selectInAriaSelect(Locator select, String name, String value) {
+        Locator button = select.locator("button[aria-haspopup='listbox']");
+        Locator text = plainPage.getByText(value, new Page.GetByTextOptions().setExact(true));
+        Locator shown = button.and(text).or(button.locator("*").and(text)).first();
+        button.waitFor();
+        if (shown.count() > 0) return this;
+        if (!"true".equals(button.getAttribute("aria-expanded"))) button.click();
+        Locator options = plainPage.locator("[role='listbox'] [role='option']").locator("visible=true");
+        Locator option = options.and(text).or(options.filter(new Locator.FilterOptions().setHas(text))).first();
+        try {
+            option.waitFor(new Locator.WaitForOptions().setTimeout(OPTION_TIMEOUT_MS));
+        } catch (PlaywrightException notShown) {
+            List<String> texts = options.allInnerTexts().stream().map(String::strip).toList();
+            plainPage.keyboard().press("Escape");
+            throw new AssertionError(name + " has no value '" + value + "'. It shows: " + texts, notShown);
+        }
+        option.click();
+        assertThat(shown).isVisible();
+        return this;
     }
 
     /**
