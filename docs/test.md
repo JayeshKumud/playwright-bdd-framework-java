@@ -112,3 +112,42 @@ System.out.println("5 value after:  [" + input.inputValue() + "]");
 The code these steps copy is `selectIn` and `fieldOption` in
 [Dropdowns](../src/main/java/com/agenticqa/pages/components/shared/Dropdowns.java). A project that copies the class
 needs the same version of both.
+
+## 6. It works in one environment and not in the other
+
+Run this in **both** environments, right before the select that fails, and compare the output. It waits 10 seconds,
+then looks in every window and every iframe. `page` is the `Page` of the class the code is in. Copy it exactly:
+`count()` needs its brackets, and `data-testid` values are case-sensitive.
+
+```java
+String testId = "type-dropdown";
+page.waitForTimeout(10000);
+System.out.println("THIS CLASS USES: " + page.title() + " | " + page.url());
+for (com.microsoft.playwright.Page p : page.context().pages()) {
+    System.out.println("WINDOW: " + p.title() + " | " + p.url());
+    for (com.microsoft.playwright.Frame f : p.frames()) {
+        com.microsoft.playwright.Locator box = f.locator("[data-testid='" + testId + "']");
+        System.out.println("  FRAME: " + f.url());
+        System.out.println("    test id:   " + box.count());
+        System.out.println("    dropdowns: " + f.locator(".dropdownV2-container").count());
+        System.out.println("    menus:     " + f.locator(".menu-container").count());
+        System.out.println("    test ids:  " + f.locator("[data-testid]").evaluateAll(
+                "list => list.map(e => e.getAttribute('data-testid')).join(', ')"));
+        for (int i = 0; i < box.count(); i++) {
+            System.out.println("    html " + i + ":    " + box.nth(i).evaluate("e => e.parentElement.outerHTML"));
+        }
+    }
+}
+page.screenshot(new com.microsoft.playwright.Page.ScreenshotOptions()
+        .setPath(java.nio.file.Paths.get("target/dropdown.png")));
+```
+
+Then open `target/dropdown.png` and check whether the dropdown is on it.
+
+| Output in the failing environment | Means | Fix |
+|---|---|---|
+| `test id: 1`, in the window this class uses | the page was only slow, or the field is built in another way | wait for the form before the select; if it still fails, compare the `html` lines of both environments |
+| `test id: 1`, in another `WINDOW` | the page object uses the wrong window | see step 2 |
+| `test id: 1`, under a second `FRAME` of the window | the dropdown is inside an iframe | the locator must go through `frameLocator(...)` |
+| `test id: 0` everywhere, the dropdown is on the screenshot | the test id is different or missing there | take the right one from `test ids`, or use `selectByLabel` |
+| `test id: 0` everywhere, no dropdown on the screenshot | the form did not open | check the step before it, and that environment's user and data |
