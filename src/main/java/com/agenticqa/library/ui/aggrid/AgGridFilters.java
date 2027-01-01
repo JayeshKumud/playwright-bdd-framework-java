@@ -1,5 +1,6 @@
 package com.agenticqa.library.ui.aggrid;
 
+import com.agenticqa.config.Config;
 import lombok.extern.slf4j.Slf4j;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -84,7 +85,7 @@ public final class AgGridFilters {
      * scrolled into view and hovered (some themes show the button only then).
      */
     public Locator button(String header) {
-        if (hasPanel()) {
+        if (filteredInPanel(header)) {
             setPanelOpen(true);
             Locator column = panelColumn(header);
             waitAttached(column, "the column '" + header + "' in the Filters side panel of " + grid.name());
@@ -95,6 +96,14 @@ public final class AgGridFilters {
         waitAttached(cell, "the column '" + header + "' of " + grid.name());
         cell.scrollIntoViewIfNeeded();
         cell.hover();
+        if (cell.locator(button).count() == 0) {
+            List<String> sideButtons = grid.root().locator(".ag-side-buttons button").allInnerTexts().stream()
+                    .map(String::trim).toList();
+            throw new AssertionError("The column '" + header + "' of " + grid.name() + " has no filter button after " + Config.getAssertionMs()
+                    + " ms, on " + grid.page().url() + ": its header has no '" + button + "' (headerFilterButton of ag-grid.json), and the grid's side bar has no"
+                    + " Filters button (filterPanelButton; " + (sideButtons.isEmpty() ? "it has no side bar"
+                    : "its buttons: " + sideButtons) + ")");
+        }
         return cell.locator(button);
     }
 
@@ -386,6 +395,30 @@ public final class AgGridFilters {
         return selector != null && grid.root().locator(selector).count() > 0;
     }
 
+    /**
+     * Whether the column is filtered in the side panel, and not by a button in its header. Waits up to
+     * ui.waits.assertionMs until the grid's loading overlay is gone and one of the two buttons is drawn, so a grid
+     * that is still loading can be filtered without waiting for it first.
+     *
+     * @throws AssertionError if the grid is still loading after that time
+     */
+    private boolean filteredInPanel(String header) {
+        String button = AgGrid.partSelector("headerFilterButton");
+        boolean ready = poll(() -> !isLoading()
+                && (hasPanel() || button != null && grid.headerCell(header).locator(button).count() > 0),
+                Config.getAssertionMs());
+        if (!ready && isLoading()) {
+            throw new AssertionError("Cannot filter the column '" + header + "': " + grid.name()
+                    + " was still loading after " + Config.getAssertionMs() + " ms, on " + grid.page().url());
+        }
+        return hasPanel();
+    }
+
+    private boolean isLoading() {
+        String overlay = AgGrid.partSelector("loadingOverlay");
+        return overlay != null && grid.root().locator(overlay).locator("visible=true").count() > 0;
+    }
+
     /** Opens or closes the Filters side panel with its button in the side bar, if it is not that way yet. */
     private void setPanelOpen(boolean open) {
         Locator button = grid.root().locator(part("filterPanelButton", "it has no Filters side panel")).first();
@@ -487,7 +520,7 @@ public final class AgGridFilters {
      * filter the newest filterPopup, else the whole window.
      */
     private Locator openFilter(String header, String what) {
-        if (hasPanel()) return openPanelFilter(header, what);
+        if (filteredInPanel(header)) return openPanelFilter(header, what);
         button(header).click();
         Page page = grid.page();
         Locator popup = filterPopup();

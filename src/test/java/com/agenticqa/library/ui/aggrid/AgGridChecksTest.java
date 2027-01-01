@@ -766,6 +766,50 @@ public class AgGridChecksTest {
         assertEquals(grid.columnValues("Name"), List.of("ItemX"));
     }
 
+    @Test
+    public void aSidePanelDrawnAfterTheGridIsWaitedFor() {
+        page.setContent(PANEL_GRID);
+        page.evaluate("""
+                () => {
+                  const bar = document.querySelector('.ag-side-bar');
+                  const grid = bar.parentElement;
+                  bar.remove();
+                  setTimeout(() => grid.appendChild(bar), 1500);
+                }""");
+        AgGrid grid = new AgGrid(page, healer, "Status");
+        grid.filters().verify("Status", "Closed");
+        assertEquals(grid.columnValues("Name"), List.of("ItemX"));
+    }
+
+    @Test
+    public void aGridStillLoadingIsWaitedForAndNamedIfItNeverLoads() {
+        page.setContent(PANEL_GRID);
+        String cover = """
+                ms => {
+                  const overlay = document.createElement('div');
+                  overlay.className = 'ag-overlay-loading-wrapper';
+                  overlay.style = 'position: fixed; inset: 0';
+                  overlay.textContent = 'Loading...';
+                  document.querySelector('.ag-root-wrapper').appendChild(overlay);
+                  if (ms > 0) setTimeout(() => overlay.remove(), ms);
+                }""";
+        AgGrid grid = new AgGrid(page, healer, "Status");
+        page.evaluate(cover, 1500);
+        grid.filters().verify("Status", "Closed");
+        page.evaluate(cover, 0);
+        AssertionError loading = expectThrows(AssertionError.class, () -> grid.filters().verify("Status", "Open"));
+        assertTrue(loading.getMessage().startsWith("Cannot filter the column 'Status': the grid with the column 'Status'"
+                + " was still loading after"), loading.getMessage());
+    }
+
+    @Test
+    public void aGridWithNeitherKindOfFilterButtonFailsNamingWhatItsSideBarHas() {
+        AgGrid grid = agGrid(PANEL_GRID.replace(">Filters<", ">Search<"));
+        AssertionError none = expectThrows(AssertionError.class, () -> grid.filters().verify("Status", "Closed"));
+        assertTrue(none.getMessage().contains("The column 'Status' of the grid has no filter button after"), none.getMessage());
+        assertTrue(none.getMessage().contains("its buttons: [Columns, Search]"), none.getMessage());
+    }
+
     /** A grid picked by a column or a container has a longer locator, which once took the driver's whole memory. */
     @Test(timeOut = 60_000)
     public void aGridPickedByColumnOrContainerIsFilteredWithoutExhaustingTheDriver() {
