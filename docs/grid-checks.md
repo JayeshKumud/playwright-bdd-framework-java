@@ -120,7 +120,8 @@ is searched for when the list does not show it), and tree lists (`treeitem`s).
 The steps and methods are the same wherever the grid has its filters:
 
 - **Filters side panel** (the grid's side bar has a **Filters** button): clicks **Filters**, opens the column with its
-  **>**, searches for the value, ticks only that value, then closes the panel and checks the column in the grid.
+  **>**, clicks **Clear**, unticks **(Select All)**, types the value in the search box, ticks it, then closes the panel
+  and checks the column in the grid.
   The column must have the same name in the panel as in the grid's header.
 - **Header filters** (no such button): clicks the filter button in the column's header.
 

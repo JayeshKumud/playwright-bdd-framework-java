@@ -42,6 +42,12 @@ public final class AgGridFilters {
     /** How {@link #SELECT_ALL} is named in failures. */
     private static final String SELECT_ALL_TEXT = "(Select All)";
 
+    /** CSS: a filter's checkboxes. */
+    private static final String CHECKBOXES = "input[type='checkbox'], [role='checkbox']";
+
+    /** CSS: a filter's values that are not plain checkboxes: a tree list's items and a list's options. */
+    private static final String ROWS = "[role='treeitem'], [role='option']";
+
     /** The operator of a text filter that leaves only the value itself. */
     private static final String EQUALS = "Equals";
 
@@ -118,12 +124,18 @@ public final class AgGridFilters {
         return this;
     }
 
-    /** Ticks only this value in an open filter's list; returns how a cell is compared with it. */
+    /**
+     * Ticks only this value in an open filter's list: clicks Clear if the filter has it, unticks every value, searches
+     * for the value and ticks it. Returns how a cell is compared with it.
+     */
     private BiPredicate<String, String> tickOnly(Locator popup, String value, String what) {
         Locator search = emptiedSearch(popup);
+        boolean cleared = clickClear(popup);
         Locator selectAll = selectAll(popup);
         if (selectAll != null) {
-            // from all or part ticked: tick them all, then untick them all
+            // Clear ticks every value, perhaps a moment later: wait for it, as a click before it would be undone
+            if (cleared) poll(() -> isTicked(selectAll), SETTLE_MS);
+            // all ticked, then none; before the search, as after it (Select All) is only the values found
             setTicked(selectAll, true, SELECT_ALL_TEXT);
             setTicked(selectAll, false, SELECT_ALL_TEXT);
         } else if (!isWholeWindow(popup)) {
@@ -156,7 +168,9 @@ public final class AgGridFilters {
 
     /** What an open filter shows once it is ready: a value to tick, or a text filter's operator. */
     private static Locator filterContent(Locator popup) {
-        return filterItems(popup).or(operator(popup)).first();
+        String operator = AgGrid.partSelector("filterOperator");
+        return popup.locator(CHECKBOXES + ", " + ROWS + (operator == null ? "" : ", " + operator))
+                .locator("visible=true").first();
     }
 
     /**
@@ -512,10 +526,7 @@ public final class AgGridFilters {
      * order they show.
      */
     private static Locator filterItems(Locator where) {
-        return where.getByRole(AriaRole.CHECKBOX)
-                .or(where.getByRole(AriaRole.TREEITEM))
-                .or(where.getByRole(AriaRole.OPTION))
-                .locator("visible=true");
+        return where.locator(CHECKBOXES + ", " + ROWS).locator("visible=true");
     }
 
     /**
@@ -525,35 +536,34 @@ public final class AgGridFilters {
      * 2024 is named "2024 Filter Value").
      *
      * <p>For a tree list filter showing 2023 and 2024, {@code filterItem(popup, "2024")} returns the tree item 2024.
+     *
+     * <p>Do not write this with {@code or} or {@code filter(has)}: each repeats the whole path to the filter, and for a
+     * grid picked by column or container that makes Playwright's driver run out of memory ("Playwright connection
+     * closed"). On the whole window the path is short, so there it is fine.
      */
     private static Locator filterItem(Locator where, Object name) {
-        Locator rows = where.getByRole(AriaRole.TREEITEM).or(where.getByRole(AriaRole.OPTION));
-        Locator.GetByRoleOptions checkbox = new Locator.GetByRoleOptions();
-        Locator text;
-        Pattern wholeText;
+        Locator.GetByRoleOptions named = new Locator.GetByRoleOptions();
+        String shows;
         if (name instanceof Pattern pattern) {
-            wholeText = pattern;
-            text = where.page().getByText(pattern);
-            checkbox.setName(pattern);
+            named.setName(pattern);
+            shows = "contains(translate(normalize-space(.), 'SELECTA', 'selecta'), 'select all')";
         } else {
-            String value = (String) name;
-            wholeText = Pattern.compile("^\\s*" + escapeRegExp(value) + "\\s*$");
-            text = where.page().getByText(value, new Page.GetByTextOptions().setExact(true));
-            checkbox.setName(value).setExact(true);
+            named.setName((String) name).setExact(true);
+            shows = "normalize-space(.) = " + xpathString(((String) name).trim().replaceAll("\\s+", " "));
         }
-        return rows.filter(new Locator.FilterOptions().setHasText(wholeText))
-                .or(rows.filter(new Locator.FilterOptions().setHas(text)))
-                .or(where.getByRole(AriaRole.CHECKBOX, checkbox))
-                .locator("visible=true")
-                .first();
+        Locator row = where.locator("xpath=.//*[@role='treeitem' or @role='option'][" + shows + " or .//*[" + shows + "]]");
+        Locator checkbox = where.getByRole(AriaRole.CHECKBOX, named);
+        Locator item;
+        if (isWholeWindow(where)) item = row.or(checkbox);
+        else item = where.locator(ROWS).locator("visible=true").count() > 0 ? row : checkbox;
+        return item.locator("visible=true").first();
     }
 
-    /**
-     * Returns the text with every regular expression character escaped, so a Pattern matches it as it is. Not
-     * Pattern.quote: its \Q...\E does not work in the browser, where Playwright runs the Pattern.
-     */
-    private static String escapeRegExp(String text) {
-        return text.replaceAll("[.*+?^${}()|\\[\\]\\\\]", "\\\\$0");
+    /** Returns the text as an XPath string; one with both kinds of quotes has to be put together by concat. */
+    private static String xpathString(String text) {
+        if (!text.contains("'")) return "'" + text + "'";
+        if (!text.contains("\"")) return "\"" + text + "\"";
+        return "concat('" + text.replace("'", "', \"'\", '") + "')";
     }
 
     /**

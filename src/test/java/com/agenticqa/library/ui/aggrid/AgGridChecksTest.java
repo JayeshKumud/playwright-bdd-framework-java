@@ -766,6 +766,26 @@ public class AgGridChecksTest {
         assertEquals(grid.columnValues("Name"), List.of("ItemX"));
     }
 
+    /** A grid picked by a column or a container has a longer locator, which once took the driver's whole memory. */
+    @Test(timeOut = 60_000)
+    public void aGridPickedByColumnOrContainerIsFilteredWithoutExhaustingTheDriver() {
+        page.setContent(PANEL_GRID);
+        for (AgGrid grid : List.of(new AgGrid(page, healer, "Status"),
+                new AgGrid(page, healer, page.locator("body"), "body"))) {
+            grid.waitUntilLoaded().filters().verify("Status", "Closed").reset("Status").verify("Code", "C1").reset("Code");
+            assertEquals(grid.columnValues("Name"), List.of("Item", "ItemX", "Item-2"));
+        }
+    }
+
+    @Test
+    public void aValueWithQuotesBackslashesOrHighlightedPartsIsFoundByItsWholeText() {
+        AgGrid grid = agGrid(PANEL_GRID.replace("['Item-2', 'Open', 'C2']", "['A \"b\" \\\\ (c)\\'s', 'I_MAX_I', 'C2']")
+                .replace("'\"><div>' + text +", "'\"><div>' + text.replace('I_MAX', '<b>I_MAX</b>') +")
+                .replace("data-v=\"' + text + '\"'", "data-v=\"' + text.replaceAll('\"', '&quot;') + '\"'"));
+        grid.filters().verify("Name", "A \"b\" \\ (c)'s").verify("Status", "I_MAX_I");
+        assertEquals(grid.columnValues("Code"), List.of("C2"));
+    }
+
     @Test
     public void aWindowClosedWhileFilteringIsReportedWhereItHappenedNotWhenClosingTheFilter() {
         AgGrid grid = agGrid(PANEL_GRID);
