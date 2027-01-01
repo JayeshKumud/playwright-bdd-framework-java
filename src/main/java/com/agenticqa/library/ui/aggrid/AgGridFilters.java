@@ -444,9 +444,17 @@ public final class AgGridFilters {
 
     /**
      * Closes an open filter, and the side panel it is in, so the next one opened is the only one; what it filters by
-     * stays.
+     * stays. Only logs a failure: this runs after the filtering, whose own error must not be hidden.
      */
     private void closeFilter(String header, Locator popup) {
+        try {
+            closeOpenFilter(header, popup);
+        } catch (RuntimeException | AssertionError e) {
+            log.warn("Could not close the filter of the column '{}': {}", header, firstLine(e));
+        }
+    }
+
+    private void closeOpenFilter(String header, Locator popup) {
         if (hasPanel()) {
             closePanel(header);
             return;

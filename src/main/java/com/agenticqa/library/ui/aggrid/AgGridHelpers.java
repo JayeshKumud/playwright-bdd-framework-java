@@ -2,7 +2,7 @@ package com.agenticqa.library.ui.aggrid;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.PlaywrightException;
+import com.microsoft.playwright.TimeoutError;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
 import java.util.function.BooleanSupplier;
@@ -28,17 +28,17 @@ final class AgGridHelpers {
     static void waitAttached(Locator element, String what) {
         try {
             element.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED).setTimeout(COLUMN_TIMEOUT));
-        } catch (PlaywrightException missing) {
+        } catch (TimeoutError missing) {
             throw new AssertionError(what + " is not shown within " + COLUMN_TIMEOUT + " ms");
         }
     }
 
-    /** Whether the element becomes visible within the time. */
+    /** Whether the element becomes visible within the time; a closed window or browser is an error, not false. */
     static boolean visibleWithin(Locator element, int timeoutMs) {
         try {
             element.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE).setTimeout(timeoutMs));
             return true;
-        } catch (PlaywrightException notShown) {
+        } catch (TimeoutError notShown) {
             return false;
         }
     }

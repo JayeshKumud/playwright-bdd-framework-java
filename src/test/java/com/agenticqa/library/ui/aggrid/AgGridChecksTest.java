@@ -8,6 +8,7 @@ import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
+import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.options.AriaRole;
 import org.testng.annotations.AfterClass;
 import org.testng.annotations.AfterMethod;
@@ -763,6 +764,16 @@ public class AgGridChecksTest {
         assertThat(page.getByPlaceholder("Search...").locator("visible=true")).hasCount(1);
         grid.filters().verify("Status", "Closed");
         assertEquals(grid.columnValues("Name"), List.of("ItemX"));
+    }
+
+    @Test
+    public void aWindowClosedWhileFilteringIsReportedWhereItHappenedNotWhenClosingTheFilter() {
+        AgGrid grid = agGrid(PANEL_GRID);
+        page.evaluate("() => document.addEventListener('change', () => console.log('ticked'))");
+        page.onConsoleMessage(message -> page.close());
+        PlaywrightException closed = expectThrows(PlaywrightException.class, () -> grid.filters().verify("Name", "Item"));
+        List<String> methods = Stream.of(closed.getStackTrace()).map(StackTraceElement::getMethodName).toList();
+        assertTrue(methods.contains("tickOnly") && !methods.contains("closeFilter"), methods.toString());
     }
 
     @Test
