@@ -116,7 +116,7 @@ public final class AgGrid {
         return new AgGridColumns(this);
     }
 
-    /** This grid's header filters ({@link AgGridFilters}). */
+    /** This grid's column filters, in its Filters side panel or its headers ({@link AgGridFilters}). */
     public AgGridFilters filters() {
         return new AgGridFilters(this);
     }

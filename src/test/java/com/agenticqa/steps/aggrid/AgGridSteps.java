@@ -266,7 +266,7 @@ public class AgGridSteps {
         agGrid().waitUntilLoaded().columns().verifyMinWidth(header, minWidth);
     }
 
-    /** Clicks a column's filter button. */
+    /** Opens a column's filter: in the Filters side panel if the grid has one, else by the button in its header. */
     @When("I click the filter button of grid column {string}")
     public void clickFilterButton(String header) {
         agGrid().waitUntilLoaded().filters().button(header).click();

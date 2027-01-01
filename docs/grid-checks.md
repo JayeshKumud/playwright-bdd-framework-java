@@ -2,7 +2,7 @@
 
 Three classes check what a user does with a grid's header, one per part, each reached from the grid:
 [`AgGridColumns`](../src/main/java/com/agenticqa/library/ui/aggrid/AgGridColumns.java) (shown, width, resize),
-[`AgGridFilters`](../src/main/java/com/agenticqa/library/ui/aggrid/AgGridFilters.java) (header filters) and
+[`AgGridFilters`](../src/main/java/com/agenticqa/library/ui/aggrid/AgGridFilters.java) (column filters) and
 [`AgGridSorting`](../src/main/java/com/agenticqa/library/ui/aggrid/AgGridSorting.java) (sorting).
 
 ```java
@@ -16,7 +16,8 @@ windows.current().agGridIn("rightPanel").waitUntilLoaded().columns().verifyVisib
 The steps use the grid of the current window (or the one picked with "I use the grid ...", see
 [multiple-grids.md](multiple-grids.md)). The header parts it needs are in
 [`locators/ag-grid.json`](../src/main/resources/locators/ag-grid.json): `headerResize`, `headerFilterButton`,
-`headerLabel`, `filterPopup` and `filterSearch` (AG Grid's classes). Failures are `AssertionError`s that name the
+`headerLabel`, `filterPopup`, `filterSearch`, `filterPanel...`, `filterClear`, `filterOperator...` and
+`filterText` (AG Grid's classes). Failures are `AssertionError`s that name the
 grid, the column and the values shown.
 
 ## Columns
@@ -103,7 +104,7 @@ assertThat(grid.page().getByRole(AriaRole.TOOLTIP)).hasText("Valid");
 - If the name is an attribute (`title`, `alt`), no hover is needed: `assertThat(icon).hasAttribute("alt", "Valid")`.
 - Do not check an image's `src`: it is only the drawing, and changes when the icon is redrawn.
 
-## Header filters
+## Column filters
 
 ```gherkin
 When I click the filter button of grid column "Name"
@@ -116,12 +117,27 @@ For each column: opens its filter, ticks only that value, checks the column show
 again. It works with a plain checkbox list, AG Grid's set filter with **(Select All)** and a search box (the value
 is searched for when the list does not show it), and tree lists (`treeitem`s).
 
+The steps and methods are the same wherever the grid has its filters:
+
+- **Filters side panel** (the grid's side bar has a **Filters** button): clicks **Filters**, opens the column with its
+  **>**, searches for the value, ticks only that value, then closes the panel and checks the column in the grid.
+  The column must have the same name in the panel as in the grid's header.
+- **Header filters** (no such button): clicks the filter button in the column's header.
+
+Which kind of filter the column has is seen once it is open:
+
+- **List of values**: as above. `reset` ticks **(Select All)**; the same as **Clear**, but it also works
+  where Clear only ticks the values and leaves the grid filtered (seen in a plain AG Grid 34).
+- **Text filter** (an operator and a **Filter...** box): clicks **Clear**, chooses **Equals**, types the value. If
+  **Equals** is not offered the operator stays (such as **Contains**), and the cells need only contain the value.
+  `reset` empties the box.
+
 | Java (`grid.filters()`) | What it does |
 |---|---|
 | `verify("Time", "21:01")` | filters the column, checks it shows only that value, and leaves the filter on |
 | `reset("Time")` | takes the column's filter off |
 | `verify(Map.of("Time", "21:01", "Count", "251"))` | checks each column on its own, resetting its filter after it (the step above) |
-| `button("Name")` | the column's filter button |
+| `button("Name")` | what opens the column's filter: its **>** in the side panel (opened first), or its header's filter button |
 
 ## Sorting
 

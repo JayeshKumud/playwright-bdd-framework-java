@@ -1,5 +1,5 @@
 {
-  "_comment": "Locators of the data grid every page has (AgGrid), written for AG Grid's standard markup: column headers .ag-header-cell with col-id, rows .ag-row with row-index, cells .ag-cell with col-id. Adjust the selectors here if the grid differs; AgGrid builds its row and cell lookups from them; headerResize, headerFilterButton and headerLabel are searched inside a header cell, filterPopup holds an open filter's checkboxes and filterSearch is its search box (AgGridColumns, AgGridFilters, AgGridSorting). Remove those five if the grid has no such parts: those classes then say so. Healing is off: grid content changes with the data.",
+  "_comment": "Locators of the data grid every page has (AgGrid), written for AG Grid's standard markup: column headers .ag-header-cell with col-id, rows .ag-row with row-index, cells .ag-cell with col-id. Adjust the selectors here if the grid differs; AgGrid builds its row and cell lookups from them; headerResize, headerFilterButton and headerLabel are searched inside a header cell, filterPopup holds an open filter's checkboxes and filterSearch is its search box (AgGridColumns, AgGridFilters, AgGridSorting). filterPanelButton opens the Filters side panel; a grid that has it is filtered there, not in its headers: filterPanelColumn is a column's part of it, filterPanelTitle and filterPanelArrow are searched inside that part, and filterClear, filterOperator and filterText inside an open filter. Remove any of these the grid has no such part for: those classes then say so. Healing is off: grid content changes with the data.",
   "root": {
     "selector": ".ag-root-wrapper",
     "description": "the grid",
@@ -38,6 +38,46 @@
   "filterSearch": {
     "selector": ".ag-mini-filter input",
     "description": "the search box of an open column filter (AgGridFilters.verify)",
+    "heal": false
+  },
+  "filterPanelButton": {
+    "selector": ".ag-side-button-button:has(.ag-side-button-label:text-is('Filters'))",
+    "description": "the side bar's Filters button, which opens and closes the side panel (AgGridFilters)",
+    "heal": false
+  },
+  "filterPanelColumn": {
+    "selector": ".ag-filter-toolpanel-group:has(> .ag-group-title-bar .ag-group-title:text-is('HEADER'))",
+    "description": "the column HEADER in the Filters side panel: its name, and its filter once expanded (AgGridFilters)",
+    "heal": false
+  },
+  "filterPanelTitle": {
+    "selector": ":scope > .ag-group-title-bar",
+    "description": "the line with the column's name, whose aria-expanded tells if its filter is open, searched inside filterPanelColumn",
+    "heal": false
+  },
+  "filterPanelArrow": {
+    "selector": ":scope > .ag-group-title-bar .ag-group-title-bar-icon:not(.ag-hidden)",
+    "description": "the arrow (>) that expands or collapses the column, searched inside filterPanelColumn",
+    "heal": false
+  },
+  "filterClear": {
+    "selector": ".ag-filter-apply-panel [data-ref='clearFilterButton']",
+    "description": "the Clear button of an open column filter (AgGridFilters, for text filters)",
+    "heal": false
+  },
+  "filterOperator": {
+    "selector": ".ag-filter-select [role='combobox']",
+    "description": "a text filter's operator dropdown (Contains, Equals ...), searched inside an open filter (AgGridFilters)",
+    "heal": false
+  },
+  "filterOperatorOption": {
+    "selector": ".ag-select-list [role='option']",
+    "description": "an operator in the open operator dropdown, which is drawn outside the filter (AgGridFilters)",
+    "heal": false
+  },
+  "filterText": {
+    "selector": ".ag-filter-from input",
+    "description": "the 'Filter...' box of a text filter, searched inside an open filter (AgGridFilters)",
     "heal": false
   },
   "loadingOverlay": {

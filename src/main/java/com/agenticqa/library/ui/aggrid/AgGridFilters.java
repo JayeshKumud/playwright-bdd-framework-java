@@ -10,6 +10,7 @@ import com.microsoft.playwright.options.WaitForSelectorState;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
@@ -22,8 +23,15 @@ import static com.agenticqa.library.ui.aggrid.AgGridHelpers.visibleWithin;
 import static com.agenticqa.library.ui.aggrid.AgGridHelpers.waitAttached;
 
 /**
- * A grid's header filters: filter a column by a value and check it then shows only that value.
+ * A grid's column filters: filter a column by a value and check it then shows only that value.
  * {@code pages.price().agGrid().waitUntilLoaded().filters().verify("Header 1", "Value A")}
+ *
+ * <p>A grid with a "Filters" button in its side bar is filtered in that side panel: the panel is opened, the column
+ * expanded in it, and the panel closed again before the grid is read. Any other grid is filtered by the filter buttons
+ * in its column headers. The methods are the same for both.
+ *
+ * <p>Both kinds of filter work: a list of values to tick, and a text filter (an operator such as Contains or Equals, and
+ * a "Filter..." box to type in). {@link #verify} and {@link #reset} see which one the column has.
  */
 @Slf4j
 public final class AgGridFilters {
@@ -34,7 +42,10 @@ public final class AgGridFilters {
     /** How {@link #SELECT_ALL} is named in failures. */
     private static final String SELECT_ALL_TEXT = "(Select All)";
 
-    /** How long an open filter gets to react to a search. */
+    /** The operator of a text filter that leaves only the value itself. */
+    private static final String EQUALS = "Equals";
+
+    /** How long an open filter gets to react to a search, or the grid to a typed value. */
     private static final int SETTLE_MS = 700;
 
     /** How long a filter's list gets to draw its values after each scroll. */
@@ -61,8 +72,18 @@ public final class AgGridFilters {
         this.grid = grid;
     }
 
-    /** A column's filter button, its header scrolled into view and hovered (some themes show it only then). */
+    /**
+     * What opens a column's filter when clicked: in a grid with a Filters side panel, the arrow next to the column's
+     * name in that panel (the panel is opened first); else the filter button in the column's header, the header
+     * scrolled into view and hovered (some themes show the button only then).
+     */
     public Locator button(String header) {
+        if (hasPanel()) {
+            setPanelOpen(true);
+            Locator column = panelColumn(header);
+            waitAttached(column, "the column '" + header + "' in the Filters side panel of " + grid.name());
+            return column.locator(part("filterPanelArrow", "its side panel cannot expand a column"));
+        }
         String button = part("headerFilterButton", "its columns have no filter button");
         Locator cell = grid.headerCell(header);
         waitAttached(cell, "the column '" + header + "' of " + grid.name());
@@ -72,49 +93,142 @@ public final class AgGridFilters {
     }
 
     /**
-     * Filters a column by one value and checks the column then shows only that value. The filter stays on, also when
+     * Filters a column by one value, closes the filter (and the side panel it is in, if any), and checks the column
+     * then shows only that value. The filter stays on, also when
      * the check fails: take it off with {@link #reset}. A filter already on this column is replaced; those of other
      * columns stay. Values are never healed: a missing one must fail.
+     *
+     * <p>A text filter is cleared, set to "Equals" and given the value. If it does not offer "Equals", its operator
+     * stays as it is (such as Contains) and the cells need only contain the value.
      */
     public AgGridFilters verify(String header, String value) {
         String what = "the column '" + header + "' of " + grid.name();
         Locator popup = openFilter(header, what);
+        BiPredicate<String, String> matches;
         try {
-            Locator search = emptiedSearch(popup);
-            Locator selectAll = selectAll(popup);
-            if (selectAll != null) {
-                // from all or part ticked: tick them all, then untick them all
-                setTicked(selectAll, true, SELECT_ALL_TEXT);
-                setTicked(selectAll, false, SELECT_ALL_TEXT);
-            } else if (!isWholeWindow(popup)) {
-                untickAll(popup);
+            if (isTextFilter(popup)) {
+                matches = typeValue(popup, value, what) ? AgGrid::sameValue : AgGridFilters::containsText;
+            } else {
+                matches = tickOnly(popup, value, what);
             }
-            Locator item = filterItem(popup, value);
-            // a long list shows only the values that fit: the search box, or scrolling, shows the wanted one
-            if (search != null && !item.isVisible()) {
-                search.fill(value);
-                untickFound(popup);
-            }
-            if (!visibleWithin(item, SETTLE_MS)) scrollTo(popup, item);
-            waitForItem(popup, item, "the filter of " + what, value, search != null);
-            setTicked(item, true, value);
-            // a tree list groups the column's values (the year 2024 holds 22/03/2024): a cell need only hold the value
-            boolean tree = (Boolean) item.evaluate("element => element.getAttribute('role') === 'treeitem'");
-            verifyOnly(header, value, tree ? AgGridFilters::holdsWord : AgGrid::sameValue);
         } finally {
             closeFilter(header, popup);
         }
+        verifyOnly(header, value, matches);
         return this;
+    }
+
+    /** Ticks only this value in an open filter's list; returns how a cell is compared with it. */
+    private BiPredicate<String, String> tickOnly(Locator popup, String value, String what) {
+        Locator search = emptiedSearch(popup);
+        Locator selectAll = selectAll(popup);
+        if (selectAll != null) {
+            // from all or part ticked: tick them all, then untick them all
+            setTicked(selectAll, true, SELECT_ALL_TEXT);
+            setTicked(selectAll, false, SELECT_ALL_TEXT);
+        } else if (!isWholeWindow(popup)) {
+            untickAll(popup);
+        }
+        Locator item = filterItem(popup, value);
+        // a long list shows only the values that fit: the search box, or scrolling, shows the wanted one
+        if (search != null && (hasPanel() || !item.isVisible())) {
+            search.fill(value);
+            untickFound(popup);
+        }
+        if (!visibleWithin(item, SETTLE_MS)) scrollTo(popup, item);
+        waitForItem(popup, item, "the filter of " + what, value, search != null);
+        setTicked(item, true, value);
+        // a tree list groups the column's values (the year 2024 holds 22/03/2024): a cell need only hold the value
+        boolean tree = (Boolean) item.evaluate("element => element.getAttribute('role') === 'treeitem'");
+        return tree ? AgGridFilters::holdsWord : AgGrid::sameValue;
+    }
+
+    /** Whether an open filter is a text filter: it has an operator, and no list of values. */
+    private static boolean isTextFilter(Locator popup) {
+        return operator(popup).isVisible() && !filterItems(popup).first().isVisible();
+    }
+
+    /** An open text filter's operator dropdown (the first: a second condition has its own). */
+    private static Locator operator(Locator popup) {
+        String selector = AgGrid.partSelector("filterOperator");
+        return popup.locator(selector == null ? ":not(*)" : selector).first();
+    }
+
+    /** What an open filter shows once it is ready: a value to tick, or a text filter's operator. */
+    private static Locator filterContent(Locator popup) {
+        return filterItems(popup).or(operator(popup)).first();
+    }
+
+    /**
+     * Clears an open text filter, chooses "Equals" and types the value; the grid filters a moment later.
+     *
+     * @return true if the filter is on "Equals", false if it does not offer it and kept its operator
+     */
+    private boolean typeValue(Locator popup, String value, String what) {
+        // Clear first: an operator such as Blank hides the box to type in
+        if (clickClear(popup)) grid.page().waitForTimeout(DRAWN_MS);
+        boolean equals = chooseEquals(popup);
+        Locator box = textBox(popup);
+        if (!visibleWithin(box, COLUMN_TIMEOUT)) {
+            throw new AssertionError("The filter of " + what + " shows no box to type '" + value + "' in");
+        }
+        // a number box takes no thousands separators
+        box.fill("number".equals(box.getAttribute("type")) ? value.replace(",", "") : value);
+        return equals;
+    }
+
+    /** Sets an open text filter's operator to "Equals"; false, the operator unchanged, if it is not offered. */
+    private boolean chooseEquals(Locator popup) {
+        Locator operator = operator(popup);
+        if (EQUALS.equals(operator.innerText().trim())) return true;
+        operator.click();
+        Locator options = grid.page().locator(part("filterOperatorOption", "its text filters have no operators"))
+                .locator("visible=true");
+        visibleWithin(options.first(), COLUMN_TIMEOUT);
+        Locator equals = options.filter(new Locator.FilterOptions()
+                .setHasText(Pattern.compile("^\\s*" + EQUALS + "\\s*$"))).first();
+        if (equals.count() == 0) {
+            grid.page().keyboard().press("Escape");
+            return false;
+        }
+        equals.click();
+        return true;
+    }
+
+    private Locator textBox(Locator popup) {
+        return popup.locator(part("filterText", "its text filters have no box to type in")).first();
+    }
+
+    private static boolean containsText(String cell, String value) {
+        return cell.toLowerCase(Locale.ROOT).contains(value.trim().toLowerCase(Locale.ROOT));
+    }
+
+    /** Empties an open text filter, waits until the grid has taken that in, and puts its operator back with Clear. */
+    private void emptyText(Locator popup) {
+        Locator box = textBox(popup);
+        if (box.isVisible() && !box.inputValue().isEmpty()) {
+            // emptied by typing: in some versions Clear empties the box but leaves the grid filtered
+            box.fill("");
+            grid.page().waitForTimeout(SETTLE_MS);
+        }
+        clickClear(popup);
     }
 
     /**
      * Takes a column's filter off, so it hides no rows: empties its search box and ticks "(Select All)", or unticks
-     * every value if the filter has no "(Select All)". The filters of other columns stay.
+     * every value if the filter has no "(Select All)"; a text filter is emptied. The filters of other columns stay.
+     *
+     * <p>A list's "Clear" button is not used: in some grids (a plain AG Grid 34) it ticks every value but leaves the
+     * grid filtered.
      */
     public AgGridFilters reset(String header) {
         String what = "the column '" + header + "' of " + grid.name();
         Locator popup = openFilter(header, what);
         try {
+            if (isTextFilter(popup)) {
+                emptyText(popup);
+                return this;
+            }
             emptiedSearch(popup);
             Locator selectAll = selectAll(popup);
             if (selectAll != null) {
@@ -165,6 +279,9 @@ public final class AgGridFilters {
      */
     private void verifyOnly(String header, String value, BiPredicate<String, String> matches) {
         String what = "the column '" + header + "' of " + grid.name();
+        Locator cell = grid.headerCell(header);
+        waitAttached(cell, what);
+        cell.scrollIntoViewIfNeeded();
         String[] last = {""};
         boolean only = poll(() -> {
             List<String> values = grid.columnValues(header).stream().filter(v -> !v.isBlank()).toList();
@@ -249,9 +366,92 @@ public final class AgGridFilters {
         return (Boolean) popup.evaluate("element => element === document.documentElement");
     }
 
-    /** Closes an open filter, so the next one opened is the only one; what it filters by stays. */
+    /** Whether the grid is filtered in a side panel: its side bar has a "Filters" button. */
+    private boolean hasPanel() {
+        String selector = AgGrid.partSelector("filterPanelButton");
+        return selector != null && grid.root().locator(selector).count() > 0;
+    }
+
+    /** Opens or closes the Filters side panel with its button in the side bar, if it is not that way yet. */
+    private void setPanelOpen(boolean open) {
+        Locator button = grid.root().locator(part("filterPanelButton", "it has no Filters side panel")).first();
+        if (isExpanded(button) == open) return;
+        button.click();
+        if (!poll(() -> isExpanded(button) == open, COLUMN_TIMEOUT)) {
+            throw new AssertionError("The Filters side panel of " + grid.name() + " is not " + (open ? "open" : "closed")
+                    + " after a click on its button");
+        }
+    }
+
+    /** A column's part of the Filters side panel: its name, and its filter once expanded. */
+    private Locator panelColumn(String header) {
+        return grid.root().locator(part("filterPanelColumn", "its side panel lists no columns")
+                .replace("HEADER", header)).first();
+    }
+
+    /** Opens the side panel, expands the column in it and returns the column's part, once it shows values. */
+    private Locator openPanelFilter(String header, String what) {
+        try {
+            Locator arrow = button(header);
+            Locator column = panelColumn(header);
+            if (!isExpanded(panelTitle(column))) arrow.click();
+            boolean shown = visibleWithin(filterContent(column), SETTLE_MS);
+            if (!shown) {
+                // the panel keeps an earlier search, which may have found nothing
+                emptiedSearch(column);
+                shown = visibleWithin(filterContent(column), COLUMN_TIMEOUT);
+            }
+            if (shown) return column;
+            throw new AssertionError("The filter of " + what + " shows no values in the Filters side panel within "
+                    + COLUMN_TIMEOUT + " ms (no checkbox, tree item, option or text filter)");
+        } catch (RuntimeException | AssertionError e) {
+            closePanel(header);
+            throw e;
+        }
+    }
+
+    /**
+     * Collapses the column in the side panel and closes the panel, so the whole grid shows again. Only logs a failure,
+     * so that it does not hide the one of the check before it.
+     */
+    private void closePanel(String header) {
+        try {
+            Locator column = panelColumn(header);
+            if (column.isVisible() && isExpanded(panelTitle(column))) button(header).click();
+            setPanelOpen(false);
+        } catch (RuntimeException | AssertionError e) {
+            log.warn("Could not close the filter of the column '{}' in the side panel: {}", header, firstLine(e));
+        }
+    }
+
+    private Locator panelTitle(Locator column) {
+        return column.locator(part("filterPanelTitle", "its side panel cannot expand a column"));
+    }
+
+    private static boolean isExpanded(Locator element) {
+        return "true".equals(element.getAttribute("aria-expanded"));
+    }
+
+    /** Clicks an open filter's "Clear" button; false if it has none. */
+    private static boolean clickClear(Locator popup) {
+        String selector = AgGrid.partSelector("filterClear");
+        if (selector == null || isWholeWindow(popup)) return false;
+        Locator clear = popup.locator(selector).first();
+        if (!clear.isVisible()) return false;
+        clear.click();
+        return true;
+    }
+
+    /**
+     * Closes an open filter, and the side panel it is in, so the next one opened is the only one; what it filters by
+     * stays.
+     */
     private void closeFilter(String header, Locator popup) {
-        if (!filterItems(popup).first().isVisible() && filterSearch(popup) == null) return;
+        if (hasPanel()) {
+            closePanel(header);
+            return;
+        }
+        if (!filterContent(popup).isVisible() && filterSearch(popup) == null) return;
         Page page = grid.page();
         page.keyboard().press("Escape");
         String selector = AgGrid.partSelector("filterPopup");
@@ -260,12 +460,16 @@ public final class AgGridFilters {
         }
     }
 
-    /** Opens a column's filter and returns where its values are: the newest filterPopup, else the whole window. */
+    /**
+     * Opens a column's filter and returns where its values are: the column's part of the side panel, or for a header
+     * filter the newest filterPopup, else the whole window.
+     */
     private Locator openFilter(String header, String what) {
+        if (hasPanel()) return openPanelFilter(header, what);
         button(header).click();
         Page page = grid.page();
         Locator popup = filterPopup();
-        if (visibleWithin(filterItems(popup).first(), COLUMN_TIMEOUT)) return popup;
+        if (visibleWithin(filterContent(popup), COLUMN_TIMEOUT)) return popup;
         String selector = AgGrid.partSelector("filterPopup");
         int onScreen = selector == null ? 0 : page.locator(selector).locator("visible=true").count();
         Locator window = page.locator(":root");

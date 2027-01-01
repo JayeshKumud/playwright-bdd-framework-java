@@ -293,6 +293,117 @@ public class AgGridChecksTest {
     render();
   </script>""").replace("%FILTER_HEADERS%", filterHeaders("Code"));
 
+    /**
+     * A grid filtered in its side panel, as AG Grid builds it: a Filters button, a collapsed group per column, and in
+     * each a search box, a list of options with a checkbox inside, and a Clear button that, as in AG Grid 34, ticks the
+     * values but leaves the grid filtered. Code has a text filter instead: OPERATORS, a box the grid follows after
+     * 500 ms, hidden for Blank, and Clear. While the panel is open the grid does not show its Name column, as a grid
+     * too narrow for it.
+     */
+    private static final String PANEL_GRID = """
+  <style>.ag-hidden { display: none; }</style>
+  <div class="ag-root-wrapper">
+    <div class="ag-header"></div>
+    <div class="ag-center-cols-container"></div>
+    <div class="ag-side-bar">
+      <div class="ag-side-buttons">
+        <button class="ag-side-button-button" aria-expanded="false"><span class="ag-side-button-label">Columns</span></button>
+        <button class="ag-side-button-button" id="filters" aria-expanded="false"><span class="ag-side-button-label">Filters</span></button>
+      </div>
+      <div class="ag-filter-toolpanel ag-hidden"></div>
+    </div>
+  </div>
+  <script>
+    const rows = [['Item', 'Open', 'C1'], ['ItemX', 'Closed', 'C10'], ['Item-2', 'Open', 'C2']];
+    const headers = ['Name', 'Status', 'Code'];
+    let text = { operator: 'Contains', value: '' };
+    const valuesOf = (c) => [...new Set(rows.map((r) => r[c]))];
+    const chosen = headers.map((h, c) => new Set(valuesOf(c)));
+    const button = document.querySelector('#filters');
+    const panel = document.querySelector('.ag-filter-toolpanel');
+    const render = () => {
+      const columns = [0, 1, 2].filter((c) => c !== 0 || button.getAttribute('aria-expanded') !== 'true');
+      document.querySelector('.ag-header').innerHTML = columns.map((c) => '<div class="ag-header-cell" col-id="' + c +
+        '"><span class="ag-header-cell-text">' + headers[c] + '</span></div>').join('');
+      document.querySelector('.ag-center-cols-container').innerHTML = rows
+        .filter((r) => r.every((v, c) => chosen[c].has(v)) && (!text.value ||
+          (text.operator === 'Equals' ? r[2] === text.value : r[2].includes(text.value))))
+        .map((r, i) => '<div class="ag-row" row-index="' + i + '">' + columns.map((c) =>
+          '<div class="ag-cell" col-id="' + c + '">' + r[c] + '</div>').join('') + '</div>').join('');
+    };
+    button.onclick = () => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', open);
+      panel.classList.toggle('ag-hidden', !open);
+      render();
+    };
+    headers.forEach((header, c) => {
+      const group = document.createElement('div');
+      group.className = 'ag-group ag-filter-toolpanel-group';
+      group.innerHTML = '<div class="ag-group-title-bar" aria-expanded="false">' +
+        '<span class="ag-group-title-bar-icon ag-hidden">v</span><span class="ag-group-title-bar-icon">&gt;</span>' +
+        '<span class="ag-group-title">' + header + '</span></div>' +
+        '<form class="ag-filter ag-hidden">' + (header === 'Code'
+          ? '<div class="ag-filter-select"><div role="combobox">Blank</div></div>' +
+            '<div class="ag-filter-from ag-hidden"><input placeholder="Filter..."></div>'
+          : '<div class="ag-mini-filter"><input placeholder="Search..."></div><div class="list" role="listbox"></div>') +
+        '<div class="ag-filter-apply-panel">' +
+        '<button type="button" data-ref="clearFilterButton">Clear</button></div></form>';
+      panel.appendChild(group);
+      const title = group.querySelector('.ag-group-title-bar');
+      const search = group.querySelector('.ag-mini-filter input');
+      const listed = () => valuesOf(c).filter((v) => v.includes(search.value));
+      const draw = () => {
+        const option = (text, on) => '<div role="option" aria-checked="' + on + '"><div>' + text +
+          '</div><input type="checkbox" data-v="' + text + '"' + (on ? ' checked' : '') + '></div>';
+        group.querySelector('.list').innerHTML = listed().length === 0 ? '' : option('(Select All)', listed().every((v) => chosen[c].has(v))) +
+          listed().map((v) => option(v, chosen[c].has(v))).join('');
+      };
+      for (const icon of group.querySelectorAll('.ag-group-title-bar-icon')) {
+        icon.onclick = () => {
+          title.setAttribute('aria-expanded', title.getAttribute('aria-expanded') !== 'true');
+          for (const e of group.querySelectorAll('.ag-group-title-bar-icon, form')) e.classList.toggle('ag-hidden');
+        };
+      }
+      if (header === 'Code') {
+        const operator = group.querySelector('[role=combobox]');
+        const from = group.querySelector('.ag-filter-from');
+        const box = from.querySelector('input');
+        const choose = (name) => { operator.textContent = name; from.classList.toggle('ag-hidden', name === 'Blank'); };
+        operator.onclick = () => {
+          const list = document.createElement('div');
+          list.className = 'ag-select-list';
+          list.innerHTML = OPERATORS.map((o) => '<div role="option"><span>' + o + '</span></div>').join('');
+          list.onclick = (e) => { choose(e.target.textContent); list.remove(); };
+          document.addEventListener('keydown', (e) => { if (e.key === 'Escape') list.remove(); }, { once: true });
+          document.body.appendChild(list);
+        };
+        box.oninput = () => setTimeout(() => {
+          text = { operator: operator.textContent, value: box.value };
+          render();
+        }, 500);
+        group.querySelector('button').onclick = () => { choose('Contains'); box.value = ''; };
+        return;
+      }
+      search.oninput = draw;
+      group.onchange = (e) => {
+        if (e.target.type !== 'checkbox') return;
+        for (const v of e.target.dataset.v === '(Select All)' ? listed() : [e.target.dataset.v]) {
+          if (e.target.checked) chosen[c].add(v); else chosen[c].delete(v);
+        }
+        draw();
+        render();
+      };
+      group.querySelector('button').onclick = () => {
+        search.value = '';
+        chosen[c] = new Set(valuesOf(c));
+        draw();
+      };
+      draw();
+    });
+    render();
+  </script>""".replace("OPERATORS", "['Contains', 'Equals', 'Blank']");
+
     /** Returns header cells with a filter button each, for the filter grids above. */
     private static String filterHeaders(String... headers) {
         return Stream.of(headers).map(h -> "<div class=\"ag-header-cell\" col-id=\"" + h.toLowerCase()
@@ -632,6 +743,68 @@ public class AgGridChecksTest {
             assertThat(page.locator(".ag-filter")).isHidden();
             assertEquals(grid.columnValues("Name"), List.of("Ada", "Alan", "Grace"));
         }
+    }
+
+    @Test
+    public void aGridWithAFiltersSidePanelIsFilteredThereAndThePanelClosed() {
+        AgGrid grid = agGrid(PANEL_GRID);
+        grid.filters().verify("Name", "Item");
+        assertThat(page.locator(".ag-filter-toolpanel")).isHidden();
+        assertEquals(grid.columnValues("Name"), List.of("Item"));
+        grid.filters().reset("Name");
+        assertEquals(grid.columnValues("Name"), List.of("Item", "ItemX", "Item-2"));
+
+        grid.filters().verify(map("Name", "ItemX", "Status", "Open"));
+        assertThat(page.locator(".ag-filter-toolpanel")).isHidden();
+        assertEquals(grid.columnValues("Name"), List.of("Item", "ItemX", "Item-2"));
+
+        // the step "I click the filter button of grid column": opens the panel and the column in it
+        grid.filters().button("Status").click();
+        assertThat(page.getByPlaceholder("Search...").locator("visible=true")).hasCount(1);
+        grid.filters().verify("Status", "Closed");
+        assertEquals(grid.columnValues("Name"), List.of("ItemX"));
+    }
+
+    @Test
+    public void aTextFilterIsClearedSetToEqualsAndTyped() {
+        AgGrid grid = agGrid(PANEL_GRID);
+        // its operator is Blank at first, without a box to type in, until Clear
+        grid.filters().verify("Code", "C1");
+        assertThat(page.locator(".ag-filter-toolpanel")).isHidden();
+        assertEquals(grid.columnValues("Name"), List.of("Item"));
+        grid.filters().verify("Code", "C10");
+        assertEquals(grid.columnValues("Name"), List.of("ItemX"));
+        grid.filters().reset("Code");
+        assertEquals(grid.columnValues("Name"), List.of("Item", "ItemX", "Item-2"));
+        // both kinds in one step
+        grid.filters().verify(map("Code", "C2", "Status", "Closed"));
+        assertEquals(grid.columnValues("Name"), List.of("Item", "ItemX", "Item-2"));
+        AssertionError missing = expectThrows(AssertionError.class, () -> grid.filters().verify("Code", "C3"));
+        assertTrue(missing.getMessage().contains("the column 'Code' of the grid shows no rows after filtering by \"C3\""),
+                missing.getMessage());
+    }
+
+    @Test
+    public void aTextFilterWithoutEqualsKeepsItsOperatorAndCellsContainTheValue() {
+        AgGrid grid = agGrid(PANEL_GRID.replace("'Equals', 'Blank'", "'Blank'"));
+        grid.filters().verify("Code", "C1");
+        assertEquals(grid.columnValues("Code"), List.of("C1", "C10"));
+    }
+
+    @Test
+    public void aMissingValueOrColumnInTheSidePanelFailsAndThePanelIsClosed() {
+        AgGrid grid = agGrid(PANEL_GRID);
+        AssertionError value = expectThrows(AssertionError.class, () -> grid.filters().verify("Status", "Other"));
+        assertTrue(value.getMessage().contains("the filter of the column 'Status' of the grid has no value 'Other'"
+                + " after searching for it"), value.getMessage());
+        assertThat(page.locator(".ag-filter-toolpanel")).isHidden();
+        // the search that found nothing is still in the box: the next filter empties it
+        grid.filters().reset("Status");
+        assertEquals(grid.columnValues("Name"), List.of("Item", "ItemX", "Item-2"));
+        AssertionError column = expectThrows(AssertionError.class, () -> grid.filters().verify("Phone", "1"));
+        assertTrue(column.getMessage().contains("the column 'Phone' in the Filters side panel of the grid is not shown"),
+                column.getMessage());
+        assertThat(page.locator(".ag-filter-toolpanel")).isHidden();
     }
 
     @Test
